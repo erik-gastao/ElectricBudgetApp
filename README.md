@@ -33,13 +33,13 @@ Eletricista autônomo gerencia o negócio em caderno e planilha: orçamento feit
 
 ## ⚡ Funcionalidades
 
-- **Orçamentos** — monta com materiais cadastrados (preço × quantidade, aceitando **fração: 0,25 / 0,5 / 0,75 metro**) + mão de obra **editável item a item**; **desconto em R$, em % ou arredondando para o valor final**, sempre mostrando quanto foi abatido; **fotos das notas de compra anexadas ao PDF**; totais automáticos; **gera PDF profissional** na hora, até sem internet; ao gerar, **pergunta se quer abrir o PDF na tela**; lista geral com filtro por status
+- **Orçamentos** — monta com materiais cadastrados (preço × quantidade, aceitando **fração: 0,25 / 0,5 / 0,75 metro**) + mão de obra **editável item a item**; **preço do material ajustável na própria linha** (toque no preço), escolhendo **SÓ NESTE ORÇAMENTO** ou **ATUALIZAR CATÁLOGO**; **desconto em R$, em % ou arredondando para o valor final**, sempre mostrando quanto foi abatido; **fotos das notas de compra anexadas ao PDF**; totais automáticos; **gera PDF profissional** na hora, até sem internet, com nome sugerido `NomeCliente_NomeServico_DDMMAAAA` (sufixo `_RevN` na revisão, editável antes de salvar); ao gerar, **pergunta se quer abrir o PDF na tela**; lista geral com filtro por status
 - **Ciclo de venda completo** — rascunho → enviado → aprovado/recusado; aprovar gera cobrança automaticamente, e o **recebimento (total ou parcial) pode ser registrado direto na tela do orçamento aprovado** ou pelo atalho na lista de orçamentos
-- **Pagamentos** — pendente/pago com atraso detectado automaticamente pela data de vencimento; filtros por status e mês; **recibo em PDF**
+- **Pagamentos** — pendente/pago com atraso detectado automaticamente pela data de vencimento; filtros por status e mês; **PRORROGAR** pagamento atrasado para uma nova data (a partir de amanhã), mostrando "prorrogado de dd/mm"; **recibo em PDF** (sufixo `_Parcial` no nome quando o recebimento é parcial)
 - **Home** — visão rápida do dia: agenda de hoje/semana, **últimos 3 orçamentos**, pagamentos a receber
 - **Agenda** — calendário mensal interativo, compromissos agrupados por dia com labels "HOJE"/"AMANHÃ"; descrição do serviço **opcional** ("Não definido"); marcar compromisso como **concluído**; **criar orçamento direto do compromisso** (já com o cliente preenchido)
 - **Clientes** — cadastro, edição e exclusão (bloqueada se houver histórico financeiro), perfil com financeiro (faturado × em aberto) e histórico de orçamentos; no app Android, **importar da agenda de contatos do celular**
-- **Materiais** — catálogo **em ordem alfabética**, com busca, filtro por categoria, edição e exclusão
+- **Materiais** — catálogo **em ordem alfabética**, com busca, filtro por categoria, edição e exclusão; no cadastro, a **categoria é sugerida pelo nome** (fio/cabo → FIOS, disjuntor/DR → DISJUNTORES, tomada/interruptor → TOMADAS, lâmpada/luminária → ILUMINAÇÃO, senão OUTROS) até você escolher outra
 - **Meu Perfil** — dados do eletricista editáveis; entram no cabeçalho dos PDFs
 - **Relatório** — faturado, em aberto, receita mensal em gráfico e ranking de clientes
 - **Notificações** — central com atrasos, vencimentos e compromissos do dia; badge no sino; **cobrança pelo WhatsApp** com mensagem pronta; no app Android, **lembretes agendados de compromisso** (24 h, 12 h, 6 h, 1 h e 30 min antes) que chegam com o app fechado, com liga/desliga por compromisso
@@ -121,7 +121,7 @@ IndexedDB `electricbudget` — cinco entidades com **UUID** (`crypto.randomUUID`
 | `materiais` | cat, nome | catálogo de preços |
 | `orcamentos` | clienteId, status, data | itens, fotos e desconto persistidos junto — total sempre revalidado |
 | `agendamentos` | data | consulta por dia/mês; `concluido` e `notifOn` (lembretes) por compromisso |
-| `pagamentos` | clienteId, status, data | `atrasado` **nunca é salvo** — derivado no render |
+| `pagamentos` | clienteId, status, data | `atrasado` **nunca é salvo** — derivado no render; `vencimentoOriginal` guarda a primeira data quando o vencimento é prorrogado |
 
 ### Máquina de status
 
@@ -164,6 +164,8 @@ Deploy: push na `main` publica sozinho no GitHub Pages (Actions).
 ## 🧪 Testes
 
 Suíte E2E com Puppeteer + Chrome real cobrindo: seed e hidratação, CRUDs, fluxo aprovar→cobrança, baixa de pagamento, **persistência pós-reload**, idempotência do seed, service worker, **reload 100% offline** e geração/validação do PDF (`%PDF`, totais, nome de arquivo).
+
+Testes unitários da lógica (`node --test`, em `tests/`): totais e PDF do orçamento, nome sugerido do arquivo, preço editado no item, prorrogação de vencimento e sugestão de categoria. Rode com `npm test`.
 
 ## 🗺 Roadmap
 

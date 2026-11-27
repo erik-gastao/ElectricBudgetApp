@@ -1223,6 +1223,8 @@
   }
 
   .pay-action-btn.receber { background: #1e3a5f; color: #fff; }
+  .pay-action-btn.prorrogar { background: #fff; color: #b45309; border: 1.5px solid #f59e0b; }
+  .pay-prorrogado { font-size: 11.5px; color: #b45309; font-weight: 600; margin: 2px 0 4px; }
   .pay-action-btn.recibo-parcial { background: #E0E7FF; color: #3730a3; }
   .pay-action-btn.desfazer { background: #fff; color: #94785A; border: 1.5px solid #F0E4D0; }
 
@@ -1340,3 +1342,7 @@
   }
   .od-desfazer { font-size: 11px; font-weight: 700; color: #b45309; cursor: pointer; }
   .od-desfazer:hover { color: #ef4444; text-decoration: underline; }
+
+/* preço tocável no orçamento */
+.orc-item-preco.editavel { cursor: pointer; text-decoration: underline dashed; text-underline-offset: 3px; }
+.confirm-btn.danger.neutro { background: var(--brand-dark); border-color: var(--brand-dark); }

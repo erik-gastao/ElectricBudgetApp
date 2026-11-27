@@ -17,7 +17,7 @@ function ctxPdf(entregas, textos) {
       : k === 'text' ? (t) => { textos.push(Array.isArray(t) ? t.join(' ') : String(t)); }
       : () => {}
   });
-  const ctx = carregar(BASE.concat(['gerarPdfOrcamento', 'moedaPdf', 'revisaoOrcamento', 'cabecalhoPdf', 'fmtBR']), {
+  const ctx = carregar(BASE.concat(['gerarPdfOrcamento', 'moedaPdf', 'revisaoOrcamento', 'cabecalhoPdf', 'fmtBR', 'nomePdfPadrao', 'camelArquivo']), {
     window: { jspdf: { jsPDF: function() { return doc; } } },
     clienteById: () => ({ nome: 'Joao', telefone: '' }),
     perfilEletricista: { nome: 'Eletricista' },

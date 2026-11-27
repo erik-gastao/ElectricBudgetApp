@@ -248,7 +248,7 @@
 <div class="form-section-label" style="margin-bottom:6px;">DADOS DO MATERIAL</div>
 <div style="border-top:1.5px solid #d0d0d0;margin-bottom:14px;"></div>
 <div class="field-label">NOME DO MATERIAL</div>
-<input id="mat-nome-input" class="field-input" placeholder="Ex: Fio 2,5mm² Flexível" type="text" maxlength="120"/>
+<input id="mat-nome-input" class="field-input" placeholder="Ex: Fio 2,5mm² Flexível" type="text" maxlength="120" oninput="autoCategoriaMaterial()"/>
 <div class="field-label">CATEGORIA</div>
 <div class="filter-row" id="mat-cat-row" style="flex-wrap:wrap;gap:6px;"></div>
 <div class="field-row2" style="margin-top:14px;">
@@ -920,8 +920,8 @@ Abra aqui se algo não estiver funcionando.
 <div class="confirm-box">
 <div class="confirm-msg" id="confirm-msg">Tem certeza?</div>
 <div class="confirm-btns">
-<button class="confirm-btn" onclick="confirmCancel()" aria-label="Cancelar ação">CANCELAR</button>
-<button class="confirm-btn danger" onclick="confirmOk()" aria-label="Confirmar ação">CONFIRMAR</button>
+<button id="confirm-cancel-btn" class="confirm-btn" onclick="confirmCancel()" aria-label="Cancelar ação">CANCELAR</button>
+<button id="confirm-ok-btn" class="confirm-btn danger" onclick="confirmOk()" aria-label="Confirmar ação">CONFIRMAR</button>
 </div>
 </div>
 </div>
@@ -946,7 +946,7 @@ Abra aqui se algo não estiver funcionando.
 <div id="venc-erro" style="display:none;color:#ef4444;font-size:12px;margin-bottom:10px;font-weight:600;">Informe a data de vencimento.</div>
 <div class="confirm-btns">
 <button class="confirm-btn" onclick="vencCancel()" aria-label="Cancelar aprovação">CANCELAR</button>
-<button class="confirm-btn danger" style="background:#3b82f6;border-color:#3b82f6;" onclick="vencOk()" aria-label="Confirmar aprovação">APROVAR</button>
+<button id="venc-ok-btn" class="confirm-btn danger" style="background:#3b82f6;border-color:#3b82f6;" onclick="vencOk()" aria-label="Confirmar aprovação">APROVAR</button>
 </div>
 </div>
 </div>

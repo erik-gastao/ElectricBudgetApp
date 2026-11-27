@@ -291,8 +291,16 @@ window.addEventListener('unhandledrejection', function(e) {
 /* ── CONFIRM ── */
 var _confirmCb = null;
 var _confirmCancelCb = null;
-function showConfirm(msg, cb, cancelCb) {
+/* opts (opcional): { ok, cancelar, neutro } — rótulos dos botões; neutro tira
+   o vermelho de "perigo" quando as duas escolhas são legítimas */
+function showConfirm(msg, cb, cancelCb, opts) {
+  opts = opts || {};
   document.getElementById('confirm-msg').textContent = msg;
+  var bOk = document.getElementById('confirm-ok-btn');
+  var bCancel = document.getElementById('confirm-cancel-btn');
+  bOk.textContent = opts.ok || 'CONFIRMAR';
+  bCancel.textContent = opts.cancelar || 'CANCELAR';
+  bOk.classList.toggle('neutro', !!opts.neutro);
   document.getElementById('confirm-modal').classList.add('show');
   _confirmCb = cb;
   _confirmCancelCb = cancelCb || null;
@@ -320,6 +328,7 @@ function showTextoModal(titulo, valorInicial, validar, cb) {
   document.getElementById('texto-msg').textContent = titulo;
   var input = document.getElementById('texto-input');
   input.value = valorInicial || '';
+  input.inputMode = 'text';
   document.getElementById('texto-erro').style.display = 'none';
   document.getElementById('texto-modal').classList.add('show');
   _textoCb = cb;
@@ -343,15 +352,29 @@ function textoCancel() {
 
 /* ── MODAL VENCIMENTO (fluxo APROVAR — SPEC §8.1) ── */
 var _vencCb = null;
-function showVencModal(cb) {
-  document.getElementById('venc-input').value = '';
+/* opts (opcional): { titulo, botao, min } — sem opts é o fluxo APROVAR */
+function showVencModal(cb, opts) {
+  opts = opts || {};
+  var input = document.getElementById('venc-input');
+  input.value = '';
+  input.min = opts.min || '';
+  document.getElementById('venc-msg').textContent = opts.titulo || 'Data de vencimento do pagamento:';
+  var btn = document.getElementById('venc-ok-btn');
+  btn.textContent = opts.botao || 'APROVAR';
+  btn.setAttribute('aria-label', opts.botao || 'Confirmar aprovação');
   document.getElementById('venc-erro').style.display = 'none';
   document.getElementById('venc-modal').classList.add('show');
   _vencCb = cb;
 }
 function vencOk() {
   var data = document.getElementById('venc-input').value;
-  if (!data) { document.getElementById('venc-erro').style.display = 'block'; return; }
+  var min = document.getElementById('venc-input').min;
+  var erro = document.getElementById('venc-erro');
+  if (!data) { erro.textContent = 'Informe a data de vencimento.'; erro.style.display = 'block'; return; }
+  if (min && data < min) {
+    erro.textContent = 'Escolha uma data a partir de ' + min.split('-').reverse().join('/') + '.';
+    erro.style.display = 'block'; return;
+  }
   document.getElementById('venc-modal').classList.remove('show');
   if (_vencCb) _vencCb(data);
   _vencCb = null;
@@ -618,6 +641,41 @@ function sincronizarStatusPagamento(p) {
   return p;
 }
 
+/* Prorrogar: muda o vencimento e guarda a PRIMEIRA data combinada, para o
+   histórico não perder que o cliente já atrasou uma vez. */
+function prorrogarVencimento(p, novaData) {
+  var n = Object.assign({}, p);
+  n.vencimentoOriginal = p.vencimentoOriginal || p.dataVencimento;
+  n.dataVencimento = novaData;
+  return n;
+}
+
+function amanhaLocal() {
+  var d = new Date(); d.setDate(d.getDate() + 1);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function prorrogarPagamento(id) {
+  var idx = -1;
+  for (var i = 0; i < pagamentos.length; i++) if (pagamentos[i].id === id) idx = i;
+  if (idx < 0) return;
+  showVencModal(function(data) {
+    var novo = prorrogarVencimento(pagamentos[idx], data);
+    persistPut('pagamentos', novo, function() {
+      pagamentos[idx] = novo;
+      showToast('Vencimento prorrogado para ' + data.split('-').reverse().join('/') + '.');
+      renderPagamentos(); renderPaySummary(); renderPayHome(); atualizarBadgeSino();
+      if (_orcDetalheId) renderOrcDetalhe();
+    });
+  }, { titulo: 'Nova data de vencimento:', botao: 'PRORROGAR', min: amanhaLocal() });
+}
+
+function linhaProrrogado(p) {
+  if (!p.vencimentoOriginal || p.vencimentoOriginal === p.dataVencimento) return '';
+  return '<div class="pay-prorrogado">Vence ' + String(p.dataVencimento).split('-').reverse().join('/')
+    + ' · prorrogado de ' + p.vencimentoOriginal.split('-').reverse().join('/') + '</div>';
+}
+
 var _lblPag = { pendente: 'COBRAR AGORA', atrasado: 'ENVIAR AVISO', pago: 'VER RECIBO' };
 var _btnPag = { pendente: 'cobrar', atrasado: 'aviso', pago: '' };
 
@@ -679,6 +737,7 @@ function renderPagamentos() {
       }
     } else {
       botoes = '<button class="' + btnCls + '" onclick="cobrarPagamento(\'' + p.id + '\')">' + _lblPag[st] + '</button>'
+        + (st === 'atrasado' ? '<button class="pay-action-btn prorrogar" onclick="prorrogarPagamento(\'' + p.id + '\')">PRORROGAR</button>' : '')
         + '<button class="pay-action-btn receber" onclick="abrirReceber(\'' + p.id + '\')">REGISTRAR RECEBIMENTO</button>'
         + '<button class="pay-action-btn marcar-pago" onclick="marcarPago(\'' + p.id + '\')">QUITAR ' + fmtBR(saldo) + '</button>';
       if (recebido > EPS) {
@@ -692,6 +751,7 @@ function renderPagamentos() {
       + badges + '</div>'
       + '<div class="pay-item-servico">' + esc(p.servico) + '</div>'
       + '<div class="pay-item-valor">' + fmtBR(p.valor) + '</div>'
+      + linhaProrrogado(p)
       + progresso
       + historico
       + botoes
@@ -1025,6 +1085,23 @@ function sanitizarNomeArq(nome) {
     .replace(/^[\s.]+/, '')
     .replace(/[\s.]+$/, '');
   return n.slice(0, 60);
+}
+
+/* "João da Silva" → "JoaoDaSilva": sem acento, sem espaço, só [A-Za-z0-9],
+   para o nome não quebrar no WhatsApp nem no Android. */
+function camelArquivo(txt) {
+  return String(txt || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .split(/[^A-Za-z0-9]+/).filter(Boolean)
+    .map(function(p) { return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase(); })
+    .join('').slice(0, 40);
+}
+
+/* Padrão pedido: NomeCliente_NomeServico_DDMMAAAA (sem .pdf). */
+function nomePdfPadrao(cliente, servico, dataISO) {
+  var d = String(dataISO || '').split('-');
+  var data = d.length === 3 ? d[2] + d[1] + d[0] : '';
+  return [camelArquivo(cliente) || 'Cliente', camelArquivo(servico) || 'Servico', data]
+    .filter(Boolean).join('_');
 }
 
 var _arqNomeCb = null;
@@ -1508,11 +1585,9 @@ function verRecibo(id, nomeForcado, forcarNovo) {
   doc.setFontSize(8); doc.setTextColor(150, 150, 150);
   doc.text('Gerado pelo Electric Budget em ' + hojeLocal().split('-').reverse().join('/'), M, 290);
 
-  var nomeArq = 'recibo-' + (c ? c.nome : 'cliente')
-    .toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-    + '-' + (ultimo.data || p.dataPagamento || hojeLocal())
-    + (parcial ? '-parcial' : '') + '.pdf';
+  var nomeArq = nomePdfPadrao(c ? c.nome : '', p.servico,
+    ultimo.data || p.dataPagamento || hojeLocal())
+    + (parcial ? '_Parcial' : '') + '.pdf';
   showToast(parcial ? 'Recibo parcial gerado!' : 'Recibo gerado!');
   entregarPdf(doc, nomeForcado || nomeArq, 'o recibo', {
     tipo: 'recibo',
@@ -2358,6 +2433,52 @@ var _matEditId = null;
 var CATEGORIAS_PADRAO = ['FIOS', 'DISJUNTORES', 'TOMADAS', 'ILUMINAÇÃO', 'OUTROS'];
 var categorias = CATEGORIAS_PADRAO.slice();
 
+/* palavras do nome que já dizem a categoria (comparadas sem acento,
+   palavra inteira, aceitando plural) */
+function palavrasCategoria() {
+  return [
+  ['FIOS', ['fio', 'cabo', 'eletroduto', 'conduite', 'cordao', 'flexivel', 'paralelo', 'pp']],
+  ['DISJUNTORES', ['disjuntor', 'dr', 'idr', 'dps', 'quadro', 'barramento', 'contator']],
+  ['TOMADAS', ['tomada', 'interruptor', 'plug', 'plugue', 'pino', 'espelho', 'modulo']],
+  ['ILUMINAÇÃO', ['lampada', 'luminaria', 'refletor', 'led', 'spot', 'plafon', 'arandela', 'lustre', 'fita']]
+  ];
+}
+
+function semAcentoMin(txt) {
+  return String(txt || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+/* Sugere a categoria pelo nome. Só devolve categoria que existe na lista:
+   1) nome da própria categoria no texto (inclui as criadas pelo usuário);
+   2) palavras-chave das padrão; 3) OUTROS, ou a primeira se OUTROS sumiu. */
+function sugerirCategoria(nome, categorias) {
+  var palavras = semAcentoMin(nome).split(/[^a-z0-9]+/).filter(Boolean);
+  var tem = function(kw) {
+    return palavras.some(function(p) { return p === kw || p === kw + 's' || p === kw + 'es'; });
+  };
+  for (var i = 0; i < categorias.length; i++) {
+    var cn = semAcentoMin(categorias[i]).replace(/[^a-z0-9]+/g, '');
+    if (cn.length >= 3 && cn !== 'outros' && (tem(cn) || tem(cn.replace(/s$/, '')))) return categorias[i];
+  }
+  var mapa = palavrasCategoria();
+  for (var j = 0; j < mapa.length; j++) {
+    var cat = mapa[j][0];
+    if (categorias.indexOf(cat) !== -1 && mapa[j][1].some(tem)) return cat;
+  }
+  return categorias.indexOf('OUTROS') !== -1 ? 'OUTROS' : categorias[0];
+}
+
+/* enquanto o usuário não tocar num chip, a categoria acompanha o nome */
+var _catManual = false;
+function autoCategoriaMaterial() {
+  if (_catManual) return;
+  var nome = document.getElementById('mat-nome-input').value;
+  var cat = sugerirCategoria(nome, categorias);
+  document.querySelectorAll('#mat-cat-row .filter-chip').forEach(function(c) {
+    c.classList.toggle('active', c.getAttribute('data-cat') === cat);
+  });
+}
+
 function carregarCategorias() {
   if (!_dbOk) return Promise.resolve();
   return dbGet('preferencias', 'categorias').then(function(p) {
@@ -2508,6 +2629,7 @@ function novoMaterial() {
   document.querySelector('#mat-cat-row .filter-chip').classList.add('active');
   document.getElementById('mat-erro').style.display = 'none';
   document.getElementById('mat-form-title').textContent = 'Novo Material';
+  _catManual = false;
   goTo('screen-novo-material');
 }
 
@@ -2526,6 +2648,7 @@ function editarMaterial(id) {
   });
   document.getElementById('mat-erro').style.display = 'none';
   document.getElementById('mat-form-title').textContent = 'Editar Material';
+  _catManual = true;
   goTo('screen-novo-material');
 }
 
@@ -2553,6 +2676,7 @@ function filterMateriais(el) {
 }
 
 function selectCategoria(el) {
+  _catManual = true;
   document.querySelectorAll('#mat-cat-row .filter-chip').forEach(function(c) { c.classList.remove('active'); });
   el.classList.add('active');
 }
@@ -3396,6 +3520,44 @@ function novoOrcamento() {
   goTo('screen-orcamento');
 }
 
+/* Preço do material só neste orçamento: o item guarda cópia do preço,
+   então o catálogo só muda se o usuário pedir. */
+function aplicarPrecoItem(item, preco) {
+  var n = Object.assign({}, item);
+  if (typeof preco === 'number' && preco > 0) n.preco = round2(preco);
+  return n;
+}
+
+function editarPrecoMatOrc(i) {
+  var item = orcamentoAtual.materiais[i];
+  if (!item) return;
+  showTextoModal('Preço de "' + item.nome + '" (R$ por ' + (item.unit === 'metro' ? 'metro' : 'unidade') + '):',
+    numeroParaMoeda(item.preco),
+    function(v) {
+      var n = moedaParaNumero(v);
+      return (!v || isNaN(n) || n <= 0) ? 'Informe um preço maior que zero.' : null;
+    },
+    function(v) {
+      var preco = round2(moedaParaNumero(v));
+      orcamentoAtual.materiais[i] = aplicarPrecoItem(item, preco);
+      renderOrcamento();
+      var cat = item.materialId ? materialById(item.materialId) : null;
+      if (!cat || Math.abs(cat.preco - preco) < EPS) return;
+      showConfirm('Atualizar também o catálogo? Hoje está ' + fmtBR(cat.preco) + '; os próximos orçamentos usariam ' + fmtBR(preco) + '.',
+        function() {
+          var novo = Object.assign({}, cat, { preco: preco });
+          persistPut('materiais', novo, function() {
+            for (var k = 0; k < materiais.length; k++) if (materiais[k].id === novo.id) materiais[k] = novo;
+            renderMateriais();
+            showToast('Catálogo atualizado: ' + novo.nome + ' ' + fmtBR(preco) + '.');
+          });
+        },
+        function() { showToast('Preço alterado só neste orçamento.'); },
+        { ok: 'ATUALIZAR CATÁLOGO', cancelar: 'SÓ NESTE ORÇAMENTO', neutro: true });
+    });
+  document.getElementById('texto-input').inputMode = 'decimal';
+}
+
 function renderOrcamento() {
   var matList = document.getElementById('orc-mat-list');
   if (matList) {
@@ -3407,7 +3569,9 @@ function renderOrcamento() {
         var preco = m.preco.toFixed(2).replace('.', ',');
         var unit = m.unit === 'metro' ? 'metro' : 'un.';
         return '<div class="orc-item-row">'
-          + '<div><div class="orc-item-nome">' + esc(m.nome) + '</div><div class="orc-item-preco">R$ ' + preco + ' / ' + unit + '</div></div>'
+          + '<div><div class="orc-item-nome">' + esc(m.nome) + '</div>'
+          + '<div class="orc-item-preco editavel" role="button" tabindex="0" onclick="editarPrecoMatOrc(' + i + ')"'
+          + ' aria-label="Editar preço de ' + esc(m.nome) + '">R$ ' + preco + ' / ' + unit + ' ✎</div></div>'
           + '<input class="orc-qty-input" type="number" inputmode="decimal" step="0.25" min="0.01" max="99999"'
           + ' value="' + m.qty + '" aria-label="Quantidade de ' + esc(m.nome) + '"'
           + ' onchange="alterarQtdMatOrc(' + i + ', this.value)">'
@@ -4651,10 +4815,9 @@ function gerarPdfOrcamento(o, nomeForcado) {
     doc.text(String(f.nome || '').slice(0, 80), M, 290);
   });
 
-  var nomeArq = 'orcamento-' + (c ? c.nome : 'cliente')
-    .toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-    + '-' + o.data + (o.rev ? '-rev' + o.rev : '') + '.pdf';
+  var servicoArq = (o.maoDeObra && o.maoDeObra.length) ? o.maoDeObra[0].nome : 'Materiais';
+  var nomeArq = nomePdfPadrao(c ? c.nome : '', servicoArq, o.data)
+    + (o.rev ? '_Rev' + o.rev : '') + '.pdf';
   entregarPdf(doc, nomeForcado || nomeArq, 'o orçamento', {
     tipo: 'orcamento',
     refId: o.id,
@@ -5013,7 +5176,10 @@ function renderPagamentoDetalhe(o) {
     + '<div class="orc-total-row"><span>RECEBIDO</span><span>' + fmtBR(totalRecebido(p)) + '</span></div>'
     + (p.dataVencimento
         ? '<div class="orc-total-row"><span>VENCIMENTO</span><span>'
-          + p.dataVencimento.split('-').reverse().join('/') + '</span></div>'
+          + p.dataVencimento.split('-').reverse().join('/')
+          + (p.vencimentoOriginal && p.vencimentoOriginal !== p.dataVencimento
+              ? ' <small>(prorrogado de ' + p.vencimentoOriginal.split('-').reverse().join('/') + ')</small>' : '')
+          + '</span></div>'
         : '')
     + '<div class="orc-total-row total-main"><span>' + (saldo > EPS ? 'FALTA' : 'QUITADO')
     + '</span><span>' + fmtBR(saldo) + '</span></div>'
