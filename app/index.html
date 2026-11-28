@@ -488,6 +488,7 @@
 <div class="perfil-info-val" id="det-obs"></div>
 </div>
 <button class="full-btn" style="margin-top:16px;background:var(--ink);box-shadow:none;" onclick="criarOrcamentoDoCompromisso()">CRIAR ORÇAMENTO</button>
+<div id="det-status-box" class="det-status-box" style="display:none;"></div>
 <button id="det-concluido-btn" class="full-btn" style="margin-top:10px;" onclick="toggleConcluidoAgendamento()"></button>
 <button id="det-notif-btn" class="full-btn" style="margin-top:10px;background:var(--ink-light);box-shadow:none;display:none;" onclick="toggleNotifAgendamento()"></button>
 <button id="det-alarme-btn" class="full-btn" style="margin-top:10px;background:var(--ink-light);box-shadow:none;display:none;" onclick="criarAlarmeRelogio()"></button>
@@ -731,18 +732,34 @@
 <div class="toggle on" data-key="notif-pagamento" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div>
 </div>
 <div class="config-row">
-<span class="config-label">Lembrete de agenda (24h, 12h, 6h e 1h antes)</span>
+<span class="config-label">Lembretes de agenda</span>
 <div class="toggle on" data-key="notif-agenda" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div>
 </div>
+<div class="config-sub">Avisar antes do compromisso (⏰ = alarme):</div>
+<div class="filter-row pref-offsets" id="pref-offsets"></div>
 <div class="config-row">
-<span class="config-label">Avisos de pagamento atrasado</span>
-<div class="toggle" data-key="notif-atraso" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div>
+<span class="config-label">Avisos de pagamento atrasado<br/><small>no 1º, 3º e 7º dia, depois semanal</small></span>
+<div class="toggle on" data-key="notif-atraso" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div>
+</div>
+<div class="config-row">
+<span class="config-label">Resumo da manhã</span>
+<input id="pref-resumo-hora" class="pref-hora" type="time" aria-label="Horário do resumo" onchange="mudarHorarioPref('resumo', this.value)"/>
+<div class="toggle on" data-key="notif-resumo" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div>
+</div>
+<div class="config-row">
+<span class="config-label">Silêncio<br/><small>lembretes esperam; o alarme toca</small></span>
+<span class="pref-silencio">
+<input id="pref-sil-ini" class="pref-hora" type="time" aria-label="Início do silêncio" onchange="mudarHorarioPref('ini', this.value)"/>
+<span>às</span>
+<input id="pref-sil-fim" class="pref-hora" type="time" aria-label="Fim do silêncio" onchange="mudarHorarioPref('fim', this.value)"/>
+</span>
 </div>
 <div class="form-section-label" style="margin-bottom:6px;margin-top:20px;">ALARME DA AGENDA</div>
 <div style="border-top:1.5px solid #222;margin-bottom:10px;"></div>
 <div style="font-size:12px;color:#94785A;margin-bottom:10px;line-height:1.5;">
-Todo compromisso dispara um alarme 30 minutos antes. No Android 12 ou mais novo
-o sistema exige a permissão de "alarmes e lembretes" para o horário ser exato.
+Com "30 min ⏰" marcado acima, o compromisso dispara um alarme 30 minutos antes,
+mesmo no horário de silêncio. No Android 12 ou mais novo o sistema exige a
+permissão de "alarmes e lembretes" para o horário ser exato.
 </div>
 <button class="sync-btn" onclick="abrirAjustesAlarmeExato()"><span aria-hidden="true">⏰</span> PERMISSÃO DE ALARME EXATO</button>
 <div class="form-section-label" style="margin-bottom:6px;margin-top:20px;">ATUALIZAÇÃO</div>

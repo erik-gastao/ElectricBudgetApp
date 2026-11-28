@@ -1346,3 +1346,29 @@
 /* preço tocável no orçamento */
 .orc-item-preco.editavel { cursor: pointer; text-decoration: underline dashed; text-underline-offset: 3px; }
 .confirm-btn.danger.neutro { background: var(--brand-dark); border-color: var(--brand-dark); }
+
+/* compromisso que passou sem resposta / que não aconteceu */
+.status-badge.a-confirmar { background: #FFF1D6; color: #92400e; }
+.status-badge.nao-aconteceu { background: #EDE7DF; color: #6b5a46; }
+.agenda-card.a-confirmar { border-left-color: #d97706; background: #FFF8EC; }
+.agenda-event-row.a-confirmar .agenda-event-bar { background: #d97706; }
+.agenda-card.nao-aconteceu, .agenda-event-row.nao-aconteceu { opacity: .55; }
+.agenda-card.nao-aconteceu .descricao, .agenda-event-row.nao-aconteceu .ev-desc { text-decoration: line-through; }
+.agenda-event-row.nao-aconteceu .agenda-event-bar { background: #a8a29e; }
+.ev-desc .status-badge, .horario .status-badge { font-size: 9px; padding: 2px 6px; vertical-align: middle; margin-left: 4px; }
+.ag-resolver { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.ag-res-btn { flex: 1 1 auto; min-height: 36px; padding: 6px 8px; border-radius: 8px; font-size: 11px; font-weight: 800;
+  letter-spacing: .3px; border: 1.5px solid #F0DDBB; background: #fff; color: var(--ink); cursor: pointer; }
+.ag-res-btn.ok { background: #16a34a; border-color: #16a34a; color: #fff; }
+.ag-res-btn.nao { color: #6b5a46; }
+.sub-label.atencao { color: #b45309; }
+.ver-todos { font-size: 12px; font-weight: 700; color: var(--brand-dark); padding: 2px 0 10px; cursor: pointer; }
+.det-status-box { border: 1.5px solid #f59e0b; background: #FFF8EC; border-radius: 10px; padding: 10px 12px; margin-top: 16px; }
+.det-status-msg { font-size: 13px; font-weight: 700; color: #92400e; }
+.notif-group-label.atencao { color: #b45309; }
+.config-sub { font-size: 12px; color: #94785A; margin: -4px 0 6px; }
+.pref-offsets { flex-wrap: wrap; margin-bottom: 12px; }
+.pref-hora { border: 1.5px solid #F0DDBB; border-radius: 8px; padding: 4px 6px; font: inherit; font-size: 13px; background: #fff; color: var(--ink); }
+.pref-silencio { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.config-label small { font-size: 11px; color: #94785A; font-weight: 500; }
+.notif-dot.confirmar { background: #d97706; }

@@ -402,7 +402,7 @@ function persistPut(store, obj, cb) {
     if (cb) cb();
     return;
   }
-  dbPut(store, obj).then(function() { if (cb) cb(); })
+  dbPut(store, obj).then(function() { avisosMudaram(store, obj); if (cb) cb(); })
     .catch(function(e) { console.error('persistPut', store, e); showToast(ERRO_SALVAR); });
 }
 
@@ -412,7 +412,7 @@ function persistDelete(store, id, cb) {
     if (cb) cb();
     return;
   }
-  dbDelete(store, id).then(function() { if (cb) cb(); })
+  dbDelete(store, id).then(function() { avisosMudaram(store, id, true); if (cb) cb(); })
     .catch(function(e) { console.error('persistDelete', store, e); showToast(ERRO_SALVAR); });
 }
 
@@ -666,6 +666,8 @@ function prorrogarPagamento(id) {
       showToast('Vencimento prorrogado para ' + data.split('-').reverse().join('/') + '.');
       renderPagamentos(); renderPaySummary(); renderPayHome(); atualizarBadgeSino();
       if (_orcDetalheId) renderOrcDetalhe();
+      var tn = document.getElementById('screen-notificacoes');
+      if (tn && tn.classList.contains('active')) renderNotificacoes();
     });
   }, { titulo: 'Nova data de vencimento:', botao: 'PRORROGAR', min: amanhaLocal() });
 }
@@ -1603,30 +1605,52 @@ function verRecibo(id, nomeForcado, forcarNovo) {
    Derivadas do estado — nada persistido, recalcula a cada render.
    ================================================================ */
 
-function listaNotificacoes() {
+/* Central: ATENÇÃO (pede ação sua), HOJE, PRÓXIMOS DIAS. Tudo derivado do
+   estado — some sozinho quando resolvido, então não existe "lido". */
+function listaNotificacoes(agoraMs) {
+  agoraMs = agoraMs || Date.now();
   var hoje = hojeLocal();
   var itens = [];
+  var q = function(id) { return '\'' + id + '\''; };
+
+  /* compromissos que passaram sem resposta */
+  agendamentosAConfirmar(agendamentos, agoraMs).forEach(function(a) {
+    itens.push({
+      dot: 'confirmar', grupo: 'ATENÇÃO',
+      titulo: 'Como foi? – ' + a.cliente,
+      sub: a.data.split('-').reverse().join('/') + ' às ' + a.hora + ' · ' + a.desc,
+      acao: 'abrirDetalheAgendamento(' + q(a.id) + ')',
+      botoes: [
+        { rotulo: 'CONCLUÍDO', cls: 'ok', acao: 'resolverAgendamento(' + q(a.id) + ', \'concluido\')' },
+        { rotulo: 'NÃO ACONTECEU', cls: '', acao: 'naoAconteceuAg(' + q(a.id) + ')' }
+      ]
+    });
+  });
 
   /* pagamentos atrasados */
   pagamentos.forEach(function(p) {
     if (statusPagamento(p) !== 'atrasado') return;
     var dias = Math.round((new Date(hoje) - new Date(p.dataVencimento)) / 86400000);
     itens.push({
-      dot: 'late', grupo: 'HOJE',
+      dot: 'late', grupo: 'ATENÇÃO',
       titulo: 'Pagamento atrasado – ' + clienteNome(p.clienteId),
       sub: fmtBR(saldoPagamento(p)) + ' em aberto · Venceu há ' + dias + (dias === 1 ? ' dia' : ' dias'),
-      acao: "goTo('screen-pagamentos')"
+      acao: "goTo('screen-pagamentos')",
+      botoes: [
+        { rotulo: 'COBRAR', cls: 'ok', acao: 'cobrarPagamento(' + q(p.id) + ')' },
+        { rotulo: 'PRORROGAR', cls: '', acao: 'prorrogarPagamento(' + q(p.id) + ')' }
+      ]
     });
   });
 
-  /* compromissos de hoje */
+  /* compromissos de hoje ainda em aberto */
   agendamentos.forEach(function(a) {
-    if (a.data !== hoje) return;
+    if (a.data !== hoje || statusAgendamento(a, agoraMs) !== 'hoje') return;
     itens.push({
       dot: 'agenda', grupo: 'HOJE',
       titulo: 'Compromisso hoje às ' + a.hora,
       sub: a.cliente + ' · ' + a.desc,
-      acao: "abrirDetalheAgendamento('" + a.id + "')"
+      acao: 'abrirDetalheAgendamento(' + q(a.id) + ')'
     });
   });
 
@@ -1651,11 +1675,17 @@ function listaNotificacoes() {
       dot: 'orc', grupo: 'PRÓXIMOS DIAS',
       titulo: 'Orçamento aguardando resposta – ' + clienteNome(o.clienteId),
       sub: fmtBR(o.total) + ' · enviado em ' + o.data.split('-').reverse().join('/'),
-      acao: "abrirOrcDetalhe('" + o.id + "')"
+      acao: 'abrirOrcDetalhe(' + q(o.id) + ')'
     });
   });
 
   return itens;
+}
+
+/* sino conta só o que é de hoje ou pede ação — orçamento esperando
+   resposta não é motivo para badge */
+function contarBadge(itens) {
+  return itens.filter(function(n) { return n.grupo === 'ATENÇÃO' || n.grupo === 'HOJE'; }).length;
 }
 
 function renderNotificacoes() {
@@ -1666,18 +1696,21 @@ function renderNotificacoes() {
     list.innerHTML = '<div class="empty-state">Tudo em dia!<br/>Nenhuma notificação no momento.</div>';
     return;
   }
-  var html = '', grupoAtual = null;
-  ['HOJE', 'PRÓXIMOS DIAS'].forEach(function(grupo) {
-    itens.filter(function(n) { return n.grupo === grupo; }).forEach(function(n) {
-      if (grupo !== grupoAtual) {
-        html += '<div class="notif-group-label">' + grupo + '</div>';
-        grupoAtual = grupo;
-      }
+  var html = '';
+  ['ATENÇÃO', 'HOJE', 'PRÓXIMOS DIAS'].forEach(function(grupo) {
+    var doGrupo = itens.filter(function(n) { return n.grupo === grupo; });
+    if (!doGrupo.length) return;
+    html += '<div class="notif-group-label' + (grupo === 'ATENÇÃO' ? ' atencao' : '') + '">'
+      + (grupo === 'ATENÇÃO' ? 'PRECISA DE ATENÇÃO' : grupo) + '</div>';
+    doGrupo.forEach(function(n) {
       html += '<div class="notif-item" onclick="' + n.acao + '" role="button">'
         + '<div class="notif-dot ' + n.dot + '"></div>'
         + '<div class="notif-content">'
         + '<div class="notif-title">' + esc(n.titulo) + '</div>'
         + '<div class="notif-sub">' + esc(n.sub) + '</div>'
+        + (n.botoes ? '<div class="ag-resolver" onclick="event.stopPropagation()">' + n.botoes.map(function(b) {
+            return '<button class="ag-res-btn ' + b.cls + '" onclick="' + b.acao + '">' + b.rotulo + '</button>';
+          }).join('') + '</div>' : '')
         + '</div></div>';
     });
   });
@@ -1687,7 +1720,7 @@ function renderNotificacoes() {
 function atualizarBadgeSino() {
   var badge = document.getElementById('bell-count');
   if (!badge) return;
-  var n = listaNotificacoes().length;
+  var n = contarBadge(listaNotificacoes());
   badge.textContent = n > 9 ? '9+' : String(n);
   badge.classList.toggle('show', n > 0);
 }
@@ -1719,7 +1752,7 @@ function dispararNotificacoesLocais() {
 
   /* atrasados — 1 aviso por dia (toggle 'Avisos de pagamento atrasado') */
   lerToggle('notif-atraso').then(function(on) {
-    if (on !== true || !podeNotificar()) return; /* default do toggle é OFF */
+    if (on === false || !podeNotificar()) return; /* default do toggle passou a ser ON */
     var atrasados = pagamentos.filter(function(p) { return statusPagamento(p) === 'atrasado'; });
     if (atrasados.length === 0) return;
     dbGet('preferencias', 'notifAtrasoDia').then(function(pref) {
@@ -1773,7 +1806,7 @@ function dispararNotificacoesLocais() {
 /* ================================================================
    NOTIFICAÇÕES NATIVAS AGENDADAS (F7 · §6)
    Plugin @capacitor/local-notifications — disparam com o app fechado.
-   Offsets: 24h, 12h, 6h, 1h e o ALARME de 30 min antes.
+   Antecedências escolhidas em Meu Perfil (prefsNotif); 30 min = ALARME.
    Toggle por compromisso (campo ag.notifOn, default true).
    No navegador (PWA) tudo isto é no-op; vale o fallback local acima.
 
@@ -1784,16 +1817,95 @@ function dispararNotificacoesLocais() {
    dentro do Doze — por isso a permissão é pedida no boot.
    ================================================================ */
 
+/* ── PREFERÊNCIAS DE AVISO ──
+   offsets: antecedências escolhidas (min). 30 é o alarme. Silêncio empurra
+   lembretes para o fim da janela; o alarme de 30 min ignora o silêncio. */
+var OFFSETS_POSSIVEIS = [1440, 720, 360, 120, 60, 30];
+var prefsNotif = { offsets: [1440, 60, 30], silencio: { ini: '22:00', fim: '07:00' }, resumoHora: '07:00' };
+
+function minutosHHMM(hhmm) {
+  var p = String(hhmm || '').split(':');
+  var h = parseInt(p[0], 10), m = parseInt(p[1], 10);
+  return ((h >= 0 && h < 24) ? h : 0) * 60 + ((m >= 0 && m < 60) ? m : 0);
+}
+
+function emSilencio(ms, sil) {
+  if (!sil) return false;
+  var ini = minutosHHMM(sil.ini), fim = minutosHHMM(sil.fim);
+  if (ini === fim) return false;
+  var d = new Date(ms), m = d.getHours() * 60 + d.getMinutes();
+  return ini < fim ? (m >= ini && m < fim) : (m >= ini || m < fim);
+}
+
+/* dentro do silêncio → próximo fim da janela; fora → igual */
+function ajustarSilencio(ms, sil) {
+  if (!emSilencio(ms, sil)) return ms;
+  var ini = minutosHHMM(sil.ini), fim = minutosHHMM(sil.fim);
+  var d = new Date(ms), m = d.getHours() * 60 + d.getMinutes();
+  var dia = (ini > fim && m >= ini) ? d.getDate() + 1 : d.getDate();
+  return new Date(d.getFullYear(), d.getMonth(), dia, Math.floor(fim / 60), fim % 60).getTime();
+}
+
+function carregarPrefsNotif() {
+  if (!_dbOk) { pintarPrefsNotif(); return Promise.resolve(); }
+  return dbGet('preferencias', 'prefsNotif').then(function(p) {
+    var v = p && p.value;
+    if (v) {
+      if (Array.isArray(v.offsets) && v.offsets.length) prefsNotif.offsets = v.offsets.slice();
+      if (v.silencio && v.silencio.ini && v.silencio.fim) prefsNotif.silencio = { ini: v.silencio.ini, fim: v.silencio.fim };
+      if (v.resumoHora) prefsNotif.resumoHora = v.resumoHora;
+    }
+  }).catch(function() {}).then(pintarPrefsNotif);
+}
+
+function salvarPrefsNotif() {
+  var gravar = _dbOk ? dbPut('preferencias', { key: 'prefsNotif', value: prefsNotif }) : Promise.resolve();
+  return gravar.then(function() {
+    reagendarTodasNotificacoes();
+  }).catch(function(e) { console.error('prefsNotif', e); showToast(ERRO_SALVAR); });
+}
+
+function rotuloOffset(min) {
+  return min === 1440 ? '1 dia' : min >= 60 ? (min / 60) + ' h' : min + ' min';
+}
+
+function pintarPrefsNotif() {
+  var row = document.getElementById('pref-offsets');
+  if (row) {
+    row.innerHTML = OFFSETS_POSSIVEIS.map(function(min) {
+      var on = prefsNotif.offsets.indexOf(min) !== -1;
+      return '<div class="filter-chip' + (on ? ' active' : '') + '" role="button" aria-pressed="' + on + '"'
+        + ' onclick="alternarOffset(' + min + ')">' + rotuloOffset(min) + (min === 30 ? ' ⏰' : '') + '</div>';
+    }).join('');
+  }
+  var a = document.getElementById('pref-sil-ini'); if (a) a.value = prefsNotif.silencio.ini;
+  var b = document.getElementById('pref-sil-fim'); if (b) b.value = prefsNotif.silencio.fim;
+  var c = document.getElementById('pref-resumo-hora'); if (c) c.value = prefsNotif.resumoHora;
+}
+
+function alternarOffset(min) {
+  var i = prefsNotif.offsets.indexOf(min);
+  if (i !== -1) {
+    if (prefsNotif.offsets.length === 1) { showToast('Escolha ao menos um lembrete.'); return; }
+    prefsNotif.offsets.splice(i, 1);
+  } else {
+    prefsNotif.offsets.push(min);
+    prefsNotif.offsets.sort(function(x, y) { return y - x; });
+  }
+  pintarPrefsNotif();
+  salvarPrefsNotif();
+}
+
+function mudarHorarioPref(campo, valor) {
+  if (!/^\d{2}:\d{2}$/.test(valor || '')) return;
+  if (campo === 'resumo') prefsNotif.resumoHora = valor;
+  else prefsNotif.silencio[campo] = valor;
+  salvarPrefsNotif();
+}
+
 var CANAL_ALARME = 'eb-alarme';
 var CANAL_LEMBRETE = 'eb-lembrete';
 
-var _NOTIF_OFFSETS = [
-  { min: 1440, txt: 'amanhã',          canal: CANAL_LEMBRETE },
-  { min: 720,  txt: 'em 12 horas',     canal: CANAL_LEMBRETE },
-  { min: 360,  txt: 'em 6 horas',      canal: CANAL_LEMBRETE },
-  { min: 60,   txt: 'em 1 hora',       canal: CANAL_LEMBRETE },
-  { min: 30,   txt: 'em 30 minutos',   canal: CANAL_ALARME, alarme: true }
-];
 
 /* Dentro do APK o app é a tela inteira — a moldura de celular só faz
    sentido na pré-visualização em desktop. A classe evita depender do
@@ -1815,11 +1927,15 @@ function pluginLN() {
 function _hashStr(s) {
   var h = 0; s = String(s);
   for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) | 0; }
-  return Math.abs(h) % 100000;
+  return Math.abs(h) % 1000000;
 }
-function _notifIdsAg(ag) {
-  var base = _hashStr(ag.id);
-  return _NOTIF_OFFSETS.map(function(_, i) { return base * 10 + i; });
+
+/* Faixas de id (todas < 2^31, sem sobreposição):
+   1000001 update · 10M+hash*10+0..7 compromisso · 20M+hash*10+0..9 cobrança
+   · 30M/30M+1 resumo. hash com 6 dígitos: com 5, uns 300 compromissos já
+   davam ~35% de chance de dois dividirem ids e um apagar os avisos do outro. */
+function baseNotifAg(id) {
+  return 10000000 + _hashStr(id) * 10;
 }
 
 function _dataHoraAg(ag) {
@@ -1848,7 +1964,7 @@ function criarCanaisNotif() {
     LN.createChannel({
       id: CANAL_LEMBRETE,
       name: 'Lembretes de agenda',
-      description: 'Avisos de 24h, 12h, 6h e 1h antes do compromisso.',
+      description: 'Lembretes antes do compromisso, pergunta "como foi?", resumo da manhã e cobranças.',
       importance: 4,
       visibility: 1,
       vibration: true
@@ -1900,42 +2016,302 @@ function avisarSeAlarmeInexato() {
   });
 }
 
-/* (re)agenda as 5 notificações de um compromisso — cancela antes p/ evitar duplicidade */
+/* Plano puro das notificações de um compromisso.
+   ids: baseNotifAg + i — i 0..5 = posição em [1440,720,360,120,60,30],
+   6 = pergunta "como foi?", 7 = "lembrar em 15 min".
+   Lembretes respeitam o silêncio (e somem se o adiamento passar do
+   horário); o alarme de 30 min não. A pergunta de +2 h que cair no
+   silêncio não sai — o compromisso vai para o resumo da manhã. */
+function planoNotificacoesAg(ag, prefs, agoraMs) {
+  if (ag.notifOn === false || ag.concluido || ag.naoAconteceu) return [];
+  var todos = [1440, 720, 360, 120, 60, 30];
+  var txt = { 1440: 'amanhã', 720: 'em 12 horas', 360: 'em 6 horas', 120: 'em 2 horas', 60: 'em 1 hora', 30: 'em 30 minutos' };
+  var t = dataHoraMs(ag);
+  var b = baseNotifAg(ag.id);
+  var corpo = ag.cliente + ' · ' + (ag.desc || 'Não definido') + ' às ' + ag.hora;
+  var plano = [];
+  todos.forEach(function(min, i) {
+    if ((prefs.offsets || []).indexOf(min) === -1) return;
+    var alarme = min === 30;
+    var at = t - min * 60000;
+    if (!alarme) at = ajustarSilencio(at, prefs.silencio);
+    if (at <= agoraMs || at >= t) return;
+    plano.push({
+      id: b + i, at: at, tipo: alarme ? 'alarme' : 'lembrete',
+      titulo: (alarme ? '⏰ ' : '') + 'Compromisso ' + txt[min], corpo: corpo,
+      canal: alarme ? 'eb-alarme' : 'eb-lembrete'
+    });
+  });
+  var acomp = t + 120 * 60000;
+  if (acomp > agoraMs && !emSilencio(acomp, prefs.silencio)) {
+    plano.push({
+      id: b + 6, at: acomp, tipo: 'acomp',
+      titulo: 'Como foi o serviço com ' + ag.cliente + '?',
+      corpo: (ag.desc || 'Compromisso') + ' às ' + ag.hora + ' · responda aqui mesmo',
+      canal: 'eb-lembrete'
+    });
+  }
+  return plano;
+}
+
+/* (re)agenda as notificações de um compromisso — cancela antes p/ evitar duplicidade */
 function agendarNotificacoesAg(ag) {
   var LN = pluginLN();
   if (!capNativo() || !LN) return Promise.resolve();
 
   return cancelarNotificacoesAg(ag).then(function() {
-    /* desligado ou já concluído → não reagenda */
-    if (ag.notifOn === false || ag.concluido) return;
-
-    var base = _dataHoraAg(ag).getTime();
-    var agora = Date.now();
-    var ids = _notifIdsAg(ag);
-    var lista = [];
-    _NOTIF_OFFSETS.forEach(function(off, i) {
-      var at = base - off.min * 60000;
-      if (at <= agora) return; /* só futuro */
-      lista.push({
-        id: ids[i],
-        title: (off.alarme ? '⏰ ' : '') + 'Compromisso ' + off.txt,
-        body: ag.cliente + ' · ' + (ag.desc || 'Não definido') + ' às ' + ag.hora,
-        channelId: off.canal,
+    var plano = planoNotificacoesAg(ag, prefsNotif, Date.now());
+    if (plano.length === 0) return;
+    return LN.schedule({ notifications: plano.map(function(n) {
+      return {
+        id: n.id, title: n.titulo, body: n.corpo, channelId: n.canal,
+        actionTypeId: n.tipo === 'acomp' ? ACAO_ACOMP : ACAO_LEMBRETE,
+        extra: { tipo: 'ag', id: ag.id },
         /* allowWhileIdle é o que faz o plugin usar setExactAndAllowWhileIdle;
            sem isso o Doze pode segurar o disparo até a próxima janela */
-        schedule: { at: new Date(at), allowWhileIdle: true }
-      });
-    });
-    if (lista.length === 0) return;
-    return LN.schedule({ notifications: lista });
+        schedule: { at: new Date(n.at), allowWhileIdle: true }
+      };
+    }) });
   }).catch(function(e) { console.error('agendarNotif', e); });
 }
 
 function cancelarNotificacoesAg(ag) {
   var LN = pluginLN();
   if (!capNativo() || !LN) return Promise.resolve();
-  var ids = _notifIdsAg(ag).map(function(id) { return { id: id }; });
+  var b = baseNotifAg(ag.id);
+  var ids = [0, 1, 2, 3, 4, 5, 6, 7].map(function(i) { return { id: b + i }; });
   return LN.cancel({ notifications: ids }).catch(function() {});
+}
+
+/* "Lembrar em 15 min" — uma cópia do aviso, nunca depois do horário */
+function adiarLembreteAg(ag) {
+  var LN = pluginLN();
+  if (!LN) return;
+  var at = Date.now() + 15 * 60000;
+  if (at >= dataHoraMs(ag)) { showToast('O compromisso começa antes disso.'); return; }
+  LN.schedule({ notifications: [{
+    id: baseNotifAg(ag.id) + 7,
+    title: 'Lembrete: ' + ag.cliente + ' às ' + ag.hora,
+    body: (ag.desc || 'Não definido'),
+    channelId: CANAL_LEMBRETE, actionTypeId: ACAO_LEMBRETE,
+    extra: { tipo: 'ag', id: ag.id },
+    schedule: { at: new Date(at), allowWhileIdle: true }
+  }] }).then(function() { showToast('Lembro de novo em 15 minutos.'); })
+    .catch(function(e) { diag('notif: adiar falhou', e); });
+}
+
+/* ── RESUMO DA MANHÃ ──
+   Conteúdo calculado na hora de agendar e refeito a cada abertura/retorno
+   do app e a cada gravação em agenda/pagamentos. Sem servidor, um app que
+   ficou dias fechado entrega um resumo velho — aceito no design. */
+var NOTIF_RESUMO_ID = 30000000;
+
+function textoResumoDia(dataISO, ags, pags, agoraMs) {
+  var d = dataISO.split('-');
+  var inicioDia = new Date(parseInt(d[0], 10), parseInt(d[1], 10) - 1, parseInt(d[2], 10)).getTime();
+  var ref = Math.max(agoraMs, inicioDia);
+  var doDia = ags.filter(function(a) { return a.data === dataISO && !a.concluido && !a.naoAconteceu; }).length;
+  var aConf = ags.filter(function(a) { return a.data !== dataISO && statusAgendamento(a, ref) === 'a_confirmar'; }).length;
+  var receber = pags.reduce(function(t, p) {
+    var saldo = saldoPagamento(p);
+    return (saldo > 0.004 && p.dataVencimento && p.dataVencimento <= dataISO) ? t + saldo : t;
+  }, 0);
+  var partes = [];
+  if (doDia) partes.push(doDia + (doDia === 1 ? ' compromisso' : ' compromissos'));
+  if (aConf) partes.push(aConf + ' a confirmar');
+  if (receber > 0.004) partes.push(fmtBR(receber) + ' a receber');
+  if (!partes.length) return null;
+  return { titulo: 'Seu dia: ' + d[2] + '/' + d[1], corpo: partes.join(' · ') };
+}
+
+function somaDiasISO(iso, n) {
+  var d = iso.split('-');
+  var x = new Date(parseInt(d[0], 10), parseInt(d[1], 10) - 1, parseInt(d[2], 10) + n);
+  return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+}
+
+function agendarResumos() {
+  var LN = pluginLN();
+  if (!capNativo() || !LN) return Promise.resolve();
+  var ids = [{ id: NOTIF_RESUMO_ID }, { id: NOTIF_RESUMO_ID + 1 }];
+  return LN.cancel({ notifications: ids }).catch(function() {}).then(function() {
+    return lerToggle('notif-resumo');
+  }).then(function(on) {
+    if (on === false) return;
+    var hoje = hojeLocal(), agora = Date.now(), hm = minutosHHMM(prefsNotif.resumoHora);
+    var lista = [];
+    [hoje, somaDiasISO(hoje, 1)].forEach(function(dia, i) {
+      var d = dia.split('-');
+      var at = new Date(parseInt(d[0], 10), parseInt(d[1], 10) - 1, parseInt(d[2], 10), Math.floor(hm / 60), hm % 60).getTime();
+      if (at <= agora) return;
+      var r = textoResumoDia(dia, agendamentos, pagamentos, agora);
+      if (!r) return;
+      lista.push({
+        id: NOTIF_RESUMO_ID + i, title: r.titulo, body: r.corpo, channelId: CANAL_LEMBRETE,
+        extra: { tipo: 'resumo' }, schedule: { at: new Date(at), allowWhileIdle: true }
+      });
+    });
+    if (lista.length) return LN.schedule({ notifications: lista });
+  }).catch(function(e) { diag('notif: resumo falhou', e); });
+}
+
+/* ── COBRANÇA ESCALONADA ──
+   1º, 3º e 7º dia de atraso, depois semanal, às 09:00 (respeitando o
+   silêncio). Repetir todo dia ensina a ignorar; espaçar mantém o peso. */
+var NOTIF_COBRANCA_BASE = 20000000;
+
+function diasCobranca(dataVencimento, hojeISO, horizonteDias) {
+  var limite = somaDiasISO(hojeISO, horizonteDias);
+  var passos = [1, 3, 7];
+  for (var k = 14; k <= 7 * 60; k += 7) passos.push(k);
+  var out = [];
+  for (var i = 0; i < passos.length; i++) {
+    var dia = somaDiasISO(dataVencimento, passos[i]);
+    if (dia > limite) break;
+    if (dia >= hojeISO) out.push(dia);
+  }
+  return out;
+}
+
+function _idsCobranca(id) {
+  var b = NOTIF_COBRANCA_BASE + _hashStr(id) * 10;
+  return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function(i) { return { id: b + i }; });
+}
+
+function cancelarCobrancas(id) {
+  var LN = pluginLN();
+  if (!capNativo() || !LN) return Promise.resolve();
+  return LN.cancel({ notifications: _idsCobranca(id) }).catch(function() {});
+}
+
+function agendarCobrancas(p) {
+  var LN = pluginLN();
+  if (!capNativo() || !LN || !p) return Promise.resolve();
+  return cancelarCobrancas(p.id).then(function() { return lerToggle('notif-atraso'); }).then(function(on) {
+    if (on === false || !p.dataVencimento || saldoPagamento(p) <= EPS) return;
+    var agora = Date.now(), ids = _idsCobranca(p.id), nome = clienteNome(p.clienteId);
+    var lista = [];
+    diasCobranca(p.dataVencimento, hojeLocal(), 60).forEach(function(dia) {
+      var d = dia.split('-');
+      var at = ajustarSilencio(new Date(parseInt(d[0], 10), parseInt(d[1], 10) - 1, parseInt(d[2], 10), 9, 0).getTime(), prefsNotif.silencio);
+      if (at <= agora || lista.length >= ids.length) return;
+      var dias = Math.round((new Date(dia) - new Date(p.dataVencimento)) / 86400000);
+      lista.push({
+        id: ids[lista.length].id,
+        title: 'Pagamento atrasado há ' + dias + (dias === 1 ? ' dia' : ' dias') + ' – ' + nome,
+        body: fmtBR(saldoPagamento(p)) + ' · ' + (p.servico || ''),
+        channelId: CANAL_LEMBRETE, actionTypeId: ACAO_COBRAR,
+        extra: { tipo: 'cobranca', id: p.id },
+        schedule: { at: new Date(at), allowWhileIdle: true }
+      });
+    });
+    if (lista.length) return LN.schedule({ notifications: lista });
+  }).catch(function(e) { diag('notif: cobrança falhou', e); });
+}
+
+/* gravou agenda/pagamento → resumo (e cobrança daquele pagamento) refeitos.
+   Debounce: salvar 10 itens seguidos não agenda 10 vezes. */
+var _timerAvisos = null;
+function avisosMudaram(store, obj, apagado) {
+  try { _avisosMudaram(store, obj, apagado); }
+  catch (e) { diag('notif: reagendar após gravação falhou', e); }
+}
+function _avisosMudaram(store, obj, apagado) {
+  if (!capNativo() || !pluginLN()) return;
+  if (store === 'pagamentos' && obj) {
+    if (apagado) cancelarCobrancas(obj.id || obj); else agendarCobrancas(obj);
+  }
+  if (store !== 'pagamentos' && store !== 'agendamentos') return;
+  clearTimeout(_timerAvisos);
+  _timerAvisos = setTimeout(agendarResumos, 800);
+}
+
+/* "a confirmar" muda com o relógio: ao voltar pra frente, redesenha e
+   refaz o resumo com os números de agora */
+function aoVoltarAppAvisos() {
+  var App = pluginApp();
+  if (App && typeof App.addListener === 'function') {
+    App.addListener('appStateChange', function(st) {
+      if (!st || !st.isActive) return;
+      refreshAgendaUI();
+      agendarResumos();
+    });
+  } else {
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'visible') refreshAgendaUI();
+    });
+  }
+}
+
+/* ── AÇÕES DAS NOTIFICAÇÕES ──
+   No Android `registerActionTypes` SUBSTITUI a lista inteira: todos os
+   tipos vão numa chamada só. Tocar num botão abre o app por um instante
+   (o plugin sempre traz a activity) e este listener faz o trabalho. */
+var ACAO_LEMBRETE = 'EB_LEMBRETE';
+var ACAO_ACOMP = 'EB_ACOMP';
+var ACAO_COBRAR = 'EB_COBRAR';
+var _acaoPendente = null;   /* ação que chegou antes do boot terminar */
+var _bootPronto = false;
+
+function prepararAcoesNotif() {
+  var LN = pluginLN();
+  if (!capNativo() || !LN) return;
+  if (typeof LN.registerActionTypes === 'function') {
+    LN.registerActionTypes({ types: [
+      { id: ACAO_UPDATE, actions: [{ id: 'atualizar', title: 'ATUALIZAR' }] },
+      { id: ACAO_LEMBRETE, actions: [{ id: 'adiar15', title: 'Lembrar em 15 min' }, { id: 'concluir', title: 'Concluído' }] },
+      { id: ACAO_ACOMP, actions: [{ id: 'concluir', title: 'Concluído' }, { id: 'nao', title: 'Não aconteceu' }] },
+      { id: ACAO_COBRAR, actions: [{ id: 'cobrar', title: 'Cobrar no WhatsApp' }] }
+    ] }).catch(function(e) { diag('notif: não registrou as ações', e); });
+  }
+  if (typeof LN.addListener === 'function') {
+    LN.addListener('localNotificationActionPerformed', function(ev) {
+      if (!_bootPronto) { _acaoPendente = ev; return; }
+      tratarAcaoNotif(ev);
+    });
+  }
+}
+
+function tratarAcaoNotif(ev) {
+  var n = ev && ev.notification;
+  var extra = (n && n.extra) || {};
+  var acao = ev && ev.actionId;
+  diag('notif: ação ' + acao + ' em ' + extra.tipo);
+  if (extra.tipo === 'update') {
+    /* tocar no corpo também atualiza — é o que se espera do aviso */
+    if (_update) { mostrarUpdate(); baixarAtualizacao(); }
+    else _updatePeloAviso = true;
+    return;
+  }
+  if (extra.tipo === 'ag') {
+    var ag = agendamentoById(extra.id);
+    if (!ag) { showToast('Compromisso não encontrado.'); return; }
+    if (acao === 'concluir') resolverAgendamento(ag.id, 'concluido');
+    else if (acao === 'nao') resolverAgendamento(ag.id, 'nao_aconteceu');
+    else if (acao === 'adiar15') adiarLembreteAg(ag);
+    else abrirDetalheAgendamento(ag.id);
+    return;
+  }
+  if (extra.tipo === 'cobranca') {
+    if (acao === 'cobrar') cobrarPagamento(extra.id);
+    else goTo('screen-pagamentos');
+    return;
+  }
+  if (extra.tipo === 'resumo') goTo('screen-notificacoes');
+}
+
+/* Cancela todo aviso pendente menos o de atualização: leva junto os ids
+   do esquema antigo e os de compromissos apagados. Tudo é reagendado logo
+   depois a partir dos dados. */
+function limparPendentesNotif() {
+  var LN = pluginLN();
+  if (!LN || typeof LN.getPending !== 'function') return Promise.resolve();
+  return LN.getPending().then(function(r) {
+    var ids = ((r && r.notifications) || [])
+      .filter(function(n) { return n.id !== NOTIF_UPDATE_ID; })
+      .map(function(n) { return { id: n.id }; });
+    if (ids.length) return LN.cancel({ notifications: ids });
+  }).catch(function(e) { diag('notif: limpar pendentes falhou', e); });
 }
 
 /* reagenda tudo no boot (datas mudam, app reinstalado, etc.) */
@@ -1944,7 +2320,12 @@ function reagendarTodasNotificacoes() {
   criarCanaisNotif()
     .then(garantirPermissaoNotif)
     .then(function() {
+      return limparPendentesNotif();
+    })
+    .then(function() {
       agendamentos.forEach(function(a) { agendarNotificacoesAg(a); });
+      pagamentos.forEach(function(p) { agendarCobrancas(p); });
+      agendarResumos();
       avisarSeAlarmeInexato();
     });
 }
@@ -2037,6 +2418,120 @@ function agendamentoById(id) {
   return null;
 }
 
+/* ── ESTADO DO COMPROMISSO (derivado, nunca salvo — como 'atrasado') ──
+   Quem vai ao serviço e esquece de marcar não pode ver o compromisso
+   "ok" para sempre: 2 h depois do horário ele vira A CONFIRMAR até ser
+   resolvido (concluído, não aconteceu ou reagendado). */
+function dataHoraMs(ag) {
+  var d = String(ag.data || '').split('-');
+  var h = String(ag.hora || '').split(':');
+  var hh = parseInt(h[0], 10), mm = parseInt(h[1], 10);
+  if (!(hh >= 0 && hh < 24)) hh = 0;
+  if (!(mm >= 0 && mm < 60)) mm = 0;
+  return new Date(parseInt(d[0], 10), parseInt(d[1], 10) - 1, parseInt(d[2], 10), hh, mm).getTime();
+}
+
+function statusAgendamento(ag, agoraMs) {
+  if (ag.concluido) return 'concluido';
+  if (ag.naoAconteceu) return 'nao_aconteceu';
+  var t = dataHoraMs(ag);
+  if (agoraMs > t + 2 * 3600000) return 'a_confirmar';
+  var a = new Date(agoraMs);
+  var fimHoje = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 1).getTime();
+  return t < fimHoje ? 'hoje' : 'futuro';
+}
+
+function agendamentosAConfirmar(lista, agoraMs) {
+  return lista.filter(function(a) { return statusAgendamento(a, agoraMs) === 'a_confirmar'; })
+    .sort(function(a, b) { return dataHoraMs(a) - dataHoraMs(b); });
+}
+
+function classeStatusAg(a) {
+  var st = statusAgendamento(a, Date.now());
+  return st === 'concluido' ? ' concluido'
+    : st === 'nao_aconteceu' ? ' nao-aconteceu'
+    : st === 'a_confirmar' ? ' a-confirmar' : '';
+}
+
+function badgeStatusAg(a) {
+  var st = statusAgendamento(a, Date.now());
+  if (st === 'a_confirmar') return '<span class="status-badge a-confirmar">A CONFIRMAR</span>';
+  if (st === 'nao_aconteceu') return '<span class="status-badge nao-aconteceu">NÃO ACONTECEU</span>';
+  return '';
+}
+
+function botoesResolverAg(id) {
+  var q = '\'' + id + '\'';
+  return '<div class="ag-resolver" onclick="event.stopPropagation()">'
+    + '<button class="ag-res-btn ok" onclick="resolverAgendamento(' + q + ', \'concluido\')">CONCLUÍDO</button>'
+    + '<button class="ag-res-btn" onclick="reagendarAg(' + q + ')">REAGENDAR</button>'
+    + '<button class="ag-res-btn nao" onclick="naoAconteceuAg(' + q + ')">NÃO ACONTECEU</button>'
+    + '</div>';
+}
+
+function refreshAgendaUI() {
+  renderAgenda();
+  renderHomeAgenda();
+  atualizarBadgeSino();
+  var tela = document.getElementById('screen-notificacoes');
+  if (tela && tela.classList.contains('active')) renderNotificacoes();
+  if (_agendamentoId) {
+    var det = document.getElementById('screen-detalhe-agendamento');
+    var a = agendamentoById(_agendamentoId);
+    if (a && det && det.classList.contains('active')) pintarStatusDetalheAg(a);
+  }
+}
+
+/* resultado: 'concluido' | 'nao_aconteceu'. Um limpa o outro. */
+function resolverAgendamento(id, resultado, motivo) {
+  var a = agendamentoById(id);
+  if (!a) return;
+  if (resultado === 'concluido') { a.concluido = true; a.naoAconteceu = false; delete a.motivo; }
+  else { a.naoAconteceu = true; a.concluido = false; if (motivo) a.motivo = motivo; else delete a.motivo; }
+  persistPut('agendamentos', a, function() {
+    showToast(resultado === 'concluido' ? 'Compromisso concluído!' : 'Marcado como não aconteceu.');
+    agendarNotificacoesAg(a);
+    refreshAgendaUI();
+  });
+}
+
+function naoAconteceuAg(id) {
+  showTextoModal('Motivo (opcional): ex. cliente desmarcou', '', function() { return null; }, function(v) {
+    resolverAgendamento(id, 'nao_aconteceu', v);
+  });
+}
+
+function reagendarAg(id) {
+  _agendamentoId = id;
+  editarAgendamento();
+}
+
+/* Primeira abertura com o estado novo: o histórico de quem nunca marcava
+   inundaria a tela de A CONFIRMAR — pergunta uma vez se conclui tudo. */
+function migrarAConfirmarUmaVez() {
+  if (!_dbOk) return;
+  dbGet('preferencias', 'migrouAConfirmar').then(function(p) {
+    if (p) return;
+    var marcar = function() { return dbPut('preferencias', { key: 'migrouAConfirmar', value: true }).catch(function() {}); };
+    var pend = agendamentosAConfirmar(agendamentos, Date.now());
+    if (!pend.length) { marcar(); return; }
+    showConfirm('Você tem ' + pend.length + (pend.length === 1 ? ' compromisso passado' : ' compromissos passados')
+      + ' sem marcação. Marcar todos como concluídos?',
+      function() {
+        Promise.all(pend.map(function(a) {
+          a.concluido = true; a.naoAconteceu = false;
+          return dbPut('agendamentos', a);
+        })).then(function() {
+          marcar();
+          showToast(pend.length + ' compromisso(s) concluído(s).');
+          refreshAgendaUI();
+        }).catch(function(e) { console.error('migrarAConfirmar', e); showToast(ERRO_SALVAR); });
+      },
+      function() { marcar(); refreshAgendaUI(); },
+      { ok: 'MARCAR TODOS', cancelar: 'RESOLVER DEPOIS', neutro: true });
+  }).catch(function() {});
+}
+
 function _dataLabel(dataStr) {
   var hoje = new Date(); hoje.setHours(0, 0, 0, 0);
   var amanha = new Date(hoje); amanha.setDate(amanha.getDate() + 1);
@@ -2071,12 +2566,14 @@ function renderAgenda() {
   ordem.forEach(function(data) {
     html += '<div class="agenda-day-label">' + _dataLabel(data) + '</div>';
     grupos[data].forEach(function(a) {
-      html += '<div class="agenda-event-row' + (a.concluido ? ' concluido' : '') + '" onclick="abrirDetalheAgendamento(\'' + a.id + '\')" style="cursor:pointer;">'
+      var aConf = statusAgendamento(a, Date.now()) === 'a_confirmar';
+      html += '<div class="agenda-event-row' + classeStatusAg(a) + '" onclick="abrirDetalheAgendamento(\'' + a.id + '\')" style="cursor:pointer;">'
         + '<div class="agenda-event-hora">' + esc(a.hora) + '</div>'
         + '<div class="agenda-event-bar"></div>'
         + '<div class="agenda-event-info">'
-        + '<div class="ev-desc">' + (a.concluido ? '✓ ' : '') + esc(a.desc) + '</div>'
+        + '<div class="ev-desc">' + (a.concluido ? '✓ ' : '') + esc(a.desc) + ' ' + badgeStatusAg(a) + '</div>'
         + '<div class="ev-cli">' + esc(a.cliente) + '</div>'
+        + (aConf ? botoesResolverAg(a.id) : '')
         + '</div>'
         + '<button class="ag-del-btn" aria-label="Excluir compromisso" '
         + 'onclick="event.stopPropagation();excluirAgendamento(\'' + a.id + '\')">✕</button>'
@@ -2122,10 +2619,26 @@ function renderHomeAgenda() {
   });
 
   var html = '';
+  var pend = agendamentosAConfirmar(agendamentos, Date.now());
+  if (pend.length > 0) {
+    html += '<div class="sub-label atencao">PRECISA DE ATENÇÃO</div>';
+    pend.slice(-3).reverse().forEach(function(a) {
+      html += '<div class="agenda-card a-confirmar" onclick="abrirDetalheAgendamento(\'' + a.id + '\')" style="cursor:pointer;">'
+        + '<div class="horario">' + esc(_dataLabel(a.data)) + ' · ' + esc(a.hora) + ' ' + badgeStatusAg(a) + '</div>'
+        + '<div class="cliente-name">' + esc(a.cliente) + '</div>'
+        + '<div class="descricao">' + esc(a.desc) + '</div>'
+        + botoesResolverAg(a.id)
+        + '</div>';
+    });
+    if (pend.length > 3) {
+      html += '<div class="ver-todos" onclick="goTo(\'screen-agenda\')" role="button">Ver todos (' + pend.length + ')</div>';
+    }
+  }
   if (deHoje.length > 0) {
     html += '<div class="sub-label">HOJE</div>';
     deHoje.forEach(function(a) {
-      html += '<div class="agenda-card' + (a.concluido ? ' concluido' : '') + '" onclick="abrirDetalheAgendamento(\'' + a.id + '\')" style="cursor:pointer;">'
+      if (statusAgendamento(a, Date.now()) === 'a_confirmar') return; /* já está no bloco de atenção */
+      html += '<div class="agenda-card' + classeStatusAg(a) + '" onclick="abrirDetalheAgendamento(\'' + a.id + '\')" style="cursor:pointer;">'
         + '<div class="horario">' + esc(a.hora) + '</div>'
         + '<div class="cliente-name">' + esc(a.cliente) + '</div>'
         + '<div class="descricao">' + (a.concluido ? '✓ ' : '') + esc(a.desc) + '</div>'
@@ -2208,10 +2721,42 @@ function abrirDetalheAgendamento(id) {
     obsLabel.style.display = 'none';
     obsEl.style.display = 'none';
   }
-  atualizarBtnConcluido(a);
+  pintarStatusDetalheAg(a);
   atualizarBtnNotif(a);
   atualizarBtnAlarme(a);
   goTo('screen-detalhe-agendamento');
+}
+
+function pintarStatusDetalheAg(a) {
+  var box = document.getElementById('det-status-box');
+  if (box) {
+    var st = statusAgendamento(a, Date.now());
+    if (st === 'a_confirmar') {
+      box.innerHTML = '<div class="det-status-msg">Este compromisso já passou. Como foi?</div>' + botoesResolverAg(a.id);
+      box.style.display = 'block';
+    } else if (st === 'nao_aconteceu') {
+      box.innerHTML = '<div class="det-status-msg">' + badgeStatusAg(a)
+        + (a.motivo ? ' ' + esc(a.motivo) : '') + '</div>'
+        + '<div class="ag-resolver"><button class="ag-res-btn" onclick="reagendarAg(\'' + a.id + '\')">REAGENDAR</button>'
+        + '<button class="ag-res-btn" onclick="desfazerNaoAconteceu(\'' + a.id + '\')">DESFAZER</button></div>';
+      box.style.display = 'block';
+    } else {
+      box.innerHTML = '';
+      box.style.display = 'none';
+    }
+  }
+  atualizarBtnConcluido(a);
+}
+
+function desfazerNaoAconteceu(id) {
+  var a = agendamentoById(id);
+  if (!a) return;
+  a.naoAconteceu = false; delete a.motivo;
+  persistPut('agendamentos', a, function() {
+    showToast('Marcação desfeita.');
+    agendarNotificacoesAg(a);
+    refreshAgendaUI();
+  });
 }
 
 function atualizarBtnConcluido(a) {
@@ -2246,12 +2791,12 @@ function toggleConcluidoAgendamento() {
   var a = agendamentoById(_agendamentoId);
   if (!a) return;
   a.concluido = !a.concluido;
+  if (a.concluido) { a.naoAconteceu = false; delete a.motivo; }
   persistPut('agendamentos', a, function() {
     showToast(a.concluido ? 'Compromisso concluído!' : 'Marcação desfeita.');
-    atualizarBtnConcluido(a);
     agendarNotificacoesAg(a); /* concluído cancela; desfazer reagenda */
-    renderAgenda();
-    renderHomeAgenda();
+    refreshAgendaUI();
+    pintarStatusDetalheAg(a);
   });
 }
 
@@ -2344,8 +2889,13 @@ function salvarAgendamento() {
   var idx = -1;
   for (var i = 0; i < agendamentos.length; i++) if (agendamentos[i].id === ag.id) idx = i;
   if (idx >= 0) { /* preserva estado ao editar */
-    ag.concluido = !!agendamentos[idx].concluido;
-    ag.notifOn = agendamentos[idx].notifOn !== false;
+    var antes = agendamentos[idx];
+    ag.notifOn = antes.notifOn !== false;
+    /* mudou data/hora = reagendou: volta a ser um compromisso em aberto */
+    if (antes.data === data && antes.hora === hora) {
+      ag.concluido = !!antes.concluido;
+      if (antes.naoAconteceu) { ag.naoAconteceu = true; if (antes.motivo) ag.motivo = antes.motivo; }
+    }
   }
   if (idx >= 0) agendamentos[idx] = ag; else agendamentos.push(ag);
   _agEditId = null;
@@ -2359,6 +2909,7 @@ function salvarAgendamento() {
     document.getElementById('ag-hora-input').value = '';
     document.getElementById('ag-obs-input').value = '';
     goTo('screen-agenda');
+    refreshAgendaUI();
   });
 }
 
@@ -4302,27 +4853,14 @@ function checarAtualizacao(manual) {
    empilharia o mesmo aviso. */
 
 var CANAL_UPDATE = 'eb-update';
-var NOTIF_UPDATE_ID = 1000001;          /* fora da faixa dos agendamentos (< 1.000.000) */
+var NOTIF_UPDATE_ID = 1000001;          /* faixa própria — ver baseNotifAg */
 var ACAO_UPDATE = 'EB_UPDATE';
 var _updatePeloAviso = false;           /* tocou no aviso antes da checagem terminar */
 
+/* registro da ação ATUALIZAR e o listener ficam em prepararAcoesNotif
+   (registerActionTypes substitui a lista inteira no Android) */
 function prepararNotifUpdate() {
-  var LN = pluginLN();
-  if (!capNativo() || !LN) return;
-  if (typeof LN.registerActionTypes === 'function') {
-    LN.registerActionTypes({ types: [{ id: ACAO_UPDATE, actions: [{ id: 'atualizar', title: 'ATUALIZAR' }] }] })
-      .catch(function(e) { diag('update: não registrou a ação da notificação', e); });
-  }
-  if (typeof LN.addListener === 'function') {
-    LN.addListener('localNotificationActionPerformed', function(ev) {
-      var n = ev && ev.notification;
-      if (!n || !n.extra || n.extra.tipo !== 'update') return;
-      diag('update: aviso tocado (' + ev.actionId + ')');
-      /* tocar no corpo também atualiza — é o que se espera do aviso */
-      if (_update) { mostrarUpdate(); baixarAtualizacao(); }
-      else _updatePeloAviso = true;
-    });
-  }
+  prepararAcoesNotif();
 }
 
 function notificarUpdate(u) {
@@ -5670,6 +6208,7 @@ function toggleSwitch(el) {
     dbPut('preferencias', { key: 'toggle-' + key, value: ligado })
       .catch(function(e) { console.error('toggle', e); });
   }
+  if (key === 'notif-resumo' || key === 'notif-atraso') setTimeout(reagendarTodasNotificacoes, 300);
   /* ligou toggle de notificação → pede permissão do navegador (F6) */
   if (ligado && key && key.indexOf('notif-') === 0
       && 'Notification' in window && Notification.permission === 'default') {
@@ -5822,7 +6361,8 @@ function aplicarBackup(dados) {
 
   dbPutMany(itens).then(function() {
     /* re-hidrata da fonte de verdade em vez de remendar a memória */
-    return loadAll().then(carregarPerfilEletricista).then(carregarCategorias).then(carregarServicosTabela);
+    return loadAll().then(carregarPerfilEletricista).then(carregarCategorias).then(carregarServicosTabela)
+    .then(carregarPrefsNotif);
   }).then(function() {
     refreshPickerBotoes();
     renderHomeAgenda();
@@ -5844,12 +6384,14 @@ function aplicarBackup(dados) {
 openDB().then(function() {
   _dbOk = true;
   return seedIfEmpty().then(limparDadosExemploUmaVez).then(loadAll)
-    .then(carregarPerfilEletricista).then(carregarCategorias).then(carregarServicosTabela);
+    .then(carregarPerfilEletricista).then(carregarCategorias).then(carregarServicosTabela)
+    .then(carregarPrefsNotif);
 }).catch(function(e) {
   console.error('IndexedDB indisponível:', e);
   _dbOk = false;
   seedMemory();
   renderChipsCategorias();
+  pintarPrefsNotif();
   setTimeout(function() {
     showToast('Armazenamento indisponível — os dados não serão salvos neste navegador.');
   }, 500);
@@ -5861,6 +6403,7 @@ openDB().then(function() {
   renderPayHome();
   atualizarBadgeSino();
   reagendarTodasNotificacoes();
+  migrarAConfirmarUmaVez();
   aplicarToggles();
   verificarRelogio();
   dispararNotificacoesLocais();
@@ -5871,6 +6414,9 @@ openDB().then(function() {
   _ultimaChecagemUpdate = Date.now();
   checarAtualizacao();
   checarAtualizacaoAoVoltar();
+  _bootPronto = true;
+  aoVoltarAppAvisos();
+  if (_acaoPendente) { var ev0 = _acaoPendente; _acaoPendente = null; tratarAcaoNotif(ev0); }
   diag('boot: app pronto · nativo=' + capNativo() + ' · IndexedDB=' + (_dbOk ? 'ok' : 'INDISPONÍVEL')
      + ' · plugins=[' + diagPlugins() + ']');
   sincronizarContatos();

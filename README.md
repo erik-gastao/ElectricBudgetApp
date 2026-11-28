@@ -37,13 +37,13 @@ Eletricista autônomo gerencia o negócio em caderno e planilha: orçamento feit
 - **Ciclo de venda completo** — rascunho → enviado → aprovado/recusado; aprovar gera cobrança automaticamente, e o **recebimento (total ou parcial) pode ser registrado direto na tela do orçamento aprovado** ou pelo atalho na lista de orçamentos
 - **Pagamentos** — pendente/pago com atraso detectado automaticamente pela data de vencimento; filtros por status e mês; **PRORROGAR** pagamento atrasado para uma nova data (a partir de amanhã), mostrando "prorrogado de dd/mm"; **recibo em PDF** (sufixo `_Parcial` no nome quando o recebimento é parcial)
 - **Home** — visão rápida do dia: agenda de hoje/semana, **últimos 3 orçamentos**, pagamentos a receber
-- **Agenda** — calendário mensal interativo, compromissos agrupados por dia com labels "HOJE"/"AMANHÃ"; descrição do serviço **opcional** ("Não definido"); marcar compromisso como **concluído**; **criar orçamento direto do compromisso** (já com o cliente preenchido)
+- **Agenda** — calendário mensal interativo, compromissos agrupados por dia com labels "HOJE"/"AMANHÃ"; descrição do serviço **opcional** ("Não definido"); marcar compromisso como **concluído**; compromisso que passou **2 h do horário** sem resposta vira **A CONFIRMAR** (na agenda, no detalhe, na home em "PRECISA DE ATENÇÃO" e na central), com **CONCLUÍDO / REAGENDAR / NÃO ACONTECEU** (motivo opcional); mudar data/hora zera a resposta; na primeira abertura, o app pergunta uma vez se marca todos os passados como concluídos; **criar orçamento direto do compromisso** (já com o cliente preenchido)
 - **Clientes** — cadastro, edição e exclusão (bloqueada se houver histórico financeiro), perfil com financeiro (faturado × em aberto) e histórico de orçamentos; no app Android, **importar da agenda de contatos do celular**
 - **Materiais** — catálogo **em ordem alfabética**, com busca, filtro por categoria, edição e exclusão; no cadastro, a **categoria é sugerida pelo nome** (fio/cabo → FIOS, disjuntor/DR → DISJUNTORES, tomada/interruptor → TOMADAS, lâmpada/luminária → ILUMINAÇÃO, senão OUTROS) até você escolher outra
 - **Meu Perfil** — dados do eletricista editáveis; entram no cabeçalho dos PDFs
 - **Relatório** — faturado, em aberto, receita mensal em gráfico e ranking de clientes
-- **Notificações** — central com atrasos, vencimentos e compromissos do dia; badge no sino; **cobrança pelo WhatsApp** com mensagem pronta; no app Android, **lembretes agendados de compromisso** (24 h, 12 h, 6 h, 1 h e 30 min antes) que chegam com o app fechado, com liga/desliga por compromisso
-- **Alarme no relógio do celular** — no app Android, botão no compromisso cria um **alarme de verdade no app Relógio** (30 min antes), que toca mesmo no silencioso e tem o snooze do próprio Relógio; válido para compromissos nas próximas 24 h (limite da API do Android), com a notificação exata cobrindo o resto
+- **Notificações** — central em grupos **PRECISA DE ATENÇÃO** (a confirmar e atrasados) / **HOJE** / **PRÓXIMOS DIAS**, com botões na própria linha; o sino conta só atenção + hoje; **cobrança pelo WhatsApp** com mensagem pronta; em *Meu Perfil*: **antecedências dos lembretes** (1 dia, 12 h, 6 h, 2 h, 1 h, 30 min ⏰; padrão 1 dia, 1 h e 30 min), **resumo da manhã** (padrão 07:00, liga/desliga), **horário de silêncio** (padrão 22:00–07:00; lembretes esperam, o alarme toca) e aviso de atraso (ligado por padrão). No app Android, chegam com o app fechado: **lembretes de compromisso** com **Lembrar em 15 min / Concluído**, a pergunta **"Como foi o serviço?"** 2 h depois com **Concluído / Não aconteceu**, o resumo da manhã diário e a **cobrança escalonada** (1º, 3º e 7º dia de atraso, depois semanal, às 09:00) com **Cobrar no WhatsApp**; tocar num botão abre o app por um instante; liga/desliga por compromisso
+- **Alarme no relógio do celular** — no app Android, botão no compromisso cria um **alarme de verdade no app Relógio** (30 min antes), que toca mesmo no silencioso e tem o snooze do próprio Relógio; válido para compromissos nas próximas 24 h (limite da API do Android), com a notificação exata cobrindo o resto (o lembrete "30 min ⏰" sai no canal de alarme e ignora o horário de silêncio)
 - **Busca global** — clientes, serviços, materiais e agendamentos num campo só
 
 ## 📱 Instalar no celular
@@ -104,7 +104,7 @@ app/
 ├── manifest.json       PWA: standalone, ícones, tema
 ├── sw.js               service worker: precache + stale-while-revalidate
 ├── js/
-│   ├── db.js           camada IndexedDB (6 stores, índices, transações)
+│   ├── db.js           camada IndexedDB (7 stores, índices, transações)
 │   └── app.js          lógica de negócio + render + persistência
 ├── vendor/
 │   └── jspdf.umd.min.js  jsPDF local (sem CDN — PDF funciona offline)
@@ -113,14 +113,14 @@ app/
 
 ### Dados
 
-IndexedDB `electricbudget` — cinco entidades com **UUID** (`crypto.randomUUID`), referências por id, seed idempotente (só semeia store vazio):
+IndexedDB `electricbudget` — sete stores: as cinco entidades abaixo com **UUID** (`crypto.randomUUID`), referências por id, seed idempotente (só semeia store vazio), mais `arquivos` (PDFs gerados) e `preferencias` (ajustes chave/valor: toggles, avisos, flags de migração):
 
 | Store | Índices | Observação |
 |-------|---------|------------|
 | `clientes` | nome | avatar gerado das iniciais |
 | `materiais` | cat, nome | catálogo de preços |
 | `orcamentos` | clienteId, status, data | itens, fotos e desconto persistidos junto — total sempre revalidado |
-| `agendamentos` | data | consulta por dia/mês; `concluido` e `notifOn` (lembretes) por compromisso |
+| `agendamentos` | data | consulta por dia/mês; `concluido`, `naoAconteceu` + `motivo` e `notifOn` (lembretes) por compromisso; "a confirmar" **nunca é salvo** — derivado do horário |
 | `pagamentos` | clienteId, status, data | `atrasado` **nunca é salvo** — derivado no render; `vencimentoOriginal` guarda a primeira data quando o vencimento é prorrogado |
 
 ### Máquina de status
@@ -165,7 +165,7 @@ Deploy: push na `main` publica sozinho no GitHub Pages (Actions).
 
 Suíte E2E com Puppeteer + Chrome real cobrindo: seed e hidratação, CRUDs, fluxo aprovar→cobrança, baixa de pagamento, **persistência pós-reload**, idempotência do seed, service worker, **reload 100% offline** e geração/validação do PDF (`%PDF`, totais, nome de arquivo).
 
-Testes unitários da lógica (`node --test`, em `tests/`): totais e PDF do orçamento, nome sugerido do arquivo, preço editado no item, prorrogação de vencimento e sugestão de categoria. Rode com `npm test`.
+Testes unitários da lógica (`node --test`, em `tests/`): totais e PDF do orçamento, nome sugerido do arquivo, preço editado no item, prorrogação de vencimento, sugestão de categoria e notificações (status a confirmar, grupos e badge da central, horário de silêncio, plano de lembretes, resumo da manhã e dias de cobrança). Rode com `npm test`.
 
 ## 🗺 Roadmap
 
