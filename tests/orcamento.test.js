@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { carregar } = require('./helpers');
 
 const BASE = ['round2', 'fmtQty', 'subtotalOrcamento', 'descontoOrcamento', 'descontoLabel', 'totalOrcamento',
-  'qtyMob', 'adicionalMob', 'totalItemMob', 'totalMaoDeObra', 'totaisOrcamento', 'abatimentoDesconto'];
+  'qtyMob', 'adicionalMob', 'totalItemMob', 'totalMaoDeObra', 'totaisOrcamento', 'abatimentoDesconto', 'totalItemMat', 'descontoAtivo'];
 
 /* 3 itens de R$ 0,15 x 0,25 = 0,0375 cada -> 0,04 por item -> subtotal 0,12 */
 const orcCentavos = {
@@ -38,6 +38,35 @@ test('totaisOrcamento: centavos exatos e orçamento sem itens', () => {
   const ctx = carregar(BASE);
   assert.strictEqual(ctx.totaisOrcamento(orcCentavos).materiais, 0.12);
   assert.deepStrictEqual(simples(ctx.totaisOrcamento({})), { materiais: 0, maoDeObra: 0, subtotal: 0, desconto: 0, total: 0 });
+});
+
+test('totalItemMat: linha de material em centavos e totaisOrcamento soma por ela', () => {
+  const ctx = carregar(BASE);
+  assert.strictEqual(ctx.totalItemMat({ preco: 0.15, qty: 0.25 }), 0.04);
+  assert.strictEqual(ctx.totalItemMat({ preco: 12.5, qty: 3 }), 37.5);
+  ctx.totalItemMat = () => 1;
+  assert.strictEqual(ctx.totaisOrcamento(orcMisto).materiais, 1);
+});
+
+test('descontoOrcamento sem desconto não percorre os itens', () => {
+  const ctx = carregar(BASE);
+  assert.strictEqual(ctx.descontoOrcamento({ materiais: [null], maoDeObra: [], desconto: null }), 0);
+  assert.strictEqual(ctx.descontoOrcamento({ materiais: [null], desconto: { tipo: 'nenhum', valor: 0 } }), 0);
+});
+
+test('descontoLabel calcula os totais uma vez só e aceita os totais prontos', () => {
+  const ctx = carregar(BASE);
+  const o = Object.assign({}, orcMisto, { desconto: { tipo: 'valor', valor: 50 } });
+  const esperado = ctx.descontoLabel(o);
+  const real = ctx.totaisOrcamento;
+  let chamadas = 0;
+  ctx.totaisOrcamento = (x) => { chamadas++; return real(x); };
+  assert.strictEqual(ctx.descontoLabel(o), esperado);
+  assert.strictEqual(chamadas, 1);
+  chamadas = 0;
+  assert.strictEqual(ctx.descontoLabel(o, real(o)), esperado);
+  assert.strictEqual(chamadas, 0);
+  assert.strictEqual(esperado, 'DESCONTO (35,1%)');
 });
 
 test('funções antigas devolvem o mesmo que totaisOrcamento', () => {

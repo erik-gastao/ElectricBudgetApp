@@ -3989,7 +3989,7 @@ function subtotalOrcamento(o) {
    e cada soma passam por round2 (centavos exatos). */
 function totaisOrcamento(o) {
   o = o || {};
-  var mat = round2((o.materiais || []).reduce(function(s, m) { return s + round2(m.preco * m.qty); }, 0));
+  var mat = round2((o.materiais || []).reduce(function(s, m) { return s + totalItemMat(m); }, 0));
   var mob = totalMaoDeObra(o.maoDeObra);
   var sub = round2(mat + mob);
   var desc = abatimentoDesconto(o.desconto, sub);
@@ -3999,6 +3999,12 @@ function totaisOrcamento(o) {
 /* Item de mão de obra pode ter quantidade: serviço avulso com material
    que não vale cadastrar (3 sacos de cimento, 40 tijolos). `valor` é o
    unitário; itens antigos não têm `qty` e valem 1. */
+/* Total da linha de material: o mesmo valor na lista do editor, no
+   detalhe, na linha do PDF e na soma de totaisOrcamento. */
+function totalItemMat(m) {
+  return round2(m.preco * m.qty);
+}
+
 function qtyMob(m) {
   var q = Number(m && m.qty);
   return q > 0 ? q : 1;
@@ -4024,13 +4030,19 @@ function totalMaoDeObra(lista) {
    arredondamento desatualizado.
    Nunca vira acréscimo: o abatimento é travado entre 0 e o subtotal. */
 function descontoOrcamento(o) {
+  /* sem desconto não há o que somar: não percorre os itens */
+  if (!descontoAtivo(o && o.desconto)) return 0;
   return totaisOrcamento(o).desconto;
+}
+
+function descontoAtivo(d) {
+  return !!(d && d.tipo && d.tipo !== 'nenhum' && Number(d.valor) > 0);
 }
 
 /* Recebe o subtotal pronto para não recalcular (e não entrar em ciclo
    com totaisOrcamento). */
 function abatimentoDesconto(d, sub) {
-  if (!d || !d.tipo || d.tipo === 'nenhum' || !(Number(d.valor) > 0)) return 0;
+  if (!descontoAtivo(d)) return 0;
   var v = Number(d.valor);
   var abate = d.tipo === 'percent' ? sub * v / 100
             : d.tipo === 'final'   ? sub - v
@@ -4040,12 +4052,15 @@ function abatimentoDesconto(d, sub) {
   return abate > sub ? sub : abate;
 }
 
-/* rótulo da linha de desconto — sempre diz quanto foi em % */
-function descontoLabel(o) {
-  var ab = descontoOrcamento(o);
-  if (ab <= 0) return '';
-  var sub = subtotalOrcamento(o);
+/* rótulo da linha de desconto — sempre diz quanto foi em %.
+   `tot` (opcional) são os totais que quem chama já calculou. */
+function descontoLabel(o, tot) {
   var d = (o && o.desconto) || {};
+  if (!descontoAtivo(d)) return '';
+  tot = tot || totaisOrcamento(o);
+  var ab = tot.desconto;
+  if (ab <= 0) return '';
+  var sub = tot.subtotal;
   var pct = sub > 0 ? (ab / sub * 100) : 0;
   var pctTxt = '(' + pct.toFixed(1).replace('.', ',') + '%)';
   if (d.tipo === 'percent') return 'DESCONTO ' + fmtQty(d.valor) + '%';
@@ -4130,7 +4145,7 @@ function renderOrcamento() {
       matList.innerHTML = '<div style="color:#aaa;font-size:13px;padding:8px 0;">Nenhum material adicionado.</div>';
     } else {
       matList.innerHTML = orcamentoAtual.materiais.map(function(m, i) {
-        var total = round2(m.preco * m.qty).toFixed(2).replace('.', ',');
+        var total = totalItemMat(m).toFixed(2).replace('.', ',');
         var preco = m.preco.toFixed(2).replace('.', ',');
         var unit = m.unit === 'metro' ? 'metro' : 'un.';
         return '<div class="orc-item-row">'
@@ -4514,7 +4529,7 @@ function renderDescontoOrc() {
     linha.style.display = ab > 0 ? 'flex' : 'none';
     var lbl = document.getElementById('orc-desc-label');
     var val = document.getElementById('orc-desc-valor');
-    if (lbl) lbl.textContent = descontoLabel(orcamentoAtual);
+    if (lbl) lbl.textContent = descontoLabel(orcamentoAtual, tot);
     if (val) val.textContent = '- ' + fmtBR(ab);
   }
   var el3 = document.getElementById('orc-total-geral'); if (el3) el3.textContent = fmtBR(tot.total);
@@ -5258,7 +5273,7 @@ function gerarPdfOrcamento(o, nomeForcado) {
       doc.text(fmtQty(m.qty) + (m.unit === 'metro' ? ' m' : ''), 130, y, { align: 'right' });
       doc.text(moedaPdf(m.preco), 160, y, { align: 'right' });
       doc.setFont('helvetica', 'bold');
-      doc.text(moedaPdf(round2(m.preco * m.qty)), W - M, y, { align: 'right' });
+      doc.text(moedaPdf(totalItemMat(m)), W - M, y, { align: 'right' });
       y += 5.5;
     });
     y += 4;
@@ -5322,7 +5337,7 @@ function gerarPdfOrcamento(o, nomeForcado) {
        ganhou, senão o total menor vira dúvida sobre a conta */
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(21, 128, 61);
-    doc.text(descontoLabel(o), M + 5, yt);
+    doc.text(descontoLabel(o, t), M + 5, yt);
     doc.text('- ' + moedaPdf(abatimento), W - M - 5, yt, { align: 'right' });
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(85, 85, 85);
@@ -5619,7 +5634,7 @@ function renderOrcDetalhe() {
         return '<div class="orc-item-row">'
           + '<div><div class="orc-item-nome">' + esc(m.nome) + '</div><div class="orc-item-preco">R$ ' + m.preco.toFixed(2).replace('.', ',') + ' / ' + unit + '</div></div>'
           + '<div class="orc-item-qty">' + fmtQty(m.qty) + '</div>'
-          + '<div class="orc-item-total">R$ ' + round2(m.preco * m.qty).toFixed(2).replace('.', ',') + '</div>'
+          + '<div class="orc-item-total">R$ ' + totalItemMat(m).toFixed(2).replace('.', ',') + '</div>'
           + '<div></div>'
           + '</div>';
       }).join('');
@@ -5648,7 +5663,7 @@ function renderOrcDetalhe() {
   var odDesc = document.getElementById('od-desc-linha');
   if (odDesc) {
     odDesc.style.display = abat > 0 ? 'flex' : 'none';
-    document.getElementById('od-desc-label').textContent = descontoLabel(o);
+    document.getElementById('od-desc-label').textContent = descontoLabel(o, tot);
     document.getElementById('od-desc-valor').textContent = '- ' + fmtBR(abat);
   }
   document.getElementById('od-total-geral').textContent = fmtBR(tot.total);
