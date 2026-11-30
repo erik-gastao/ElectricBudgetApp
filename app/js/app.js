@@ -5045,9 +5045,11 @@ function abrirInstalador(uri, nome) {
 /* Meu Perfil: mostra a versão instalada e o botão de procurar */
 function renderVersaoApp() {
   var el = document.getElementById('pe-versao');
-  if (!el) return;
+  var sobre = document.getElementById('about-versao');
+  if (!el && !sobre) return;
   versaoInstalada().then(function(v) {
-    el.textContent = v ? ('versão ' + v) : 'navegador (PWA)';
+    if (el) el.textContent = v ? ('versão ' + v) : 'navegador (PWA)';
+    if (sobre) sobre.textContent = v || 'navegador (PWA)';
   });
 }
 

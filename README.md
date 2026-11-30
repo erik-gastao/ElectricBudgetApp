@@ -99,7 +99,7 @@ certeza, apaga o que veio depois) ou `git revert` dos commits ruins.
 
 ```
 app/
-├── index.html          16 telas single-page (navegação por classe .active)
+├── index.html          22 telas single-page (navegação por classe .active)
 ├── style.css           design system completo do protótipo + extensões
 ├── manifest.json       PWA: standalone, ícones, tema
 ├── sw.js               service worker: precache + stale-while-revalidate
@@ -184,7 +184,7 @@ Testes unitários da lógica (`node --test`, em `tests/`): totais e PDF do orça
 
 ## 🎨 Origem
 
-Nasceu como [protótipo de IHC](prototipo-referencia/) ([online](https://erik-gastao.github.io/electricbudget/)) — 16 telas desenhadas sobre princípios de visibilidade de estado, controle do usuário, consistência e design para erro. O protótipo segue no repositório como referência de design.
+Nasceu como [protótipo de IHC](prototipo-referencia/) ([online](https://erik-gastao.github.io/electricbudget/)) — 17 telas desenhadas sobre princípios de visibilidade de estado, controle do usuário, consistência e design para erro. O protótipo segue no repositório como referência de design.
 
 ## 👥 Autores
 

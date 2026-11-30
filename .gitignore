@@ -5,6 +5,9 @@
 node_modules/
 *.log
 
+# grafo de conhecimento gerado pelo graphify (local)
+graphify-out/
+
 # Capacitor / Android — projeto nativo é gerado no CI, não versionado
 android/
 package-lock.json

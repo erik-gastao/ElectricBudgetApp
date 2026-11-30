@@ -85,7 +85,7 @@ Hierarquia visual:
 
 - HTML + CSS + JS puro (sem framework, sem build)
 - Single-page com múltiplas telas `.screen` dentro de `.phone`
-- Proporção 9:16 responsiva via `aspect-ratio` + `dvh`
+- Proporção 9:19,5 responsiva via `aspect-ratio` + `dvh`
 - Navegação via `goTo(id)` em `script.js`
 
 ## Equipe
