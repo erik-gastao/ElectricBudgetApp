@@ -3981,9 +3981,19 @@ function orcamentoById(id) {
 
 /* Subtotal SEMPRE revalidado dos itens (SPEC §4/§8), em centavos exatos */
 function subtotalOrcamento(o) {
-  var tm = (o.materiais || []).reduce(function(s, m) { return s + round2(m.preco * m.qty); }, 0);
-  var tb = (o.maoDeObra || []).reduce(function(s, m) { return s + totalItemMob(m); }, 0);
-  return round2(tm + tb);
+  return totaisOrcamento(o).subtotal;
+}
+
+/* Todos os números do orçamento num lugar só: PDF, editor e detalhe leem
+   daqui, senão uma cópia da conta muda e o PDF diverge da tela. Cada linha
+   e cada soma passam por round2 (centavos exatos). */
+function totaisOrcamento(o) {
+  o = o || {};
+  var mat = round2((o.materiais || []).reduce(function(s, m) { return s + round2(m.preco * m.qty); }, 0));
+  var mob = totalMaoDeObra(o.maoDeObra);
+  var sub = round2(mat + mob);
+  var desc = abatimentoDesconto(o.desconto, sub);
+  return { materiais: mat, maoDeObra: mob, subtotal: sub, desconto: desc, total: round2(sub - desc) };
 }
 
 /* Item de mão de obra pode ter quantidade: serviço avulso com material
@@ -4014,9 +4024,13 @@ function totalMaoDeObra(lista) {
    arredondamento desatualizado.
    Nunca vira acréscimo: o abatimento é travado entre 0 e o subtotal. */
 function descontoOrcamento(o) {
-  var d = o && o.desconto;
+  return totaisOrcamento(o).desconto;
+}
+
+/* Recebe o subtotal pronto para não recalcular (e não entrar em ciclo
+   com totaisOrcamento). */
+function abatimentoDesconto(d, sub) {
   if (!d || !d.tipo || d.tipo === 'nenhum' || !(Number(d.valor) > 0)) return 0;
-  var sub = subtotalOrcamento(o);
   var v = Number(d.valor);
   var abate = d.tipo === 'percent' ? sub * v / 100
             : d.tipo === 'final'   ? sub - v
@@ -4041,7 +4055,7 @@ function descontoLabel(o) {
 
 /* Total = subtotal − desconto. É o valor que vai pro PDF e pro Pagamento. */
 function totalOrcamento(o) {
-  return round2(subtotalOrcamento(o) - descontoOrcamento(o));
+  return totaisOrcamento(o).total;
 }
 
 /* "Revisão 2 · 19/08/2026" — vazio enquanto o orçamento nunca foi

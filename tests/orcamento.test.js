@@ -3,13 +3,51 @@ const assert = require('node:assert');
 const { carregar } = require('./helpers');
 
 const BASE = ['round2', 'fmtQty', 'subtotalOrcamento', 'descontoOrcamento', 'descontoLabel', 'totalOrcamento',
-  'qtyMob', 'adicionalMob', 'totalItemMob', 'totalMaoDeObra'];
+  'qtyMob', 'adicionalMob', 'totalItemMob', 'totalMaoDeObra', 'totaisOrcamento', 'abatimentoDesconto'];
 
 /* 3 itens de R$ 0,15 x 0,25 = 0,0375 cada -> 0,04 por item -> subtotal 0,12 */
 const orcCentavos = {
   materiais: [1, 2, 3].map((i) => ({ materialId: 'm' + i, nome: 'Item ' + i, unit: 'un', preco: 0.15, qty: 0.25 })),
   maoDeObra: [], desconto: null
 };
+
+/* 3 m de cabo a R$ 12,50 = 37,50; 3 tomadas a R$ 30 + R$ 15 de adicional = 105,00 */
+const orcMisto = {
+  materiais: [{ materialId: 'cabo', nome: 'Cabo', unit: 'metro', preco: 12.5, qty: 3 }],
+  maoDeObra: [{ nome: 'Tomada', valor: 30, qty: 3, adicional: 15 }],
+  desconto: null
+};
+
+/* objetos do contexto vm têm outro Object.prototype; copia antes do deepStrictEqual */
+const simples = (obj) => Object.assign({}, obj);
+
+test('totaisOrcamento: linhas, subtotal e cada modo de desconto', () => {
+  const ctx = carregar(BASE);
+  const com = (desconto) => simples(ctx.totaisOrcamento(Object.assign({}, orcMisto, { desconto })));
+  assert.deepStrictEqual(com(null), { materiais: 37.5, maoDeObra: 105, subtotal: 142.5, desconto: 0, total: 142.5 });
+  assert.strictEqual(com({ tipo: 'valor', valor: 50 }).total, 92.5);
+  assert.strictEqual(com({ tipo: 'percent', valor: 10 }).desconto, 14.25);
+  assert.strictEqual(com({ tipo: 'percent', valor: 10 }).total, 128.25);
+  assert.strictEqual(com({ tipo: 'final', valor: 100 }).desconto, 42.5);
+  assert.strictEqual(com({ tipo: 'final', valor: 200 }).desconto, 0);      // nunca acréscimo
+  assert.strictEqual(com({ tipo: 'valor', valor: 1000 }).desconto, 142.5); // travado no subtotal
+  assert.strictEqual(com({ tipo: 'valor', valor: 1000 }).total, 0);
+});
+
+test('totaisOrcamento: centavos exatos e orçamento sem itens', () => {
+  const ctx = carregar(BASE);
+  assert.strictEqual(ctx.totaisOrcamento(orcCentavos).materiais, 0.12);
+  assert.deepStrictEqual(simples(ctx.totaisOrcamento({})), { materiais: 0, maoDeObra: 0, subtotal: 0, desconto: 0, total: 0 });
+});
+
+test('funções antigas devolvem o mesmo que totaisOrcamento', () => {
+  const ctx = carregar(BASE);
+  const o = Object.assign({}, orcMisto, { desconto: { tipo: 'percent', valor: 10 } });
+  const t = ctx.totaisOrcamento(o);
+  assert.strictEqual(ctx.subtotalOrcamento(o), t.subtotal);
+  assert.strictEqual(ctx.descontoOrcamento(o), t.desconto);
+  assert.strictEqual(ctx.totalOrcamento(o), t.total);
+});
 
 function ctxPdf(entregas, textos) {
   const doc = new Proxy({}, {
