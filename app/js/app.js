@@ -3996,15 +3996,15 @@ function totaisOrcamento(o) {
   return { materiais: mat, maoDeObra: mob, subtotal: sub, desconto: desc, total: round2(sub - desc) };
 }
 
-/* Item de mão de obra pode ter quantidade: serviço avulso com material
-   que não vale cadastrar (3 sacos de cimento, 40 tijolos). `valor` é o
-   unitário; itens antigos não têm `qty` e valem 1. */
 /* Total da linha de material: o mesmo valor na lista do editor, no
    detalhe, na linha do PDF e na soma de totaisOrcamento. */
 function totalItemMat(m) {
   return round2(m.preco * m.qty);
 }
 
+/* Item de mão de obra pode ter quantidade: serviço avulso com material
+   que não vale cadastrar (3 sacos de cimento, 40 tijolos). `valor` é o
+   unitário; itens antigos não têm `qty` e valem 1. */
 function qtyMob(m) {
   var q = Number(m && m.qty);
   return q > 0 ? q : 1;
