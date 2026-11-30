@@ -4177,10 +4177,9 @@ function renderOrcamento() {
   var btnPdf = document.getElementById('orc-btn-pdf');
   if (btnPdf) btnPdf.textContent = revisando ? 'SALVAR REVISÃO' : 'SALVAR PDF';
 
-  var totalMat = orcamentoAtual.materiais.reduce(function(s, m) { return s + round2(m.preco * m.qty); }, 0);
-  var totalMob = totalMaoDeObra(orcamentoAtual.maoDeObra);
-  var el = document.getElementById('orc-total-mat'); if (el) el.textContent = fmtBR(totalMat);
-  var el2 = document.getElementById('orc-total-mob'); if (el2) el2.textContent = fmtBR(totalMob);
+  var tot = totaisOrcamento(orcamentoAtual);
+  var el = document.getElementById('orc-total-mat'); if (el) el.textContent = fmtBR(tot.materiais);
+  var el2 = document.getElementById('orc-total-mob'); if (el2) el2.textContent = fmtBR(tot.maoDeObra);
 
   renderDescontoOrc();
 }
@@ -4507,9 +4506,9 @@ function renderDescontoOrc() {
     campo.setAttribute('inputmode', tipo === 'percent' ? 'decimal' : 'numeric');
   }
 
-  var sub = subtotalOrcamento(orcamentoAtual);
-  var ab = descontoOrcamento(orcamentoAtual);
-  var elSub = document.getElementById('orc-subtotal'); if (elSub) elSub.textContent = fmtBR(sub);
+  var tot = totaisOrcamento(orcamentoAtual);
+  var ab = tot.desconto;
+  var elSub = document.getElementById('orc-subtotal'); if (elSub) elSub.textContent = fmtBR(tot.subtotal);
   var linha = document.getElementById('orc-desc-linha');
   if (linha) {
     linha.style.display = ab > 0 ? 'flex' : 'none';
@@ -4518,7 +4517,7 @@ function renderDescontoOrc() {
     if (lbl) lbl.textContent = descontoLabel(orcamentoAtual);
     if (val) val.textContent = '- ' + fmtBR(ab);
   }
-  var el3 = document.getElementById('orc-total-geral'); if (el3) el3.textContent = fmtBR(round2(sub - ab));
+  var el3 = document.getElementById('orc-total-geral'); if (el3) el3.textContent = fmtBR(tot.total);
 }
 
 /* ── PICKER DE CLIENTE ──
@@ -5298,10 +5297,8 @@ function gerarPdfOrcamento(o, nomeForcado) {
   }
 
   /* totais — sempre revalidados dos itens (§8) */
-  var totalMat = round2(o.materiais.reduce(function(s, m) { return s + round2(m.preco * m.qty); }, 0));
-  var totalMob = totalMaoDeObra(o.maoDeObra);
-  var subtotal = round2(totalMat + totalMob);
-  var abatimento = descontoOrcamento(o);
+  var t = totaisOrcamento(o);
+  var abatimento = t.desconto;
   /* o desconto ocupa duas linhas a mais na caixa (a dele e a do subtotal) */
   var altura = abatimento > 0 ? 37 : 24;
   quebraPagina(altura + 6);
@@ -5312,14 +5309,14 @@ function gerarPdfOrcamento(o, nomeForcado) {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
   doc.setTextColor(85, 85, 85);
   doc.text('MATERIAIS', M + 5, yt);
-  doc.text(moedaPdf(totalMat), W - M - 5, yt, { align: 'right' });
+  doc.text(moedaPdf(t.materiais), W - M - 5, yt, { align: 'right' });
   yt += 6;
   doc.text('MÃO DE OBRA', M + 5, yt);
-  doc.text(moedaPdf(totalMob), W - M - 5, yt, { align: 'right' });
+  doc.text(moedaPdf(t.maoDeObra), W - M - 5, yt, { align: 'right' });
   if (abatimento > 0) {
     yt += 6;
     doc.text('SUBTOTAL', M + 5, yt);
-    doc.text(moedaPdf(subtotal), W - M - 5, yt, { align: 'right' });
+    doc.text(moedaPdf(t.subtotal), W - M - 5, yt, { align: 'right' });
     yt += 6;
     /* o abatimento aparece explícito: o cliente precisa ver o quanto
        ganhou, senão o total menor vira dúvida sobre a conta */
@@ -5334,7 +5331,7 @@ function gerarPdfOrcamento(o, nomeForcado) {
   doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
   doc.setTextColor(navy[0], navy[1], navy[2]);
   doc.text('TOTAL', M + 5, yt);
-  doc.text(moedaPdf(round2(subtotal - abatimento)), W - M - 5, yt, { align: 'right' });
+  doc.text(moedaPdf(t.total), W - M - 5, yt, { align: 'right' });
 
   /* rodapé */
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
@@ -5375,7 +5372,7 @@ function gerarPdfOrcamento(o, nomeForcado) {
   entregarPdf(doc, nomeForcado || nomeArq, 'o orçamento', {
     tipo: 'orcamento',
     refId: o.id,
-    titulo: (c ? c.nome : 'Cliente') + ' - ' + fmtBR(round2(subtotal - abatimento)),
+    titulo: (c ? c.nome : 'Cliente') + ' - ' + fmtBR(t.total),
     semPerguntar: !!nomeForcado
   });
   return true;
@@ -5642,21 +5639,19 @@ function renderOrcDetalhe() {
           + '</div>';
       }).join('');
 
-  var tm = o.materiais.reduce(function(s, m) { return s + round2(m.preco * m.qty); }, 0);
-  var tb = totalMaoDeObra(o.maoDeObra);
-  var sub = subtotalOrcamento(o);
-  var abat = descontoOrcamento(o);
-  document.getElementById('od-total-mat').textContent = fmtBR(tm);
-  document.getElementById('od-total-mob').textContent = fmtBR(tb);
+  var tot = totaisOrcamento(o);
+  var abat = tot.desconto;
+  document.getElementById('od-total-mat').textContent = fmtBR(tot.materiais);
+  document.getElementById('od-total-mob').textContent = fmtBR(tot.maoDeObra);
   var odSub = document.getElementById('od-subtotal');
-  if (odSub) odSub.textContent = fmtBR(sub);
+  if (odSub) odSub.textContent = fmtBR(tot.subtotal);
   var odDesc = document.getElementById('od-desc-linha');
   if (odDesc) {
     odDesc.style.display = abat > 0 ? 'flex' : 'none';
     document.getElementById('od-desc-label').textContent = descontoLabel(o);
     document.getElementById('od-desc-valor').textContent = '- ' + fmtBR(abat);
   }
-  document.getElementById('od-total-geral').textContent = fmtBR(round2(sub - abat));
+  document.getElementById('od-total-geral').textContent = fmtBR(tot.total);
 
   renderFotosDetalhe(o);
   renderPagamentoDetalhe(o);

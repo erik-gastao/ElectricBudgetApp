@@ -113,6 +113,34 @@ test('PDF: TOTAL bate com totalOrcamento (arredonda por item)', () => {
   assert.strictEqual(textos[i + 1], 'R$ 0,12');
 });
 
+test('PDF: cada linha da caixa de totais é igual a totaisOrcamento', () => {
+  [null, { tipo: 'valor', valor: 50 }, { tipo: 'percent', valor: 10 }, { tipo: 'final', valor: 100 }].forEach((desconto) => {
+    const textos = [];
+    const ctx = ctxPdf([], textos);
+    const o = Object.assign({ data: '2026-10-22', status: 'enviado', clienteId: 'c', fotos: [] }, orcMisto, { desconto });
+    ctx.gerarPdfOrcamento(o);
+    const t = ctx.totaisOrcamento(o);
+    const depois = (rotulo) => textos[textos.lastIndexOf(rotulo) + 1];
+    assert.strictEqual(depois('MATERIAIS'), ctx.moedaPdf(t.materiais));
+    assert.strictEqual(depois('MÃO DE OBRA'), ctx.moedaPdf(t.maoDeObra));
+    assert.strictEqual(depois('TOTAL'), ctx.moedaPdf(t.total));
+    if (t.desconto > 0) {
+      assert.strictEqual(depois('SUBTOTAL'), ctx.moedaPdf(t.subtotal));
+      assert.ok(textos.includes('- ' + ctx.moedaPdf(t.desconto)));
+    }
+  });
+});
+
+test('PDF não recalcula: usa totaisOrcamento', () => {
+  const textos = [];
+  const entregas = [];
+  const ctx = ctxPdf(entregas, textos);
+  ctx.totaisOrcamento = () => ({ materiais: 1, maoDeObra: 2, subtotal: 3, desconto: 0, total: 7 });
+  ctx.gerarPdfOrcamento(Object.assign({ data: '2026-10-22', status: 'enviado', clienteId: 'c', fotos: [] }, orcMisto));
+  assert.strictEqual(textos[textos.lastIndexOf('TOTAL') + 1], 'R$ 7,00');
+  assert.match(entregas[0].titulo, /7,00/);
+});
+
 test('PDF: titulo do arquivo usa o total COM desconto', () => {
   const entregas = [];
   const ctx = ctxPdf(entregas, []);
