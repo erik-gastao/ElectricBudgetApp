@@ -709,6 +709,26 @@ function saldoPagamento(p) {
   return round2((Number(p && p.valor) || 0) - totalRecebido(p));
 }
 
+/* única fonte do "a receber": só o saldo ainda em aberto de cada pagamento */
+function totalEmAberto(lista) {
+  return round2((lista || []).reduce(function(s, p) {
+    var sd = saldoPagamento(p);
+    return s + (sd > EPS ? sd : 0);
+  }, 0));
+}
+
+function resumoAReceber(lista, hojeISO) {
+  var limite = somaDiasISO(hojeISO, 7);
+  var atrasados = 0, venceSemana = 0;
+  (lista || []).forEach(function(p) {
+    var st = statusPagamento(p);
+    if (st === 'atrasado') atrasados++;
+    else if (st === 'pendente' && p.dataVencimento &&
+             p.dataVencimento >= hojeISO && p.dataVencimento <= limite) venceSemana++;
+  });
+  return { total: totalEmAberto(lista), atrasados: atrasados, venceSemana: venceSemana };
+}
+
 function ehParcial(p) {
   return totalRecebido(p) > EPS && saldoPagamento(p) > EPS;
 }
@@ -872,10 +892,7 @@ function renderPaySummary() {
   var e1 = document.getElementById('pay-sum-semana'); if (e1) e1.textContent = fmtBR(semana);
   var e2 = document.getElementById('pay-sum-mes');    if (e2) e2.textContent = fmtBR(mes);
 
-  var aberto = pagamentos.reduce(function(s, p) {
-    var sd = saldoPagamento(p);
-    return s + (sd > EPS ? sd : 0);
-  }, 0);
+  var aberto = totalEmAberto(pagamentos);
   var e3 = document.getElementById('pay-sum-aberto'); if (e3) e3.textContent = fmtBR(aberto);
 }
 
@@ -1774,6 +1791,27 @@ function listaNotificacoes(agoraMs) {
     });
   });
 
+  return itens;
+}
+
+/* Início: o que pede ação sua — ATENÇÃO da central + orçamentos enviados há
+   3+ dias sem resposta (mais antigo primeiro). Sem limite; a UI corta. */
+function listaPrecisaDeVoce(agoraMs) {
+  var hoje = hojeLocal();
+  var itens = listaNotificacoes(agoraMs).filter(function(n) { return n.grupo === 'ATENÇÃO'; });
+  var parados = orcamentos.filter(function(o) {
+    return o.status === 'enviado' && o.data &&
+      Math.round((new Date(hoje) - new Date(o.data)) / 86400000) >= 3;
+  }).sort(function(a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; });
+  parados.forEach(function(o) {
+    var dias = Math.round((new Date(hoje) - new Date(o.data)) / 86400000);
+    itens.push({
+      dot: 'orc', grupo: 'ATENÇÃO',
+      titulo: 'Orçamento sem resposta – ' + clienteNome(o.clienteId),
+      sub: fmtBR(o.total) + ' · enviado há ' + dias + ' dias',
+      acao: 'abrirOrcDetalhe(\'' + o.id + '\')'
+    });
+  });
   return itens;
 }
 
@@ -6295,7 +6333,7 @@ function renderPayHome() {
   if (!list) return;
   var pendentes = pagamentos.filter(function(p) { return statusPagamento(p) !== 'pago'; });
   /* a receber = saldo em aberto; um parcial só conta o que ainda falta */
-  var totalReceber = pendentes.reduce(function(s, p) { return s + saldoPagamento(p); }, 0);
+  var totalReceber = totalEmAberto(pagamentos);
   var html = '<div class="pay-home-card today" onclick="goTo(\'screen-pagamentos\')" role="button" aria-label="Ver pagamentos a receber"><span class="pnome">A RECEBER:</span><span class="pvalor">' + fmtBR(totalReceber) + '</span></div>';
   pendentes.slice(0, 2).forEach(function(p) {
     html += '<div class="pay-home-card" onclick="goTo(\'screen-pagamentos\')" role="button"><span class="pnome">' + esc(clienteNome(p.clienteId)) + '</span><span class="pvalor">' + fmtBR(saldoPagamento(p)) + '</span></div>';
@@ -6305,11 +6343,11 @@ function renderPayHome() {
 }
 
 function renderRelatorio() {
-  var faturado = 0, aberto = 0, pagos = 0;
+  var faturado = 0, pagos = 0;
+  var aberto = totalEmAberto(pagamentos);
   pagamentos.forEach(function(p) {
     faturado += totalRecebido(p);
-    var saldo = saldoPagamento(p);
-    if (saldo > EPS) aberto += saldo; else pagos++;
+    if (saldoPagamento(p) <= EPS) pagos++;
   });
   var el1 = document.getElementById('rel-faturado');      if (el1) el1.textContent = fmtBR(faturado);
   var el2 = document.getElementById('rel-aberto');        if (el2) el2.textContent = fmtBR(aberto);
