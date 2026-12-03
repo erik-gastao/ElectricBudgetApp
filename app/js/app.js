@@ -3601,6 +3601,12 @@ function lerContatosDoAparelho(leve) {
    mudaram, e não mexe em nada que o usuário digitou só aqui (bairro/obs).
    Silencioso: roda no boot e não deve incomodar se a permissão for negada. */
 var _syncEmAndamento = false;
+/* atualizarContatoNoCelular troca o contactId (create + delete). Um sync
+   que leia a agenda no meio disso veria o id antigo e/ou o novo e criaria
+   duplicado ou desvincularia o cliente editado: ele não começa durante a
+   edição, e descarta a leitura se a geração mudou enquanto lia. */
+var _edicaoAgendaEmAndamento = false;
+var _geracaoAgenda = 0;
 
 /* Mescla a agenda lida (`contatos`, já filtrada) em `clientes`, mutando-o.
    `idsBrutos` são todos os contactId da agenda, antes do filtro de
@@ -3610,10 +3616,24 @@ var _syncEmAndamento = false;
    vazia é tratada como leitura ruim: não desvincula ninguém.
    `leve`: leitura sem foto; foto de quem já está espelhado não é tocada. */
 function aplicarAgenda(clientes, contatos, idsBrutos, leve, gerarId) {
+  var r = { aGravar: [], novos: [], adotados: 0, atualizados: 0, desvinculados: 0 };
+
+  /* desvincula ANTES de adotar: contato apagado e recriado com o mesmo nome
+     (ou id trocado pelo agregador do Android) readota o cliente antigo, com
+     os orçamentos dele, em vez de nascer um duplicado */
+  if (idsBrutos && idsBrutos.length) {
+    var naAgenda = {};
+    idsBrutos.forEach(function(id) { naAgenda[String(id)] = true; });
+    clientes.forEach(function(c) {
+      if (!c.contatoId || naAgenda[String(c.contatoId)]) return;
+      c.contatoId = null;
+      r.aGravar.push(c);
+      r.desvinculados++;
+    });
+  }
+
   var porContatoId = {};
   clientes.forEach(function(c) { if (c.contatoId) porContatoId[c.contatoId] = c; });
-
-  var r = { aGravar: [], novos: [], adotados: 0, atualizados: 0, desvinculados: 0 };
   contatos.forEach(function(ct) {
     var existente = porContatoId[ct.contatoId];
 
@@ -3632,7 +3652,7 @@ function aplicarAgenda(clientes, contatos, idsBrutos, leve, gerarId) {
         if (ct.cidade) orfao.cidade = ct.cidade;
         if (ct.foto) orfao.foto = ct.foto;
         porContatoId[ct.contatoId] = orfao;
-        r.aGravar.push(orfao);
+        if (r.aGravar.indexOf(orfao) < 0) r.aGravar.push(orfao);
         r.adotados++;
       } else {
         var novo = {
@@ -3668,16 +3688,6 @@ function aplicarAgenda(clientes, contatos, idsBrutos, leve, gerarId) {
     r.atualizados++;
   });
 
-  if (idsBrutos && idsBrutos.length) {
-    var naAgenda = {};
-    idsBrutos.forEach(function(id) { naAgenda[String(id)] = true; });
-    clientes.forEach(function(c) {
-      if (!c.contatoId || naAgenda[String(c.contatoId)]) return;
-      c.contatoId = null;
-      if (r.aGravar.indexOf(c) < 0) r.aGravar.push(c);
-      r.desvinculados++;
-    });
-  }
   return r;
 }
 
@@ -3686,7 +3696,12 @@ function sincronizarContatos(interativo, leve) {
     diag('sync: ignorado — outra sincronização ainda em andamento');
     return Promise.resolve();
   }
+  if (_edicaoAgendaEmAndamento) {
+    diag('sync: ignorado — o app está gravando um contato na agenda');
+    return Promise.resolve();
+  }
   _syncEmAndamento = true;
+  var geracao = _geracaoAgenda;
   diag('── sync iniciado (' + (interativo ? 'manual' : (leve ? 'ao voltar' : 'boot')) + ') ──');
 
   /* Promise.resolve().then(...) e não a chamada direta: se a leitura
@@ -3701,6 +3716,10 @@ function sincronizarContatos(interativo, leve) {
       return;
     }
 
+    if (_geracaoAgenda !== geracao) {
+      diag('sync: leitura descartada — a agenda foi editada pelo app durante a leitura');
+      return;
+    }
     diag('sync: agenda=' + lido.contatos.length + ' · clientes no app=' + clientes.length);
 
     var res = aplicarAgenda(clientes, lido.contatos, lido.idsBrutos, !!leve, novoId);
@@ -3894,6 +3913,9 @@ function atualizarContatoNoCelular(cli) {
     return Promise.resolve(false);
   }
   var antigo = String(cli.contatoId);
+  _edicaoAgendaEmAndamento = true;
+  _geracaoAgenda++;
+  var liberar = function(v) { _edicaoAgendaEmAndamento = false; _geracaoAgenda++; return v; };
 
   return C.checkPermissions().then(function(p) {
     if (p && p.contacts === 'granted') return p;
@@ -3935,7 +3957,7 @@ function atualizarContatoNoCelular(cli) {
     diag('contato: falha ao gravar a edição no celular', e);
     showToast('Não foi possível atualizar o contato no celular.');
     return false;
-  });
+  }).then(liberar);
 }
 
 function novoCliente() {

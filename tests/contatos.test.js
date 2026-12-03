@@ -76,3 +76,43 @@ test('agenda vazia não desvincula ninguém', () => {
   assert.strictEqual(r.desvinculados, 0);
   assert.strictEqual(clientes[0].contatoId, '9');
 });
+
+test('contato apagado e recriado com o mesmo nome é readotado, sem duplicar', () => {
+  const { ap, gerarId, ct } = setup();
+  const clientes = [{ id: 'c1', contatoId: '1', nome: 'João', telefone: '11' }];
+  const r = ap(clientes, [ct({ contatoId: '2', nome: 'João' })], ['2'], false, gerarId);
+  assert.strictEqual(clientes.length, 1);
+  assert.strictEqual(clientes[0].contatoId, '2');
+  assert.strictEqual(r.novos.length, 0);
+  assert.strictEqual(r.adotados, 1);
+});
+
+test('sync descarta a leitura se a agenda foi editada pelo app no meio', async () => {
+  const clientes = [{ id: 'c1', contatoId: '1', nome: 'Ana', telefone: '11' }];
+  const globais = {
+    clientes, _syncEmAndamento: false, _edicaoAgendaEmAndamento: false, _geracaoAgenda: 0, _dbOk: false,
+    diag() {}, showToast() {}, novoId: () => 'n1', console,
+    refreshPickerBotoes() {}, activeScreenId: () => '', renderClientes() {},
+    buscarFotosNovos: () => Promise.resolve(), tratarErroSync(e) { throw e; },
+    MSG_FALHA_CONTATOS: {},
+  };
+  const ctx = carregar(['sincronizarContatos', 'aplicarAgenda', 'gravarSync'], globais);
+  ctx.lerContatosDoAparelho = function() {
+    ctx._geracaoAgenda++; // atualizarContatoNoCelular trocou o id durante a leitura
+    return Promise.resolve({ contatos: [{ contatoId: '2', nome: 'Ana', telefone: '11' }], idsBrutos: ['1', '2'] });
+  };
+  await ctx.sincronizarContatos(false, true);
+  assert.strictEqual(clientes.length, 1, 'não cria duplicado');
+  assert.strictEqual(clientes[0].contatoId, '1');
+  assert.strictEqual(ctx._syncEmAndamento, false);
+});
+
+test('sync não começa enquanto o app edita um contato na agenda', async () => {
+  let leu = false;
+  const ctx = carregar(['sincronizarContatos'], {
+    _syncEmAndamento: false, _geracaoAgenda: 0, _edicaoAgendaEmAndamento: true,
+    diag() {}, lerContatosDoAparelho() { leu = true; return Promise.resolve({ falha: 'x' }); },
+  });
+  await ctx.sincronizarContatos(false, true);
+  assert.strictEqual(leu, false);
+});
