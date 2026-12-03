@@ -108,38 +108,35 @@
 <!-- ===== PAGAMENTOS ===== -->
 <div class="screen" id="screen-pagamentos">
 <div class="topbar">
-<div class="topbar-row">
-<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+<div class="topbar-row tab-head">
 <span class="topbar-title">Pagamentos</span>
-<span style="width:40px;"></span>
+<button class="topbar-act" onclick="goTo('screen-relatorio')" aria-label="Ver relatório"><svg class="ico" aria-hidden="true"><use href="#i-relatorio"/></svg></button>
 </div>
 </div>
 <div class="scroll-body">
-<div class="section-label" style="margin-bottom:10px;">PAGAMENTOS</div>
 <div class="pay-summary-row">
 <div class="pay-summary-card">
-<div class="ps-label">ESTA SEMANA</div>
-<div class="ps-val" id="pay-sum-semana">R$ 0,00</div>
+<div class="ps-label">SEMANA</div>
+<div class="ps-val" id="pay-sum-semana">R$ 0</div>
 </div>
 <div class="pay-summary-card">
-<div class="ps-label">ESTE MÊS</div>
-<div class="ps-val" id="pay-sum-mes">R$ 0,00</div>
+<div class="ps-label">MÊS</div>
+<div class="ps-val" id="pay-sum-mes">R$ 0</div>
 </div>
 <div class="pay-summary-card aberto">
 <div class="ps-label">EM ABERTO</div>
-<div class="ps-val" id="pay-sum-aberto">R$ 0,00</div>
+<div class="ps-val" id="pay-sum-aberto">R$ 0</div>
 </div>
 </div>
 <div class="filter-row">
-<div class="filter-chip active" onclick="filterPagamentos(this)">TODOS</div>
-<div class="filter-chip" onclick="filterPagamentos(this)">PENDENTE</div>
-<div class="filter-chip" onclick="filterPagamentos(this)">ATRASADO</div>
-<div class="filter-chip" onclick="filterPagamentos(this)">PARCIAL</div>
-<div class="filter-chip" onclick="filterPagamentos(this)">PAGO</div>
-<div class="filter-chip" onclick="filterPagamentos(this)">ESTE MÊS</div>
+<div role="button" class="filter-chip active" onclick="filterPagamentos(this)">TODOS</div>
+<div role="button" class="filter-chip" onclick="filterPagamentos(this)">PENDENTE</div>
+<div role="button" class="filter-chip" onclick="filterPagamentos(this)">ATRASADO</div>
+<div role="button" class="filter-chip" onclick="filterPagamentos(this)">PARCIAL</div>
+<div role="button" class="filter-chip" onclick="filterPagamentos(this)">PAGO</div>
+<div role="button" class="filter-chip" onclick="filterPagamentos(this)">ESTE MÊS</div>
 </div>
 <div id="pay-list"></div>
-<div class="scroll-indicator">▽</div>
 <div style="height:16px;"></div>
 </div>
 </div>
@@ -449,14 +446,12 @@
 <!-- ===== AGENDA ===== -->
 <div class="screen" id="screen-agenda">
 <div class="topbar">
-<div class="topbar-row">
-<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+<div class="topbar-row tab-head">
 <span class="topbar-title">Agenda</span>
-<span style="width:40px;"></span>
+<button class="topbar-act" id="agenda-modo-btn" onclick="agendaAlternarModo()" aria-label="Ver o mês inteiro" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-agenda"/></svg></button>
 </div>
 </div>
 <div class="scroll-body">
-<div class="section-label" style="margin-bottom:12px;">MINHA AGENDA</div>
 <div class="agenda-cal-container" id="agenda-cal"></div>
 <div id="agenda-events"></div>
 <div style="height:16px;"></div>
@@ -876,23 +871,19 @@ Abra aqui se algo não estiver funcionando.
 <!-- ===== LISTA ORÇAMENTOS ===== -->
 <div class="screen" id="screen-lista-orcamentos">
 <div class="topbar">
-<div class="topbar-row">
-<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+<div class="topbar-row tab-head">
 <span class="topbar-title">Orçamentos</span>
-<span style="width:40px;"></span>
 </div>
 </div>
 <div class="scroll-body">
-<div class="sub-label">MEUS ORÇAMENTOS</div>
 <div class="filter-row" id="orc-list-filter">
-<div class="filter-chip active" onclick="filterListaOrc(this)">TODOS</div>
-<div class="filter-chip" onclick="filterListaOrc(this)">RASCUNHO</div>
-<div class="filter-chip" onclick="filterListaOrc(this)">ENVIADO</div>
-<div class="filter-chip" onclick="filterListaOrc(this)">APROVADO</div>
-<div class="filter-chip" onclick="filterListaOrc(this)">RECUSADO</div>
+<div role="button" class="filter-chip active" onclick="filterListaOrc(this)">TODOS</div>
+<div role="button" class="filter-chip" onclick="filterListaOrc(this)">RASCUNHO</div>
+<div role="button" class="filter-chip" onclick="filterListaOrc(this)">ENVIADO</div>
+<div role="button" class="filter-chip" onclick="filterListaOrc(this)">APROVADO</div>
+<div role="button" class="filter-chip" onclick="filterListaOrc(this)">RECUSADO</div>
 </div>
 <div id="lista-orc"></div>
-<div class="scroll-indicator">▽</div>
 <div style="height:16px;"></div>
 </div>
 </div>

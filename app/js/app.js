@@ -868,17 +868,37 @@ function renderPagamentos() {
       }
     }
 
+    /* situação ao lado do serviço: vence / venceu / pago em / falta */
+    var dm = function(iso) { return String(iso || '').split('-').reverse().slice(0, 2).join('/'); };
+    var ultimoRec = recs.length ? recs[recs.length - 1].data : '';
+    var situacao = st === 'pago' ? (ultimoRec ? 'pago ' + dm(ultimoRec) : 'pago')
+      : parcial && saldo > EPS ? 'falta ' + fmtBR(saldo)
+      : p.dataVencimento ? (st === 'atrasado' ? 'venceu ' : 'vence ') + dm(p.dataVencimento)
+      : '';
+    var sub = esc(p.servico) + (situacao ? ' · ' + esc(situacao) : '');
+
     return '<div class="pay-item-card">'
-      + '<div class="pay-item-top"><span class="pay-item-name">' + esc(clienteNome(p.clienteId)) + '</span>'
-      + badges + '</div>'
-      + '<div class="pay-item-servico">' + esc(p.servico) + '</div>'
-      + '<div class="pay-item-valor">' + fmtBR(p.valor) + '</div>'
+      + '<div class="pay-item-top">'
+      + '<div class="pay-item-esq"><div class="pay-item-name">' + esc(clienteNome(p.clienteId)) + '</div>'
+      + '<div class="pay-item-servico">' + sub + '</div></div>'
+      + '<div class="pay-item-dir"><div class="pay-item-valor">' + fmtBR(p.valor) + '</div>'
+      + '<div class="pay-item-selos">' + badges + '</div></div>'
+      + '</div>'
       + linhaProrrogado(p)
       + progresso
       + historico
-      + botoes
+      + '<div class="pay-item-acoes">' + botoes + '</div>'
       + '</div>';
   }).join('');
+}
+
+/* valor curto pros três resumos (cabem lado a lado em 320 px): reais
+   inteiros; centavos só quando o total é menor que R$ 1 */
+function fmtBRResumo(v) {
+  var n = Number(v) || 0;
+  if (!(n > 0)) n = 0;
+  if (n > 0 && n < 1) return fmtBR(n);
+  return fmtBR(Math.round(n)).replace(/,00$/, '');
 }
 
 function renderPaySummary() {
@@ -895,11 +915,11 @@ function renderPaySummary() {
       if (r.data.indexOf(mesAtualPrefixo()) === 0) mes += Number(r.valor) || 0;
     });
   });
-  var e1 = document.getElementById('pay-sum-semana'); if (e1) e1.textContent = fmtBR(semana);
-  var e2 = document.getElementById('pay-sum-mes');    if (e2) e2.textContent = fmtBR(mes);
+  var e1 = document.getElementById('pay-sum-semana'); if (e1) e1.textContent = fmtBRResumo(semana);
+  var e2 = document.getElementById('pay-sum-mes');    if (e2) e2.textContent = fmtBRResumo(mes);
 
   var aberto = totalEmAberto(pagamentos);
-  var e3 = document.getElementById('pay-sum-aberto'); if (e3) e3.textContent = fmtBR(aberto);
+  var e3 = document.getElementById('pay-sum-aberto'); if (e3) e3.textContent = fmtBRResumo(aberto);
 }
 
 function filterPagamentos(el) {
@@ -2609,6 +2629,7 @@ function botoesResolverAg(id) {
 }
 
 function refreshAgendaUI() {
+  renderCalendar();
   renderAgenda();
   if (_perfilClienteAtivo()) renderPerfilCliente();
   renderHome();
@@ -2683,42 +2704,43 @@ function _dataLabel(dataStr) {
   return _diasSemana[d.getDay()] + ' – ' + sufixo;
 }
 
+/* selo do compromisso na lista do dia: FEITO / HOJE / A CONFIRMAR / NÃO ACONTECEU */
+function seloAgendaDia(a) {
+  var st = statusAgendamento(a, Date.now());
+  if (st === 'concluido') return '<span class="status-badge pago">FEITO</span>';
+  if (st === 'hoje') return '<span class="status-badge hoje">HOJE</span>';
+  return badgeStatusAg(a);
+}
+
+/* Lista do dia selecionado na faixa (ou no mês): horário à esquerda e
+   cartão com borda de cor à direita. */
 function renderAgenda() {
   var container = document.getElementById('agenda-events');
   if (!container) return;
 
-  var sorted = agendamentos.slice().sort(function(a, b) {
-    return (a.data + a.hora).localeCompare(b.data + b.hora);
-  });
+  var doDia = agendamentos.filter(function(a) { return a.data === _agendaDia; })
+    .sort(function(a, b) { return String(a.hora).localeCompare(String(b.hora)); });
 
-  var grupos = {}, ordem = [];
-  sorted.forEach(function(a) {
-    if (!grupos[a.data]) { grupos[a.data] = []; ordem.push(a.data); }
-    grupos[a.data].push(a);
-  });
-
-  if (ordem.length === 0) {
-    container.innerHTML = '<div class="empty-state">Nenhum agendamento.</div>';
+  var html = '<div class="agenda-day-label">' + _dataLabel(_agendaDia) + '</div>';
+  if (doDia.length === 0) {
+    container.innerHTML = html + '<div class="empty-state">Nenhum compromisso neste dia.</div>';
     return;
   }
 
-  var html = '';
-  ordem.forEach(function(data) {
-    html += '<div class="agenda-day-label">' + _dataLabel(data) + '</div>';
-    grupos[data].forEach(function(a) {
-      var aConf = statusAgendamento(a, Date.now()) === 'a_confirmar';
-      html += '<div class="agenda-event-row' + classeStatusAg(a) + '" onclick="abrirDetalheAgendamento(\'' + a.id + '\')" style="cursor:pointer;">'
-        + '<div class="agenda-event-hora">' + esc(a.hora) + '</div>'
-        + '<div class="agenda-event-bar"></div>'
-        + '<div class="agenda-event-info">'
-        + '<div class="ev-desc">' + (a.concluido ? icone('check', 'sem-fundo sm') + ' ' : '') + esc(a.desc) + ' ' + badgeStatusAg(a) + '</div>'
-        + '<div class="ev-cli">' + esc(nomeClienteAg(a)) + '</div>'
-        + (aConf ? botoesResolverAg(a.id) : '')
-        + '</div>'
-        + '<button class="ag-del-btn" aria-label="Excluir compromisso" '
-        + 'onclick="event.stopPropagation();excluirAgendamento(\'' + a.id + '\')">' + icone('fechar', 'sem-fundo sm') + '</button>'
-        + '</div>';
-    });
+  doDia.forEach(function(a) {
+    var aConf = statusAgendamento(a, Date.now()) === 'a_confirmar';
+    html += '<div class="agenda-event-row' + classeStatusAg(a) + '">'
+      + '<div class="agenda-event-hora">' + esc(a.hora) + '</div>'
+      + '<div class="agenda-event-card" role="button" onclick="abrirDetalheAgendamento(\'' + a.id + '\')">'
+      + '<div class="agenda-event-info">'
+      + '<div class="ev-cli">' + esc(nomeClienteAg(a)) + '</div>'
+      + '<div class="ev-desc">' + esc(a.desc) + '</div>'
+      + (aConf ? botoesResolverAg(a.id) : '')
+      + '</div>'
+      + '<div class="agenda-event-side">' + seloAgendaDia(a)
+      + '<button class="ag-del-btn" aria-label="Excluir compromisso" '
+      + 'onclick="event.stopPropagation();excluirAgendamento(\'' + a.id + '\')">' + icone('fechar', 'sem-fundo sm') + '</button>'
+      + '</div></div></div>';
   });
   container.innerHTML = html;
 }
@@ -3022,6 +3044,7 @@ function salvarAgendamento() {
     document.getElementById('ag-data-input').value = '';
     document.getElementById('ag-hora-input').value = '';
     document.getElementById('ag-obs-input').value = '';
+    _agendaDia = data; _agendaModo = 'semana';
     goTo('screen-agenda');
     refreshAgendaUI();
   });
@@ -3029,9 +3052,29 @@ function salvarAgendamento() {
 
 /* ── CALENDÁRIO ── */
 
+/* Datas como texto AAAA-MM-DD, sempre em hora local (nunca toISOString). */
+function somarDias(dataISO, n) {
+  var p = String(dataISO).split('-');
+  var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10) + n);
+  var z = function(x) { return String(x).padStart(2, '0'); };
+  return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
+}
+
+/* os 7 dias da semana (segunda a domingo) que contém a data */
+function diasDaSemana(dataISO) {
+  var p = String(dataISO).split('-');
+  var dow = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10)).getDay();
+  var base = somarDias(dataISO, -((dow + 6) % 7));
+  var dias = [];
+  for (var i = 0; i < 7; i++) dias.push(somarDias(base, i));
+  return dias;
+}
+
 var _calNow = new Date();
 var _calYear = _calNow.getFullYear();
 var _calMonth = _calNow.getMonth();
+var _agendaModo = 'semana';          /* 'semana' | 'mes' */
+var _agendaDia = hojeLocal();        /* dia mostrado na lista */
 
 function calPrev() {
   _calMonth--;
@@ -3044,19 +3087,94 @@ function calNext() {
   renderCalendar();
 }
 
-function renderCalendar() {
+function agendaSemanaPrev() { _agendaDia = somarDias(_agendaDia, -7); renderCalendar(); renderAgenda(); }
+function agendaSemanaNext() { _agendaDia = somarDias(_agendaDia, 7); renderCalendar(); renderAgenda(); }
+
+/* tocar num dia (faixa ou mês) seleciona o dia e volta ao modo semana */
+function agendaSelecionarDia(dataISO) {
+  _agendaDia = dataISO;
+  _agendaModo = 'semana';
+  renderCalendar();
+  renderAgenda();
+}
+
+/* ícone de calendário no cabeçalho: alterna semana <-> mês inteiro */
+function agendaAlternarModo() {
+  _agendaModo = _agendaModo === 'semana' ? 'mes' : 'semana';
+  var p = _agendaDia.split('-');
+  _calYear = parseInt(p[0], 10);
+  _calMonth = parseInt(p[1], 10) - 1;
+  renderCalendar();
+}
+
+function agendaDatasComCompromisso() {
+  var m = {};
+  agendamentos.forEach(function(a) { m[a.data] = true; });
+  return m;
+}
+
+/* arrastar a faixa de lado troca a semana (ligado uma vez só) */
+var _faixaSwipeLigado = false;
+function ligarSwipeFaixa(container) {
+  if (_faixaSwipeLigado) return;
+  _faixaSwipeLigado = true;
+  var x0 = null, y0 = null;
+  container.addEventListener('touchstart', function(e) {
+    var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY;
+  }, { passive: true });
+  container.addEventListener('touchend', function(e) {
+    if (x0 === null || _agendaModo !== 'semana') return;
+    var t = e.changedTouches[0];
+    var dx = t.clientX - x0, dy = t.clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (dx < 0) agendaSemanaNext(); else agendaSemanaPrev();
+    }
+  }, { passive: true });
+}
+
+function renderFaixaDias() {
   var container = document.getElementById('agenda-cal');
   if (!container) return;
+  ligarSwipeFaixa(container);
+  var hoje = hojeLocal();
+  var comEvento = agendaDatasComCompromisso();
+  var nomes = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'];
+  var p = _agendaDia.split('-');
+  var html = '<div class="cal-nav-row">'
+    + '<button class="cal-nav-btn" onclick="agendaSemanaPrev()" aria-label="Semana anterior">&#8249;</button>'
+    + '<span class="cal-month-label">' + _meses[parseInt(p[1], 10) - 1] + ' ' + p[0] + '</span>'
+    + '<button class="cal-nav-btn" onclick="agendaSemanaNext()" aria-label="Próxima semana">&#8250;</button>'
+    + '</div><div class="ag-faixa">';
+  diasDaSemana(_agendaDia).forEach(function(d, i) {
+    var cls = 'ag-faixa-dia' + (d === _agendaDia ? ' on' : '') + (d === hoje ? ' hoje' : '') + (comEvento[d] ? ' has-event' : '');
+    var num = parseInt(d.split('-')[2], 10);
+    html += '<button class="' + cls + '" onclick="agendaSelecionarDia(\'' + d + '\')"'
+      + ' aria-label="' + num + ' de ' + _meses[parseInt(d.split('-')[1], 10) - 1].toLowerCase() + (comEvento[d] ? ', com compromisso' : '') + '"'
+      + (d === _agendaDia ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>'
+      + '<span class="ag-faixa-nome">' + nomes[i] + '</span><b>' + num + '</b></button>';
+  });
+  container.innerHTML = html + '</div>';
+}
+
+function renderCalendar() {
+  var btn = document.getElementById('agenda-modo-btn');
+  if (btn) {
+    btn.setAttribute('aria-pressed', _agendaModo === 'mes' ? 'true' : 'false');
+    btn.setAttribute('aria-label', _agendaModo === 'mes' ? 'Voltar para a semana' : 'Ver o mês inteiro');
+  }
+  var container = document.getElementById('agenda-cal');
+  if (!container) return;
+  container.classList.toggle('mes', _agendaModo === 'mes');
+  if (_agendaModo !== 'mes') { renderFaixaDias(); return; }
 
   var year = _calYear, month = _calMonth;
-  var dayNames = ['D','S','T','Q','Q','S','S'];
-  var now = new Date();
-  var mesStr = year + '-' + (month + 1 < 10 ? '0' + (month + 1) : month + 1);
-  var eventDays = agendamentos
-    .filter(function(a) { return a.data.indexOf(mesStr) === 0; })
-    .map(function(a) { return parseInt(a.data.split('-')[2]); });
+  var dayNames = ['S','T','Q','Q','S','S','D'];
+  var hoje = hojeLocal();
+  var comEvento = agendaDatasComCompromisso();
+  var z = function(x) { return String(x).padStart(2, '0'); };
 
-  var firstDay = new Date(year, month, 1).getDay();
+  var vazios = (new Date(year, month, 1).getDay() + 6) % 7;     /* semana começa na segunda */
   var daysInMonth = new Date(year, month + 1, 0).getDate();
 
   var html = '<div class="cal-nav-row">'
@@ -3068,12 +3186,15 @@ function renderCalendar() {
   dayNames.forEach(function(d) { html += '<div class="cal-day-header">' + d + '</div>'; });
   html += '</div><div class="cal-grid">';
 
-  for (var i = 0; i < firstDay; i++) html += '<div class="cal-day empty"></div>';
+  for (var i = 0; i < vazios; i++) html += '<div class="cal-day empty"></div>';
   for (var d = 1; d <= daysInMonth; d++) {
+    var iso = year + '-' + z(month + 1) + '-' + z(d);
     var cls = 'cal-day';
-    if (year === now.getFullYear() && month === now.getMonth() && d === now.getDate()) cls += ' today';
-    if (eventDays.indexOf(d) !== -1) cls += ' has-event';
-    html += '<div class="' + cls + '">' + d + '</div>';
+    if (iso === hoje) cls += ' today';
+    if (iso === _agendaDia) cls += ' sel';
+    if (comEvento[iso]) cls += ' has-event';
+    html += '<button class="' + cls + '" onclick="agendaSelecionarDia(\'' + iso + '\')" aria-label="' + d + ' de ' + _meses[month].toLowerCase()
+      + (comEvento[iso] ? ', com compromisso' : '') + '">' + d + '</button>';
   }
   html += '</div>';
   container.innerHTML = html;
@@ -5887,8 +6008,10 @@ function renderListaOrcamentos() {
       + (o.rev ? ' · rev ' + o.rev : '') + pagTxt + '</div>'
       + '</div>'
       + '<div class="orc-hist-right">'
+      + '<div class="orc-hist-col">'
       + '<span class="orc-hist-val">' + fmtBR(o.total) + '</span>'
       + '<span class="orc-hist-badge ' + orcStatusVisual(o) + '">' + (_orcStatusBadge[orcStatusVisual(o)] || o.status.toUpperCase()) + '</span>'
+      + '</div>'
       + (pg && emAberto > EPS
           ? '<button class="orc-pay-btn" aria-label="Registrar pagamento" '
             + 'onclick="event.stopPropagation();abrirReceber(\'' + pg.id + '\')">R$</button>'
@@ -6476,6 +6599,7 @@ function abaAtiva(screenId, pilha) {
 function irParaAba(screenId) {
   fecharMenuMais();
   _navStack = pilhaAoTrocarAba(screenId);
+  if (screenId === 'screen-agenda') { _agendaDia = hojeLocal(); _agendaModo = 'semana'; }
   goTo(screenId, true);
 }
 

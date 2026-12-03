@@ -44,6 +44,7 @@
     --st-parcial-bg: #E0E7FF;   --st-parcial-fg: #3730A3;
     --st-rascunho-bg: #F3F4F6;  --st-rascunho-fg: #4B5563;
     --st-hoje-bg: #FEF9C3;      --st-hoje-fg: #713F12;
+    --aberto-bg: #FEF2F2;       --aberto-line: #FECACA;   /* resumo EM ABERTO (valor em --st-atrasado-fg) */
 
     /* derivados da paleta (não vêm do spec) */
     --danger: #B91C1C;          /* vermelho sólido: fundo de botão destrutivo, texto branco >= 4,5:1 */
@@ -1508,3 +1509,107 @@
 
 /* valores em dinheiro: algarismos de largura fixa */
 .ps-val, .pvalor, .top-cli-val, .rel-val, .pay-item-valor, .orc-item-total, .orc-item-preco, .orc-total-row { font-variant-numeric: tabular-nums; }
+
+/* ================================================================
+   ABAS: AGENDA, ORÇAMENTOS E PAGAMENTOS
+   ================================================================ */
+
+/* cabeçalho de aba: sem voltar, título à esquerda e (opcional) ícone à direita */
+.topbar-row.tab-head { min-height: 40px; }
+.topbar-act {
+  display: flex; align-items: center; justify-content: center;
+  min-width: 40px; min-height: 40px; margin-right: -10px; padding: 0;
+  background: none; border: none; border-radius: var(--r-sm); cursor: pointer;
+  transition: background var(--t-press) var(--ease);
+}
+.topbar-act:active, .topbar-act[aria-pressed="true"] { background: var(--ico-fill-on-brand); }
+.topbar-act .ico { width: 24px; height: 24px; }
+
+/* chips de filtro: alvo de toque de 36px nestas duas abas */
+#screen-pagamentos .filter-chip, #orc-list-filter .filter-chip {
+  display: inline-flex; align-items: center; min-height: 36px; flex-shrink: 0;
+}
+
+/* ── AGENDA: faixa de dias ── */
+.agenda-cal-container { background: none; border: none; padding: 0; margin-bottom: var(--sp-3); }
+.agenda-cal-container.mes {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-md); padding: var(--sp-3);
+}
+.cal-nav-btn { min-width: 36px; min-height: 36px; font-size: 24px; color: var(--brand); border-radius: var(--r-sm); }
+.cal-month-label { font-size: 12px; color: var(--ink-2); }
+.ag-faixa { display: flex; gap: 5px; }
+.ag-faixa-dia {
+  flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center;
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-sm);
+  padding: 6px 0 9px; font-family: inherit; font-size: 9px; font-weight: 700; color: var(--ink-2); cursor: pointer;
+}
+.ag-faixa-dia b { font-size: 15px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ag-faixa-dia.hoje { border-color: var(--brand); }
+.ag-faixa-dia.on { background: var(--brand); border-color: var(--brand); color: var(--on-brand-2); }
+.ag-faixa-dia.on b { color: var(--on-brand); }
+.ag-faixa-dia.has-event::after {
+  content: ''; position: absolute; bottom: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--brand-2);
+}
+.ag-faixa-dia.on.has-event::after { background: var(--on-brand); }
+
+/* mês inteiro: dias tocáveis */
+.cal-day { border: none; background: none; font-family: inherit; font-variant-numeric: tabular-nums; }
+.cal-day.today { background: none; color: var(--brand); font-weight: 800; box-shadow: inset 0 0 0 1.5px var(--brand); }
+.cal-day.sel, .cal-day.today.sel { background: var(--brand); color: var(--on-brand); font-weight: 800; box-shadow: none; }
+.cal-day.sel.has-event::after, .cal-day.today.has-event::after { background: var(--on-brand); }
+.cal-day.today:not(.sel).has-event::after { background: var(--brand-2); }
+.cal-day:hover:not(.empty):not(.sel) { background: var(--line); }
+
+/* ── AGENDA: lista do dia ── */
+.agenda-day-label { border-bottom: none; color: var(--ink-2); font-size: 11px; margin-top: var(--sp-2); padding-bottom: 0; }
+.agenda-event-row { gap: var(--sp-3); margin-bottom: var(--sp-2); align-items: stretch; }
+.agenda-event-hora { min-width: 42px; padding-top: 12px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.agenda-event-card {
+  flex: 1; min-width: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-2);
+  background: var(--surface); border: 1.5px solid var(--line); border-left: 4px solid var(--brand);
+  border-radius: var(--r-sm); padding: 10px 6px 10px 12px; cursor: pointer; box-shadow: var(--sh-1);
+}
+.agenda-event-row.concluido .agenda-event-card { border-left-color: var(--st-pago-fg); }
+.agenda-event-row.nao-aconteceu .agenda-event-card { border-left-color: var(--st-atrasado-fg); }
+.agenda-event-row.a-confirmar .agenda-event-card { border-left-color: var(--st-pendente-fg); background: var(--surface); }
+.agenda-event-row.concluido, .agenda-event-row.nao-aconteceu { opacity: 1; }
+.agenda-event-row.concluido .ev-desc { color: var(--ink-2); text-decoration: none; }
+.agenda-event-info { min-width: 0; }
+.agenda-event-info .ev-cli { font-size: 14px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.agenda-event-info .ev-desc { font-size: 12px; font-weight: 400; color: var(--ink-2); overflow-wrap: anywhere; }
+.agenda-event-side { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
+.agenda-event-side .ag-del-btn { min-height: 32px; align-self: flex-end; }
+.agenda-event-row .status-badge { margin: 0; font-size: 10px; padding: 2px 8px; }
+.status-badge.hoje { background: var(--st-hoje-bg); color: var(--st-hoje-fg); }
+
+/* ── ORÇAMENTOS: cartões ── */
+#lista-orc .orc-hist-row {
+  gap: var(--sp-3); padding: var(--sp-3); margin-bottom: var(--sp-2);
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-md); box-shadow: var(--sh-1);
+}
+#lista-orc .orc-hist-row:last-child { border-bottom: 1.5px solid var(--line); }
+#lista-orc .orc-hist-left { min-width: 0; flex: 1; }
+#lista-orc .orc-hist-nome { font-size: 14px; overflow-wrap: anywhere; }
+#lista-orc .orc-hist-data { font-size: 12px; overflow-wrap: anywhere; }
+#lista-orc .orc-hist-right { flex-shrink: 0; gap: var(--sp-1); }
+.orc-hist-col { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+#lista-orc .orc-hist-val { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ── PAGAMENTOS: resumos e cartões ── */
+.pay-summary-row { gap: 6px; }
+.pay-summary-row > .pay-summary-card { min-width: 0; border-radius: var(--r-sm); padding: 8px; }
+.pay-summary-row > .pay-summary-card .ps-label { font-size: 9px; color: var(--ink-2); letter-spacing: 0.4px; }
+.pay-summary-row > .pay-summary-card .ps-val { font-size: 14px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pay-summary-card.aberto { background: var(--aberto-bg); border-color: var(--aberto-line); }
+.pay-summary-row > .pay-summary-card.aberto .ps-val { color: var(--st-atrasado-fg); }
+.pay-item-card { border-radius: var(--r-md); }
+.pay-item-top { align-items: flex-start; gap: var(--sp-3); margin-bottom: 0; }
+.pay-item-esq { min-width: 0; flex: 1; }
+.pay-item-esq .pay-item-name { overflow-wrap: anywhere; }
+.pay-item-esq .pay-item-servico { overflow-wrap: anywhere; margin-bottom: 0; }
+.pay-item-dir { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.pay-item-dir .pay-item-valor { margin-bottom: 0; white-space: nowrap; }
+.pay-item-selos { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.pay-item-selos .status-badge { margin-right: 0; }
+.pay-item-acoes { margin-top: var(--sp-3); }
+
