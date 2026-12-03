@@ -13,3 +13,4 @@ android/
 package-lock.json
 .gradle/
 *.apk
+.superpowers/

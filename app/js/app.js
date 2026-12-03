@@ -3516,7 +3516,7 @@ function fotoDaAgenda(c) {
 }
 
 /* Lê a agenda e normaliza para o shape de cliente. */
-function lerContatosDoAparelho() {
+function lerContatosDoAparelho(leve) {
   var C = pluginContacts();
   diag('contatos: leitura iniciada · nativo=' + capNativo()
      + ' · plugin Contacts=' + (C ? 'presente' : 'AUSENTE'));
@@ -3538,6 +3538,9 @@ function lerContatosDoAparelho() {
     .then(function(p) {
       diag('contatos: checkPermissions →', p);
       if (p && p.contacts === 'granted') return p;
+      /* leve nunca pede: o diálogo de permissão tira o app da frente, e a
+         volta dispararia outro sync leve pedindo de novo, em loop */
+      if (leve) return p;
       diag('contatos: solicitando permissão ao usuário…');
       return C.requestPermissions().then(function(r) {
         diag('contatos: requestPermissions →', r);
@@ -3557,7 +3560,9 @@ function lerContatosDoAparelho() {
          segundo plano, e a foto é o que faz o cliente ser reconhecido de
          relance na lista. O que vem é a miniatura do contato, de alguns KB,
          não a foto em tamanho cheio. */
-      return C.getContacts({ projection: { name: true, phones: true, postalAddresses: true, image: true } })
+      /* leve (app voltando pra frente): sem foto, para não reler o blob de
+         cada contato a cada retorno do WhatsApp ou de uma notificação */
+      return C.getContacts({ projection: { name: true, phones: true, postalAddresses: true, image: !leve } })
         .then(function(res) {
           var brutos = (res && res.contacts) || [];
           diag('contatos: getContacts devolveu ' + brutos.length + ' registro(s) bruto(s)'
@@ -3584,7 +3589,10 @@ function lerContatosDoAparelho() {
 
           diag('contatos: ' + lista.length + ' utilizável(is) · descartados '
              + semNome + ' sem nome e ' + semTelefone + ' sem telefone');
-          return lista;
+          return {
+            contatos: lista,
+            idsBrutos: brutos.map(function(c) { return String(c.contactId); })
+          };
         });
     });
 }
@@ -3594,87 +3602,113 @@ function lerContatosDoAparelho() {
    Silencioso: roda no boot e não deve incomodar se a permissão for negada. */
 var _syncEmAndamento = false;
 
-function sincronizarContatos(interativo) {
+/* Mescla a agenda lida (`contatos`, já filtrada) em `clientes`, mutando-o.
+   `idsBrutos` são todos os contactId da agenda, antes do filtro de
+   sem-nome/sem-telefone: só quem sumiu dali foi apagado do celular. O
+   cliente apagado fica no app (tem orçamentos e pagamentos) e só perde o
+   vínculo — senão editar ele recriaria o contato na agenda. Lista bruta
+   vazia é tratada como leitura ruim: não desvincula ninguém.
+   `leve`: leitura sem foto; foto de quem já está espelhado não é tocada. */
+function aplicarAgenda(clientes, contatos, idsBrutos, leve, gerarId) {
+  var porContatoId = {};
+  clientes.forEach(function(c) { if (c.contatoId) porContatoId[c.contatoId] = c; });
+
+  var r = { aGravar: [], novos: [], adotados: 0, atualizados: 0, desvinculados: 0 };
+  contatos.forEach(function(ct) {
+    var existente = porContatoId[ct.contatoId];
+
+    if (!existente) {
+      /* primeiro sync de um app que já tinha clientes digitados à mão:
+         adota o cliente local de mesmo nome em vez de duplicá-lo */
+      var orfao = null;
+      clientes.forEach(function(c) {
+        if (!c.contatoId && c.nome.toLowerCase() === ct.nome.toLowerCase()) orfao = c;
+      });
+      if (orfao) {
+        orfao.contatoId = ct.contatoId;
+        orfao.nome = ct.nome;
+        orfao.telefone = ct.telefone;
+        if (ct.endereco) orfao.endereco = ct.endereco;
+        if (ct.cidade) orfao.cidade = ct.cidade;
+        if (ct.foto) orfao.foto = ct.foto;
+        porContatoId[ct.contatoId] = orfao;
+        r.aGravar.push(orfao);
+        r.adotados++;
+      } else {
+        var novo = {
+          id: gerarId(), contatoId: ct.contatoId,
+          nome: ct.nome, telefone: ct.telefone,
+          endereco: ct.endereco, bairro: '', cidade: ct.cidade, obs: '',
+          foto: ct.foto || ''
+        };
+        clientes.push(novo);
+        porContatoId[ct.contatoId] = novo;
+        r.aGravar.push(novo);
+        r.novos.push(novo);
+      }
+      return;
+    }
+
+    /* já espelhado: só grava se o celular realmente mudou algo */
+    var mudou = existente.nome !== ct.nome || existente.telefone !== ct.telefone;
+    if (ct.endereco && existente.endereco !== ct.endereco) mudou = true;
+    if (ct.cidade && existente.cidade !== ct.cidade) mudou = true;
+    /* foto trocada no celular, ou foto que o app ainda não tinha. Comparar
+       as duas strings inteiras é barato perto de regravar o cliente à toa
+       em todo boot. */
+    if (!leve && (ct.foto || '') !== (existente.foto || '')) mudou = true;
+    if (!mudou) return;
+
+    existente.nome = ct.nome;
+    existente.telefone = ct.telefone;
+    if (ct.endereco) existente.endereco = ct.endereco;
+    if (ct.cidade) existente.cidade = ct.cidade;
+    if (!leve) existente.foto = ct.foto || '';
+    r.aGravar.push(existente);
+    r.atualizados++;
+  });
+
+  if (idsBrutos && idsBrutos.length) {
+    var naAgenda = {};
+    idsBrutos.forEach(function(id) { naAgenda[String(id)] = true; });
+    clientes.forEach(function(c) {
+      if (!c.contatoId || naAgenda[String(c.contatoId)]) return;
+      c.contatoId = null;
+      if (r.aGravar.indexOf(c) < 0) r.aGravar.push(c);
+      r.desvinculados++;
+    });
+  }
+  return r;
+}
+
+function sincronizarContatos(interativo, leve) {
   if (_syncEmAndamento) {
     diag('sync: ignorado — outra sincronização ainda em andamento');
     return Promise.resolve();
   }
   _syncEmAndamento = true;
-  diag('── sync iniciado (' + (interativo ? 'manual' : 'boot') + ') ──');
+  diag('── sync iniciado (' + (interativo ? 'manual' : (leve ? 'ao voltar' : 'boot')) + ') ──');
 
   /* Promise.resolve().then(...) e não a chamada direta: se a leitura
      estourar de forma síncrona (plugin meio carregado, método ausente),
      a exceção escapava daqui com _syncEmAndamento travado em true — e
      todo sync posterior virava no-op silencioso até reiniciar o app. */
-  return Promise.resolve().then(lerContatosDoAparelho).then(function(doAparelho) {
-    if (!Array.isArray(doAparelho)) {
-      var motivo = (doAparelho && doAparelho.falha) || 'erro-leitura';
+  return Promise.resolve(leve).then(lerContatosDoAparelho).then(function(lido) {
+    if (!lido || !Array.isArray(lido.contatos)) {
+      var motivo = (lido && lido.falha) || 'erro-leitura';
       diag('sync: encerrado sem ler a agenda — motivo=' + motivo);
       if (interativo) showToast(MSG_FALHA_CONTATOS[motivo] || MSG_FALHA_CONTATOS['erro-leitura']);
       return;
     }
 
-    var porContatoId = {};
-    clientes.forEach(function(c) { if (c.contatoId) porContatoId[c.contatoId] = c; });
-    diag('sync: agenda=' + doAparelho.length + ' · clientes no app=' + clientes.length
-       + ' (já espelhados=' + Object.keys(porContatoId).length + ')');
+    diag('sync: agenda=' + lido.contatos.length + ' · clientes no app=' + clientes.length);
 
-    var novos = 0, adotados = 0, atualizados = 0;
-    var aGravar = [];
-    doAparelho.forEach(function(ct) {
-      var existente = porContatoId[ct.contatoId];
+    var res = aplicarAgenda(clientes, lido.contatos, lido.idsBrutos, !!leve, novoId);
+    var aGravar = res.aGravar;
 
-      if (!existente) {
-        /* primeiro sync de um app que já tinha clientes digitados à mão:
-           adota o cliente local de mesmo nome em vez de duplicá-lo */
-        var orfao = null;
-        clientes.forEach(function(c) {
-          if (!c.contatoId && c.nome.toLowerCase() === ct.nome.toLowerCase()) orfao = c;
-        });
-        if (orfao) {
-          orfao.contatoId = ct.contatoId;
-          orfao.nome = ct.nome;
-          orfao.telefone = ct.telefone;
-          if (ct.endereco) orfao.endereco = ct.endereco;
-          if (ct.cidade) orfao.cidade = ct.cidade;
-          if (ct.foto) orfao.foto = ct.foto;
-          aGravar.push(orfao);
-          adotados++;
-        } else {
-          var novo = {
-            id: novoId(), contatoId: ct.contatoId,
-            nome: ct.nome, telefone: ct.telefone,
-            endereco: ct.endereco, bairro: '', cidade: ct.cidade, obs: '',
-            foto: ct.foto || ''
-          };
-          clientes.push(novo);
-          aGravar.push(novo);
-          novos++;
-        }
-        return;
-      }
-
-      /* já espelhado: só grava se o celular realmente mudou algo */
-      var mudou = existente.nome !== ct.nome || existente.telefone !== ct.telefone;
-      if (ct.endereco && existente.endereco !== ct.endereco) mudou = true;
-      if (ct.cidade && existente.cidade !== ct.cidade) mudou = true;
-      /* foto trocada no celular, ou foto que o app ainda não tinha. Comparar
-         as duas strings inteiras é barato perto de regravar o cliente à toa
-         em todo boot. */
-      if ((ct.foto || '') !== (existente.foto || '')) mudou = true;
-      if (!mudou) return;
-
-      existente.nome = ct.nome;
-      existente.telefone = ct.telefone;
-      if (ct.endereco) existente.endereco = ct.endereco;
-      if (ct.cidade) existente.cidade = ct.cidade;
-      existente.foto = ct.foto || '';
-      aGravar.push(existente);
-      atualizados++;
-    });
-
-    diag('sync: ' + novos + ' novo(s) · ' + adotados + ' adotado(s) · '
-       + atualizados + ' atualizado(s) → ' + aGravar.length + ' a gravar');
+    diag('sync: ' + res.novos.length + ' novo(s) · ' + res.adotados + ' adotado(s) · '
+       + res.atualizados + ' atualizado(s) · ' + res.desvinculados + ' desvinculado(s) → '
+       + aGravar.length + ' a gravar');
 
     if (aGravar.length === 0) {
       diag('sync: nada mudou — concluído');
@@ -3682,41 +3716,74 @@ function sincronizarContatos(interativo) {
       return;
     }
 
-    var aplicar = function() {
-      refreshPickerBotoes();
-      if (activeScreenId() === 'screen-clientes') renderClientes();
-      if (interativo) showToast(aGravar.length + ' contato(s) sincronizado(s).');
-    };
-
-    if (!_dbOk) {
-      diag('sync: IndexedDB indisponível — mudanças só em memória, perdidas ao fechar o app');
-      aplicar();
-      return;
-    }
-    return dbPutMany(aGravar.map(function(c) { return { store: 'clientes', obj: c }; }))
-      .then(function() {
-        diag('sync: ' + aGravar.length + ' cliente(s) gravado(s) no IndexedDB — concluído');
-        aplicar();
-      })
-      .catch(function(e) {
-        diag('sync: FALHA ao gravar no IndexedDB →', e);
-        console.error('sincronizarContatos', e);
-        if (interativo) showToast(ERRO_SALVAR);
-      });
+    /* a leitura leve veio sem foto: busca só a dos contatos novos */
+    return (leve ? buscarFotosNovos(res.novos) : Promise.resolve()).then(function() {
+      return gravarSync(aGravar, interativo);
+    });
   }).catch(function(e) {
-    diag('sync: EXCEÇÃO não tratada →', e);
-    console.error('sincronizarContatos', e);
-    /* Permissão faltando no AndroidManifest é erro de build, não de uso —
-       nenhum ajuste no celular resolve. Vale dizer isso em vez de mandar
-       o usuário procurar um botão que não existe. */
-    var manifestIncompleto = e && /Missing the following permissions/i.test(String(e.message || e));
-    if (interativo) {
-      showToast(manifestIncompleto
-        ? 'Esta versão do app foi publicada sem as permissões de contatos. Veja Meu Perfil › Diagnóstico.'
-        : MSG_FALHA_CONTATOS['erro-leitura']);
-    }
+    tratarErroSync(e, interativo);
   }).then(function() {
     _syncEmAndamento = false;
+  });
+}
+
+function buscarFotosNovos(novos) {
+  var C = pluginContacts();
+  if (!novos.length || !C || typeof C.getContact !== 'function') return Promise.resolve();
+  return Promise.all(novos.map(function(cli) {
+    return C.getContact({ contactId: cli.contatoId, projection: { image: true } })
+      .then(function(r) { if (r && r.contact) cli.foto = fotoDaAgenda(r.contact) || ''; })
+      .catch(function(e) { diag('sync: foto do contato ' + cli.contatoId + ' não veio', e); });
+  }));
+}
+
+function gravarSync(aGravar, interativo) {
+  var aplicar = function() {
+    refreshPickerBotoes();
+    if (activeScreenId() === 'screen-clientes') renderClientes();
+    if (interativo) showToast(aGravar.length + ' contato(s) sincronizado(s).');
+  };
+
+  if (!_dbOk) {
+    diag('sync: IndexedDB indisponível — mudanças só em memória, perdidas ao fechar o app');
+    aplicar();
+    return Promise.resolve();
+  }
+  return dbPutMany(aGravar.map(function(c) { return { store: 'clientes', obj: c }; }))
+    .then(function() {
+      diag('sync: ' + aGravar.length + ' cliente(s) gravado(s) no IndexedDB — concluído');
+      aplicar();
+    })
+    .catch(function(e) {
+      diag('sync: FALHA ao gravar no IndexedDB →', e);
+      console.error('sincronizarContatos', e);
+      if (interativo) showToast(ERRO_SALVAR);
+    });
+}
+
+function tratarErroSync(e, interativo) {
+  diag('sync: EXCEÇÃO não tratada →', e);
+  console.error('sincronizarContatos', e);
+  /* Permissão faltando no AndroidManifest é erro de build, não de uso —
+     nenhum ajuste no celular resolve. Vale dizer isso em vez de mandar
+     o usuário procurar um botão que não existe. */
+  var manifestIncompleto = e && /Missing the following permissions/i.test(String(e.message || e));
+  if (interativo) {
+    showToast(manifestIncompleto
+      ? 'Esta versão do app foi publicada sem as permissões de contatos. Veja Meu Perfil › Diagnóstico.'
+      : MSG_FALHA_CONTATOS['erro-leitura']);
+  }
+}
+
+/* O Android não avisa app fechado sobre mudança na agenda: o gatilho
+   confiável é o app voltar pra frente. Leitura leve (sem fotos); a trava
+   _syncEmAndamento descarta o retorno que cai durante o sync do boot. */
+function sincronizarContatosAoVoltar() {
+  var App = pluginApp();
+  if (!App || typeof App.addListener !== 'function') return;
+  App.addListener('appStateChange', function(st) {
+    if (!st || !st.isActive || !capNativo()) return;
+    sincronizarContatos(false, true);
   });
 }
 
@@ -3728,7 +3795,7 @@ function abrirContatosTelefone() {
 }
 
 /* FAB da tela de clientes: cria o contato no celular, nunca no app.
-   O sync do próximo boot (ou o botão SINCRONIZAR) traz ele pra cá. */
+   O sync leve ao voltar pro app traz ele pra cá. */
 function novoContatoNoCelular() {
   if (!capNativo()) { novoCliente(); return; }
   var AL = pluginAppLauncher();
@@ -6446,6 +6513,7 @@ openDB().then(function() {
   diag('boot: app pronto · nativo=' + capNativo() + ' · IndexedDB=' + (_dbOk ? 'ok' : 'INDISPONÍVEL')
      + ' · plugins=[' + diagPlugins() + ']');
   sincronizarContatos();
+  sincronizarContatosAoVoltar();
 });
 
 /* ── SERVICE WORKER (F4 — offline/instalável) ── */

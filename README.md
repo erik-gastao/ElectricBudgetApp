@@ -38,7 +38,7 @@ Eletricista autônomo gerencia o negócio em caderno e planilha: orçamento feit
 - **Pagamentos** — pendente/pago com atraso detectado automaticamente pela data de vencimento; filtros por status e mês; **PRORROGAR** pagamento atrasado para uma nova data (a partir de amanhã), mostrando "prorrogado de dd/mm"; **recibo em PDF** (sufixo `_Parcial` no nome quando o recebimento é parcial)
 - **Home** — visão rápida do dia: agenda de hoje/semana, **últimos 3 orçamentos**, pagamentos a receber
 - **Agenda** — calendário mensal interativo, compromissos agrupados por dia com labels "HOJE"/"AMANHÃ"; descrição do serviço **opcional** ("Não definido"); marcar compromisso como **concluído**; compromisso que passou **2 h do horário** sem resposta vira **A CONFIRMAR** (na agenda, no detalhe, na home em "PRECISA DE ATENÇÃO" e na central), com **CONCLUÍDO / REAGENDAR / NÃO ACONTECEU** (motivo opcional); mudar data/hora zera a resposta; na primeira abertura, o app pergunta uma vez se marca todos os passados como concluídos; **criar orçamento direto do compromisso** (já com o cliente preenchido)
-- **Clientes** — cadastro, edição e exclusão (bloqueada se houver histórico financeiro), perfil com financeiro (faturado × em aberto) e histórico de orçamentos; no app Android, **importar da agenda de contatos do celular**
+- **Clientes** — cadastro, edição e exclusão (bloqueada se houver histórico financeiro), perfil com financeiro (faturado × em aberto) e histórico de orçamentos; no app Android, **sincronização com a agenda de contatos do celular**: roda na abertura, no botão **SINCRONIZAR COM O CELULAR** e, de forma leve (sem fotos e sem pedir permissão), sempre que o app volta para a frente; a foto é buscada só para contatos novos; contato apagado no celular **não apaga o cliente** — ele fica no app, só sem o vínculo com a agenda
 - **Materiais** — catálogo **em ordem alfabética**, com busca, filtro por categoria, edição e exclusão; no cadastro, a **categoria é sugerida pelo nome** (fio/cabo → FIOS, disjuntor/DR → DISJUNTORES, tomada/interruptor → TOMADAS, lâmpada/luminária → ILUMINAÇÃO, senão OUTROS) até você escolher outra
 - **Meu Perfil** — dados do eletricista editáveis; entram no cabeçalho dos PDFs
 - **Relatório** — faturado, em aberto, receita mensal em gráfico e ranking de clientes
@@ -165,7 +165,7 @@ Deploy: push na `main` publica sozinho no GitHub Pages (Actions).
 
 Suíte E2E com Puppeteer + Chrome real cobrindo: seed e hidratação, CRUDs, fluxo aprovar→cobrança, baixa de pagamento, **persistência pós-reload**, idempotência do seed, service worker, **reload 100% offline** e geração/validação do PDF (`%PDF`, totais, nome de arquivo).
 
-Testes unitários da lógica (`node --test`, em `tests/`): totais e PDF do orçamento, nome sugerido do arquivo, preço editado no item, prorrogação de vencimento, sugestão de categoria e notificações (status a confirmar, grupos e badge da central, horário de silêncio, plano de lembretes, resumo da manhã e dias de cobrança). Rode com `npm test`.
+Testes unitários da lógica (`node --test`, em `tests/`): totais e PDF do orçamento, nome sugerido do arquivo, preço editado no item, prorrogação de vencimento, sugestão de categoria, sincronização de contatos (contato novo, adoção de cliente de mesmo nome, foto no sync leve, contato apagado só desvincula) e notificações (status a confirmar, grupos e badge da central, horário de silêncio, plano de lembretes, resumo da manhã e dias de cobrança). Rode com `npm test`.
 
 ## 🗺 Roadmap
 
