@@ -582,6 +582,78 @@ function clientePorNome(nome) {
   return null;
 }
 
+/* ── COMPROMISSO ↔ CLIENTE ──
+   O compromisso guarda `clienteId` e, como reserva, o nome (`cliente`):
+   o seletor aceita nome digitado sem cadastro, e backups antigos só têm
+   o nome. Exibir e navegar sempre passam por aqui. */
+function normNome(s) {
+  return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function clienteDoAg(a) {
+  if (!a) return null;
+  if (a.clienteId) {
+    var c = clienteById(a.clienteId);
+    if (c) return c;
+  }
+  var alvo = normNome(a.cliente);
+  if (!alvo) return null;
+  for (var i = 0; i < clientes.length; i++) if (normNome(clientes[i].nome) === alvo) return clientes[i];
+  return null;
+}
+
+function nomeClienteAg(a) {
+  var c = a && a.clienteId ? clienteById(a.clienteId) : null;
+  return c ? c.nome : ((a && a.cliente) || '');
+}
+
+/* Vincula pelo nome quem ainda não tem id (só com UM cliente de mesmo
+   nome — homônimo fica sem vínculo) e atualiza o nome guardado de quem
+   foi renomeado. Idempotente: roda em todo boot. Devolve o que mudou,
+   pra gravar e reagendar as notificações (o texto leva o nome). */
+function vincularAgendamentos(ags, clis) {
+  var porNome = {}, porId = {};
+  clis.forEach(function(c) {
+    porId[c.id] = c;
+    var k = normNome(c.nome);
+    porNome[k] = porNome.hasOwnProperty(k) ? null : c;
+  });
+  var mudou = [];
+  ags.forEach(function(a) {
+    var c = a.clienteId ? porId[a.clienteId] : null;
+    var vinculou = false;
+    if (!c && !a.clienteId) {
+      var k = normNome(a.cliente);
+      c = (k && porNome.hasOwnProperty(k)) ? porNome[k] : null;
+      if (c) { a.clienteId = c.id; vinculou = true; }
+    }
+    if (!c) return;
+    if (a.cliente !== c.nome) { a.cliente = c.nome; vinculou = true; }
+    if (vinculou) mudou.push(a);
+  });
+  return mudou;
+}
+
+/* aplica vincularAgendamentos no estado do app: grava e reagenda os
+   lembretes nativos de quem mudou (o texto deles leva o nome) */
+function sincronizarVinculoAgendamentos() {
+  var mud = vincularAgendamentos(agendamentos, clientes);
+  if (!mud.length) return Promise.resolve();
+  diag('agenda: ' + mud.length + ' compromisso(s) vinculado(s)/renomeado(s)');
+  mud.forEach(function(a) { if (!a.concluido && !a.naoAconteceu) agendarNotificacoesAg(a); });
+  if (!_dbOk) return Promise.resolve();
+  return dbPutMany(mud.map(function(a) { return { store: 'agendamentos', obj: a }; }))
+    .catch(function(e) { diag('agenda: falha ao gravar vínculos', e); });
+}
+
+/* exclusão em cascata: pelo id, ou pelo nome quando o compromisso não tem id */
+function agendamentosDoCliente(c, ags) {
+  var alvo = normNome(c.nome);
+  return ags.filter(function(a) {
+    return a.clienteId ? a.clienteId === c.id : normNome(a.cliente) === alvo;
+  });
+}
+
 /* ================================================================
    PAGAMENTOS
    ================================================================ */
@@ -1617,7 +1689,7 @@ function listaNotificacoes(agoraMs) {
   agendamentosAConfirmar(agendamentos, agoraMs).forEach(function(a) {
     itens.push({
       dot: 'confirmar', grupo: 'ATENÇÃO',
-      titulo: 'Como foi? – ' + a.cliente,
+      titulo: 'Como foi? – ' + nomeClienteAg(a),
       sub: a.data.split('-').reverse().join('/') + ' às ' + a.hora + ' · ' + a.desc,
       acao: 'abrirDetalheAgendamento(' + q(a.id) + ')',
       botoes: [
@@ -1649,7 +1721,7 @@ function listaNotificacoes(agoraMs) {
     itens.push({
       dot: 'agenda', grupo: 'HOJE',
       titulo: 'Compromisso hoje às ' + a.hora,
-      sub: a.cliente + ' · ' + a.desc,
+      sub: nomeClienteAg(a) + ' · ' + a.desc,
       acao: 'abrirDetalheAgendamento(' + q(a.id) + ')'
     });
   });
@@ -1796,7 +1868,7 @@ function dispararNotificacoesLocais() {
         var msAte = quando.getTime() - av.min * 60000 - agora.getTime();
         if (msAte < 0 || msAte > 12 * 3600000) return;
         setTimeout(function() {
-          notificar(av.titulo, a.cliente + ' · ' + a.desc + ' às ' + a.hora, av.tag + a.id);
+          notificar(av.titulo, nomeClienteAg(a) + ' · ' + a.desc + ' às ' + a.hora, av.tag + a.id);
         }, msAte);
       });
     });
@@ -2028,7 +2100,7 @@ function planoNotificacoesAg(ag, prefs, agoraMs) {
   var txt = { 1440: 'amanhã', 720: 'em 12 horas', 360: 'em 6 horas', 120: 'em 2 horas', 60: 'em 1 hora', 30: 'em 30 minutos' };
   var t = dataHoraMs(ag);
   var b = baseNotifAg(ag.id);
-  var corpo = ag.cliente + ' · ' + (ag.desc || 'Não definido') + ' às ' + ag.hora;
+  var corpo = nomeClienteAg(ag) + ' · ' + (ag.desc || 'Não definido') + ' às ' + ag.hora;
   var plano = [];
   todos.forEach(function(min, i) {
     if ((prefs.offsets || []).indexOf(min) === -1) return;
@@ -2046,7 +2118,7 @@ function planoNotificacoesAg(ag, prefs, agoraMs) {
   if (acomp > agoraMs && !emSilencio(acomp, prefs.silencio)) {
     plano.push({
       id: b + 6, at: acomp, tipo: 'acomp',
-      titulo: 'Como foi o serviço com ' + ag.cliente + '?',
+      titulo: 'Como foi o serviço com ' + nomeClienteAg(ag) + '?',
       corpo: (ag.desc || 'Compromisso') + ' às ' + ag.hora + ' · responda aqui mesmo',
       canal: 'eb-lembrete'
     });
@@ -2091,7 +2163,7 @@ function adiarLembreteAg(ag) {
   if (at >= dataHoraMs(ag)) { showToast('O compromisso começa antes disso.'); return; }
   LN.schedule({ notifications: [{
     id: baseNotifAg(ag.id) + 7,
-    title: 'Lembrete: ' + ag.cliente + ' às ' + ag.hora,
+    title: 'Lembrete: ' + nomeClienteAg(ag) + ' às ' + ag.hora,
     body: (ag.desc || 'Não definido'),
     channelId: CANAL_LEMBRETE, actionTypeId: ACAO_LEMBRETE,
     extra: { tipo: 'ag', id: ag.id },
@@ -2382,7 +2454,7 @@ function criarAlarmeRelogio() {
   }
   var quando = _alarmeEm(a);
   var titulo = (a.desc && a.desc !== 'Não definido' ? a.desc : 'Compromisso')
-    + (a.cliente ? ' — ' + a.cliente : '');
+    + (nomeClienteAg(a) ? ' — ' + nomeClienteAg(a) : '');
 
   showConfirm('Criar um alarme no Relógio do celular para as ' + _hhmm(quando)
     + ' (30 min antes)?', function() {
@@ -2572,7 +2644,7 @@ function renderAgenda() {
         + '<div class="agenda-event-bar"></div>'
         + '<div class="agenda-event-info">'
         + '<div class="ev-desc">' + (a.concluido ? '✓ ' : '') + esc(a.desc) + ' ' + badgeStatusAg(a) + '</div>'
-        + '<div class="ev-cli">' + esc(a.cliente) + '</div>'
+        + '<div class="ev-cli">' + esc(nomeClienteAg(a)) + '</div>'
         + (aConf ? botoesResolverAg(a.id) : '')
         + '</div>'
         + '<button class="ag-del-btn" aria-label="Excluir compromisso" '
@@ -2587,7 +2659,7 @@ function renderAgenda() {
 function excluirAgendamento(id) {
   var a = agendamentoById(id);
   if (!a) return;
-  showConfirm('Excluir "' + a.desc + '" de ' + a.cliente + '? Esta ação não pode ser desfeita.', function() {
+  showConfirm('Excluir "' + a.desc + '" de ' + nomeClienteAg(a) + '? Esta ação não pode ser desfeita.', function() {
     cancelarNotificacoesAg(a);
     agendamentos = agendamentos.filter(function(x) { return x.id !== id; });
     if (_agendamentoId === id) _agendamentoId = null;
@@ -2625,7 +2697,7 @@ function renderHomeAgenda() {
     pend.slice(-3).reverse().forEach(function(a) {
       html += '<div class="agenda-card a-confirmar" onclick="abrirDetalheAgendamento(\'' + a.id + '\')" style="cursor:pointer;">'
         + '<div class="horario">' + esc(_dataLabel(a.data)) + ' · ' + esc(a.hora) + ' ' + badgeStatusAg(a) + '</div>'
-        + '<div class="cliente-name">' + esc(a.cliente) + '</div>'
+        + '<div class="cliente-name">' + esc(nomeClienteAg(a)) + '</div>'
         + '<div class="descricao">' + esc(a.desc) + '</div>'
         + botoesResolverAg(a.id)
         + '</div>';
@@ -2640,7 +2712,7 @@ function renderHomeAgenda() {
       if (statusAgendamento(a, Date.now()) === 'a_confirmar') return; /* já está no bloco de atenção */
       html += '<div class="agenda-card' + classeStatusAg(a) + '" onclick="abrirDetalheAgendamento(\'' + a.id + '\')" style="cursor:pointer;">'
         + '<div class="horario">' + esc(a.hora) + '</div>'
-        + '<div class="cliente-name">' + esc(a.cliente) + '</div>'
+        + '<div class="cliente-name">' + esc(nomeClienteAg(a)) + '</div>'
         + '<div class="descricao">' + (a.concluido ? '✓ ' : '') + esc(a.desc) + '</div>'
         + '</div>';
     });
@@ -2653,7 +2725,7 @@ function renderHomeAgenda() {
       var horario = _diasAbrev[d.getDay()] + ', ' + a.hora;
       html += '<div class="agenda-card' + (a.concluido ? ' concluido' : '') + '" onclick="abrirDetalheAgendamento(\'' + a.id + '\')" style="cursor:pointer;">'
         + '<div class="horario">' + esc(horario) + '</div>'
-        + '<div class="cliente-name">' + esc(a.cliente) + '</div>'
+        + '<div class="cliente-name">' + esc(nomeClienteAg(a)) + '</div>'
         + '<div class="descricao">' + (a.concluido ? '✓ ' : '') + esc(a.desc) + '</div>'
         + '</div>';
     });
@@ -2707,8 +2779,8 @@ function abrirDetalheAgendamento(id) {
 
   /* o agendamento guarda o nome, não o id — a foto vem do cliente de
      mesmo nome, quando ele existe */
-  pintarAvatar(document.getElementById('det-avatar'), clientePorNome(a.cliente) || { nome: a.cliente });
-  document.getElementById('det-cliente').textContent = a.cliente;
+  pintarAvatar(document.getElementById('det-avatar'), clienteDoAg(a) || { nome: nomeClienteAg(a) });
+  document.getElementById('det-cliente').textContent = nomeClienteAg(a);
   document.getElementById('det-data-hora').textContent = dataFmt + ' · ' + a.hora;
   document.getElementById('det-desc').textContent = a.desc;
   var obsLabel = document.getElementById('det-obs-label');
@@ -2779,11 +2851,9 @@ function criarOrcamentoDoCompromisso() {
   var a = agendamentoById(_agendamentoId);
   if (!a) return;
   novoOrcamento();
-  var achou = false;
-  for (var i = 0; i < clientes.length; i++) {
-    if (clientes[i].nome === a.cliente) { setPickerCliente('orc', clientes[i].id); achou = true; break; }
-  }
-  if (!achou) showToast('Cliente não cadastrado — selecione manualmente.');
+  var cli = clienteDoAg(a);
+  if (cli) setPickerCliente('orc', cli.id);
+  else showToast('Cliente não cadastrado — selecione manualmente.');
 }
 
 function toggleConcluidoAgendamento() {
@@ -2859,8 +2929,8 @@ function editarAgendamento() {
   document.getElementById('ag-form-title').textContent = 'Editar Agendamento';
   /* compromisso antigo pode apontar pra um contato que saiu da lista:
      o nome continua no botão mesmo sem id correspondente */
-  var cliAg = clientePorNome(a.cliente);
-  setPickerCliente('ag', cliAg ? cliAg.id : '', a.cliente);
+  var cliAg = clienteDoAg(a);
+  setPickerCliente('ag', cliAg ? cliAg.id : '', nomeClienteAg(a));
   document.getElementById('ag-desc-input').value = a.desc;
   document.getElementById('ag-data-input').value = a.data;
   document.getElementById('ag-hora-input').value = a.hora;
@@ -2885,7 +2955,7 @@ function salvarAgendamento() {
   /* descrição opcional (§8) — vazio vira 'Não definido' */
   if (!desc) desc = 'Não definido';
 
-  var ag = { id: _agEditId || novoId(), data: data, hora: hora, desc: desc, cliente: cliente, obs: obs, concluido: false, notifOn: true };
+  var ag = { id: _agEditId || novoId(), data: data, hora: hora, desc: desc, cliente: cliente, clienteId: pickerClienteId('ag') || '', obs: obs, concluido: false, notifOn: true };
   var idx = -1;
   for (var i = 0; i < agendamentos.length; i++) if (agendamentos[i].id === ag.id) idx = i;
   if (idx >= 0) { /* preserva estado ao editar */
@@ -3389,7 +3459,7 @@ function excluirCliente() {
 
   var orcsDoCliente = orcamentos.filter(function(o) { return o.clienteId === c.id; });
   var pagsDoCliente = pagamentos.filter(function(p) { return p.clienteId === c.id; });
-  var agsDoCliente = agendamentos.filter(function(a) { return a.cliente === c.nome; });
+  var agsDoCliente = agendamentosDoCliente(c, agendamentos);
   var pendentes = pagsDoCliente.filter(function(p) { return statusPagamento(p) !== 'pago'; });
 
   var partes = [];
@@ -3412,7 +3482,7 @@ function excluirCliente() {
       clientes = clientes.filter(function(x) { return x.id !== c.id; });
       orcamentos = orcamentos.filter(function(o) { return o.clienteId !== c.id; });
       pagamentos = pagamentos.filter(function(p) { return p.clienteId !== c.id; });
-      agendamentos = agendamentos.filter(function(a) { return a.cliente !== c.nome; });
+      agendamentos = agendamentos.filter(function(a) { return agsDoCliente.indexOf(a) < 0; });
       _perfilClienteId = null;
       showToast('Cliente excluído.');
       refreshPickerBotoes();
@@ -3759,6 +3829,7 @@ function buscarFotosNovos(novos) {
 function gravarSync(aGravar, interativo) {
   var aplicar = function() {
     refreshPickerBotoes();
+    sincronizarVinculoAgendamentos();
     if (activeScreenId() === 'screen-clientes') renderClientes();
     if (interativo) showToast(aGravar.length + ' contato(s) sincronizado(s).');
   };
@@ -4025,6 +4096,7 @@ function salvarCliente() {
 
   persistPut('clientes', cli, function() {
     showToast(editando ? 'Cliente atualizado!' : 'Cliente salvo com sucesso!');
+    sincronizarVinculoAgendamentos();
     /* cliente espelhado da agenda: a edição feita aqui vai para o celular
        também, senão o próximo sync desfazia o que o usuário acabou de
        digitar (o celular sempre vence no sync) */
@@ -6154,7 +6226,7 @@ function buscaGlobal() {
 
   var cliRes = clientes.filter(function(c) { return c.nome.toLowerCase().indexOf(ql) !== -1; });
   var matRes = materiais.filter(function(m) { return m.nome.toLowerCase().indexOf(ql) !== -1; });
-  var agRes = agendamentos.filter(function(a) { return a.desc.toLowerCase().indexOf(ql) !== -1 || a.cliente.toLowerCase().indexOf(ql) !== -1; });
+  var agRes = agendamentos.filter(function(a) { return a.desc.toLowerCase().indexOf(ql) !== -1 || nomeClienteAg(a).toLowerCase().indexOf(ql) !== -1; });
   var payRes = pagamentos.filter(function(p) {
     return clienteNome(p.clienteId).toLowerCase().indexOf(ql) !== -1 || p.servico.toLowerCase().indexOf(ql) !== -1;
   });
@@ -6177,7 +6249,7 @@ function buscaGlobal() {
   if (agRes.length) {
     html += '<div class="search-group"><div class="search-group-title">Agendamentos</div>';
     agRes.forEach(function(a) {
-      html += '<div class="search-item" onclick="abrirDetalheAgendamento(\'' + a.id + '\')" role="button"><div class="search-item-nome">' + esc(a.desc) + '</div><div class="search-item-sub">' + esc(a.cliente) + ' · ' + esc(a.hora) + '</div></div>';
+      html += '<div class="search-item" onclick="abrirDetalheAgendamento(\'' + a.id + '\')" role="button"><div class="search-item-nome">' + esc(a.desc) + '</div><div class="search-item-sub">' + esc(nomeClienteAg(a)) + ' · ' + esc(a.hora) + '</div></div>';
     });
     html += '</div>';
   }
@@ -6476,7 +6548,7 @@ function aplicarBackup(dados) {
 
   dbPutMany(itens).then(function() {
     /* re-hidrata da fonte de verdade em vez de remendar a memória */
-    return loadAll().then(carregarPerfilEletricista).then(carregarCategorias).then(carregarServicosTabela)
+    return loadAll().then(sincronizarVinculoAgendamentos).then(carregarPerfilEletricista).then(carregarCategorias).then(carregarServicosTabela)
     .then(carregarPrefsNotif);
   }).then(function() {
     refreshPickerBotoes();
@@ -6518,6 +6590,7 @@ openDB().then(function() {
   renderPayHome();
   atualizarBadgeSino();
   reagendarTodasNotificacoes();
+  sincronizarVinculoAgendamentos();
   migrarAConfirmarUmaVez();
   aplicarToggles();
   verificarRelogio();

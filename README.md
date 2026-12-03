@@ -120,7 +120,7 @@ IndexedDB `electricbudget` — sete stores: as cinco entidades abaixo com **UUID
 | `clientes` | nome | avatar gerado das iniciais |
 | `materiais` | cat, nome | catálogo de preços |
 | `orcamentos` | clienteId, status, data | itens, fotos e desconto persistidos junto — total sempre revalidado |
-| `agendamentos` | data | consulta por dia/mês; `concluido`, `naoAconteceu` + `motivo` e `notifOn` (lembretes) por compromisso; "a confirmar" **nunca é salvo** — derivado do horário |
+| `agendamentos` | data | consulta por dia/mês; `clienteId` (vazio quando o nome foi digitado sem cadastro) e `cliente` (nome, guardado como reserva); sem id, vincula ao **único** cliente de mesmo nome (no boot, após importar backup, ao salvar cliente e após o sync de contatos) e o nome acompanha o cliente renomeado; `concluido`, `naoAconteceu` + `motivo` e `notifOn` (lembretes) por compromisso; "a confirmar" **nunca é salvo** — derivado do horário |
 | `pagamentos` | clienteId, status, data | `atrasado` **nunca é salvo** — derivado no render; `vencimentoOriginal` guarda a primeira data quando o vencimento é prorrogado |
 
 ### Máquina de status
@@ -165,7 +165,7 @@ Deploy: push na `main` publica sozinho no GitHub Pages (Actions).
 
 Suíte E2E com Puppeteer + Chrome real cobrindo: seed e hidratação, CRUDs, fluxo aprovar→cobrança, baixa de pagamento, **persistência pós-reload**, idempotência do seed, service worker, **reload 100% offline** e geração/validação do PDF (`%PDF`, totais, nome de arquivo).
 
-Testes unitários da lógica (`node --test`, em `tests/`): totais e PDF do orçamento, nome sugerido do arquivo, preço editado no item, prorrogação de vencimento, sugestão de categoria, sincronização de contatos (contato novo, adoção de cliente de mesmo nome, foto no sync leve, contato apagado só desvincula) e notificações (status a confirmar, grupos e badge da central, horário de silêncio, plano de lembretes, resumo da manhã e dias de cobrança). Rode com `npm test`.
+Testes unitários da lógica (`node --test`, em `tests/`): totais e PDF do orçamento, nome sugerido do arquivo, preço editado no item, prorrogação de vencimento, sugestão de categoria, sincronização de contatos (contato novo, adoção de cliente de mesmo nome, foto no sync leve, contato apagado só desvincula), vínculo compromisso ↔ cliente (vínculo pelo nome, homônimos sem vínculo, renomeação, exclusão em cascata) e notificações (status a confirmar, grupos e badge da central, horário de silêncio, plano de lembretes, resumo da manhã e dias de cobrança). Rode com `npm test`.
 
 ## 🗺 Roadmap
 

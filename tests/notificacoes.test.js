@@ -50,7 +50,7 @@ test('central: a confirmar e atrasado vão para ATENÇÃO; resolvidos somem; bad
     statusPagamento: (p) => (p.dataVencimento < '2026-11-27' ? 'atrasado' : 'pendente'),
     saldoPagamento: (p) => p.valor
   };
-  const ctx = carregar(['dataHoraMs', 'statusAgendamento', 'agendamentosAConfirmar', 'listaNotificacoes', 'contarBadge'], globais);
+  const ctx = carregar(['dataHoraMs', 'statusAgendamento', 'agendamentosAConfirmar', 'listaNotificacoes', 'contarBadge', 'nomeClienteAg'], globais);
   const itens = ctx.listaNotificacoes(AGORA);
   const atencao = itens.filter((n) => n.grupo === 'ATENÇÃO');
   assert.strictEqual(atencao.length, 2);
@@ -77,7 +77,7 @@ test('horário de silêncio: atravessa meia-noite, janela no dia e desligado', (
 });
 
 test('planoNotificacoesAg: offsets escolhidos, silêncio, alarme e acompanhamento', () => {
-  const ctx = carregar(['dataHoraMs', 'minutosHHMM', 'emSilencio', 'ajustarSilencio', '_hashStr', 'baseNotifAg', 'planoNotificacoesAg']);
+  const ctx = carregar(['dataHoraMs', 'minutosHHMM', 'emSilencio', 'ajustarSilencio', '_hashStr', 'baseNotifAg', 'planoNotificacoesAg', 'nomeClienteAg']);
   const prefs = { offsets: [1440, 60, 30], silencio: { ini: '22:00', fim: '07:00' } };
   const ag = { id: 'ag-1', data: '2026-11-28', hora: '10:00', cliente: 'Ana', desc: 'Quadro' };
   const b = ctx.baseNotifAg('ag-1');
