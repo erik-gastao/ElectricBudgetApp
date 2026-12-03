@@ -657,6 +657,17 @@ function compromissosDoCliente(c, ags, agoraMs) {
   return { proximos: proximos, passados: passados };
 }
 
+/* compromisso do orçamento: o em aberto mais próximo; sem nenhum em
+   aberto, o mais recente (pra mostrar que o serviço já foi feito) */
+function agendamentoDoOrcamento(orcId, ags) {
+  var doOrc = ags.filter(function(a) { return a.orcamentoId === orcId; });
+  if (!doOrc.length) return null;
+  var abertos = doOrc.filter(function(a) { return !a.concluido && !a.naoAconteceu; });
+  var base = abertos.length ? abertos : doOrc;
+  base.sort(function(x, y) { return dataHoraMs(x) - dataHoraMs(y); });
+  return abertos.length ? base[0] : base[base.length - 1];
+}
+
 /* exclusão em cascata: pelo id, ou pelo nome quando o compromisso não tem id */
 function agendamentosDoCliente(c, ags) {
   var alvo = normNome(c.nome);
@@ -2790,9 +2801,10 @@ function abrirDetalheAgendamento(id) {
   var d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
   var dataFmt = d.getDate() + ' de ' + _meses[d.getMonth()].charAt(0) + _meses[d.getMonth()].slice(1).toLowerCase() + ' de ' + parts[0];
 
-  /* o agendamento guarda o nome, não o id — a foto vem do cliente de
-     mesmo nome, quando ele existe */
+  /* cliente pelo id; compromisso antigo sem id cai no de mesmo nome */
   pintarAvatar(document.getElementById('det-avatar'), clienteDoAg(a) || { nome: nomeClienteAg(a) });
+  document.getElementById('det-orc-btn').textContent =
+    (a.orcamentoId && orcamentoById(a.orcamentoId)) ? 'VER ORÇAMENTO' : 'CRIAR ORÇAMENTO';
   document.getElementById('det-cliente').textContent = nomeClienteAg(a);
   document.getElementById('det-data-hora').textContent = dataFmt + ' · ' + a.hora;
   document.getElementById('det-desc').textContent = a.desc;
@@ -2863,7 +2875,10 @@ function criarOrcamentoDoCompromisso() {
   if (!_agendamentoId) return;
   var a = agendamentoById(_agendamentoId);
   if (!a) return;
+  /* compromisso que já tem orçamento: abre ele em vez de criar outro */
+  if (a.orcamentoId && orcamentoById(a.orcamentoId)) { abrirOrcDetalhe(a.orcamentoId); return; }
   novoOrcamento();
+  _orcDoAgendamentoId = a.id;
   var cli = clienteDoAg(a);
   if (cli) setPickerCliente('orc', cli.id);
   else showToast('Cliente não cadastrado — selecione manualmente.');
@@ -2924,6 +2939,7 @@ function cancelarAgendamento() {
 
 function novoAgendamento() {
   _agEditId = null;
+  _agOrcamentoId = null;
   document.getElementById('ag-form-title').textContent = 'Novo Agendamento';
   setPickerCliente('ag', '');
   document.getElementById('ag-desc-input').value = '';
@@ -2939,6 +2955,7 @@ function editarAgendamento() {
   var a = agendamentoById(_agendamentoId);
   if (!a) return;
   _agEditId = a.id;
+  _agOrcamentoId = null; /* vínculo do compromisso editado é preservado no salvar */
   document.getElementById('ag-form-title').textContent = 'Editar Agendamento';
   /* compromisso antigo pode apontar pra um contato que saiu da lista:
      o nome continua no botão mesmo sem id correspondente */
@@ -2968,11 +2985,12 @@ function salvarAgendamento() {
   /* descrição opcional (§8) — vazio vira 'Não definido' */
   if (!desc) desc = 'Não definido';
 
-  var ag = { id: _agEditId || novoId(), data: data, hora: hora, desc: desc, cliente: cliente, clienteId: pickerClienteId('ag') || '', obs: obs, concluido: false, notifOn: true };
+  var ag = { id: _agEditId || novoId(), data: data, hora: hora, desc: desc, cliente: cliente, clienteId: pickerClienteId('ag') || '', orcamentoId: _agOrcamentoId || null, obs: obs, concluido: false, notifOn: true };
   var idx = -1;
   for (var i = 0; i < agendamentos.length; i++) if (agendamentos[i].id === ag.id) idx = i;
   if (idx >= 0) { /* preserva estado ao editar */
     var antes = agendamentos[idx];
+    if (antes.orcamentoId) ag.orcamentoId = antes.orcamentoId;
     ag.notifOn = antes.notifOn !== false;
     /* mudou data/hora = reagendou: volta a ser um compromisso em aberto */
     if (antes.data === data && antes.hora === hora) {
@@ -2982,6 +3000,7 @@ function salvarAgendamento() {
   }
   if (idx >= 0) agendamentos[idx] = ag; else agendamentos.push(ag);
   _agEditId = null;
+  _agOrcamentoId = null;
 
   persistPut('agendamentos', ag, function() {
     showToast('Agendamento salvo!');
@@ -4369,6 +4388,7 @@ function resumoOrcamento(o) {
 function novoOrcamento() {
   orcamentoAtual = { materiais: [], maoDeObra: [], fotos: [], desconto: null };
   _orcEditId = null;
+  _orcDoAgendamentoId = null;
   _orcEditStatus = null;
   fecharFormMob();
   document.getElementById('orc-form-title').textContent = 'Novo Orçamento';
@@ -5752,6 +5772,10 @@ function saveOrcamento(status, gerarPdf) {
     if (idx >= 0) orcamentos[idx] = orc; else orcamentos.push(orc);
     _orcEditId = null;
     _orcEditStatus = null;
+    /* orçamento nascido de um compromisso: liga os dois */
+    var agOrig = (idx < 0 && _orcDoAgendamentoId) ? agendamentoById(_orcDoAgendamentoId) : null;
+    _orcDoAgendamentoId = null;
+    if (agOrig && !agOrig.orcamentoId) { agOrig.orcamentoId = orc.id; persistPut('agendamentos', agOrig); }
     var pdfOk = false;
     if (gerarPdf) {
       try { pdfOk = gerarPdfOrcamento(orc); }
@@ -5949,6 +5973,8 @@ function renderOrcDetalhe() {
   renderFotosDetalhe(o);
   renderPagamentoDetalhe(o);
 
+  renderAgendaDoOrcamento(o);
+
   /* Ação primária governada pelo status (SPEC §8/§8.1) */
   var btns = document.getElementById('od-btns');
   if (o.status === 'rascunho') {
@@ -5969,6 +5995,36 @@ function renderOrcDetalhe() {
   } else {
     btns.innerHTML = '<div class="empty-state" style="flex:1;padding:4px 0;">Orçamento recusado — somente leitura.</div>';
   }
+}
+
+/* orçamento aprovado: agendar o serviço, ou mostrar o compromisso ligado */
+function renderAgendaDoOrcamento(o) {
+  var box = document.getElementById('od-agenda');
+  if (!box) return;
+  if (o.status !== 'aprovado') { box.innerHTML = ''; return; }
+  var a = agendamentoDoOrcamento(o.id, agendamentos);
+  if (!a) {
+    box.innerHTML = '<div class="od-agenda-box"><span>Serviço ainda não agendado</span>'
+      + '<button onclick="agendarDoOrcamento()">📅 AGENDAR SERVIÇO</button></div>';
+    return;
+  }
+  var p = String(a.data).split('-');
+  var quando = p[2] + '/' + p[1] + ' às ' + a.hora;
+  var rot = a.concluido ? 'Serviço feito em ' : (a.naoAconteceu ? 'Não aconteceu em ' : 'Agendado: ');
+  box.innerHTML = '<div class="od-agenda-box"><span>📅 ' + rot + quando + '</span>'
+    + '<button onclick="abrirDetalheAgendamento(\'' + a.id + '\')">VER</button></div>';
+}
+
+var _agOrcamentoId = null;   /* orçamento de origem do compromisso em criação */
+var _orcDoAgendamentoId = null; /* compromisso de origem do orçamento em criação */
+
+function agendarDoOrcamento() {
+  var o = orcamentoById(_orcDetalheId);
+  if (!o) return;
+  novoAgendamento();
+  _agOrcamentoId = o.id;
+  setPickerCliente('ag', o.clienteId);
+  document.getElementById('ag-desc-input').value = resumoOrcamento(o);
 }
 
 /* ── FOTOS E PAGAMENTO NO DETALHE ── */

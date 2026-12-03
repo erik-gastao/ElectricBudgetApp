@@ -75,3 +75,16 @@ test('perfil: compromissos do cliente em próximos (crescente) e passados (decre
   assert.deepStrictEqual(Array.from(r.proximos, (a) => a.id), ['f1', 'f2']);
   assert.deepStrictEqual(Array.from(r.passados, (a) => a.id), ['p2', 'p1']);
 });
+
+test('orçamento mostra o compromisso em aberto mais próximo; senão o último', () => {
+  const c = carregar(['dataHoraMs', 'agendamentoDoOrcamento']);
+  const ags = [
+    { id: 'velho', orcamentoId: 'o1', data: '2026-11-01', hora: '08:00', concluido: true },
+    { id: 'b', orcamentoId: 'o1', data: '2026-12-10', hora: '08:00' },
+    { id: 'a', orcamentoId: 'o1', data: '2026-12-05', hora: '08:00' },
+    { id: 'outro', orcamentoId: 'o2', data: '2026-12-01', hora: '08:00' }
+  ];
+  assert.strictEqual(c.agendamentoDoOrcamento('o1', ags).id, 'a');
+  assert.strictEqual(c.agendamentoDoOrcamento('o1', [ags[0]]).id, 'velho');
+  assert.strictEqual(c.agendamentoDoOrcamento('o9', ags), null);
+});

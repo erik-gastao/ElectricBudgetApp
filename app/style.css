@@ -355,6 +355,8 @@
   .pc-acao-btn:active, .pc-contato-btn:active { transform: scale(0.97); }
   .pc-pay-acoes { display: flex; gap: 6px; margin-top: 6px; }
   .pc-pay-acoes button { border: 1.5px solid var(--ink); background: #fff; color: var(--ink); border-radius: 6px; padding: 4px 10px; font-size: 10px; font-weight: 800; cursor: pointer; }
+  .od-agenda-box { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1.5px solid #F0DDBB; background: var(--surface-alt); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; font-size: 12px; font-weight: 700; color: var(--ink); }
+  .od-agenda-box button { border: none; background: var(--brand); color: var(--ink); border-radius: 6px; padding: 6px 12px; font-size: 11px; font-weight: 800; cursor: pointer; }
   .pc-sub { font-size: 10px; font-weight: 800; color: #94785A; letter-spacing: 0.4px; margin: 6px 0 2px; }
 
   /* SCROLL INTERNO ORÇAMENTO */
