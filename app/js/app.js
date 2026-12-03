@@ -5039,7 +5039,7 @@ function renderPickerMaterial() {
       + (noOrc ? ' · <span style="color:var(--ok);">' + fmtQty(noOrc) + (m.unit === 'metro' ? ' m' : '') + ' no orçamento</span>' : '')
       + '</div></div>'
       + '<div style="display:flex;align-items:center;gap:6px;">'
-      + '<input id="pqty-' + m.id + '" type="number" inputmode="decimal" step="0.25" min="0.01" max="99999" value="1" aria-label="Quantidade de ' + esc(m.nome) + '" style="width:58px;padding:4px 6px;border:1.5px solid var(--line);border-radius:6px;font-size:13px;text-align:center;">'
+      + '<input id="pqty-' + m.id + '" type="number" inputmode="decimal" step="0.25" min="0.01" max="99999" value="1" aria-label="Quantidade de ' + esc(m.nome) + '" style="width:58px;padding:4px 6px;border:1.5px solid var(--line-ctl);border-radius:6px;font-size:13px;text-align:center;">'
       + '<button onclick="adicionarMatOrc(\'' + m.id + '\')" aria-label="Adicionar ' + esc(m.nome) + ' ao orçamento" style="background:var(--brand);color:var(--on-brand);border:none;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">ADD</button>'
       + '</div></div>';
   }).join('');

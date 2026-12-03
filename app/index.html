@@ -13,7 +13,7 @@
      houver XSS. 'unsafe-inline' é necessário pelos handlers onclick e
      estilos inline herdados do protótipo. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://erik-gastao.github.io; object-src 'none'; base-uri 'self'; form-action 'none'">
-<meta name="theme-color" content="var(--brand)">
+<meta name="theme-color" content="#1D4ED8">
 <!-- O app tem paleta própria (creme/âmbar/marinho) e não tem tema escuro.
      Sem esta declaração o WebView do Android 10+ aplica "algorithmic
      darkening" quando o celular está em modo escuro e inverte as cores,
@@ -322,7 +322,7 @@
 <input id="mob-qty-input" class="field-input" placeholder="Qtd" type="number" inputmode="decimal" step="0.25" min="0.01" max="99999" value="1" aria-label="Quantidade" style="width:64px;flex:none;text-align:center;"/>
 <input id="mob-valor-input" class="field-input" placeholder="Valor unit. R$" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this)" style="flex:1;min-width:0;"/>
 <button id="mob-ok-btn" onclick="adicionarMobOrc()" style="background:var(--brand);color:var(--on-brand);border:none;border-radius:8px;padding:9px 14px;font-weight:700;font-size:13px;cursor:pointer;">OK</button>
-<button type="button" onclick="fecharFormMob()" aria-label="Cancelar" style="background:var(--surface);color:var(--ink-2);border:1.5px solid var(--line);border-radius:8px;padding:9px 12px;font-weight:700;font-size:13px;cursor:pointer;">✕</button>
+<button type="button" onclick="fecharFormMob()" aria-label="Cancelar" style="background:var(--surface);color:var(--ink-2);border:1.5px solid var(--line-ctl);border-radius:8px;padding:9px 12px;font-weight:700;font-size:13px;cursor:pointer;">✕</button>
 </div>
 <div style="display:flex;gap:8px;align-items:center;margin-top:6px;">
 <input id="mob-adic-input" class="field-input" placeholder="Adicional R$ (opcional)" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this)" aria-label="Valor adicional pela complexidade" style="flex:1;min-width:0;"/>
