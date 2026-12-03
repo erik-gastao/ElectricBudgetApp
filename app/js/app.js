@@ -2793,7 +2793,7 @@ function renderHomeAgenda() {
     });
   }
   if (!html) {
-    html = '<div style="color:#aaa;font-size:13px;padding:8px 0 12px;">Nenhum compromisso próximo.</div>';
+    html = '<div style="color:var(--ink-2);font-size:13px;padding:8px 0 12px;">Nenhum compromisso próximo.</div>';
   }
   container.innerHTML = html;
 }
@@ -2810,7 +2810,7 @@ function renderHomeOrcamentos() {
   }).slice(0, 12);
 
   if (items.length === 0) {
-    container.innerHTML = '<div style="color:#aaa;font-size:13px;padding:4px 0 8px;">Nenhum orçamento ainda.</div>';
+    container.innerHTML = '<div style="color:var(--ink-2);font-size:13px;padding:4px 0 8px;">Nenhum orçamento ainda.</div>';
     return;
   }
 
@@ -2899,7 +2899,7 @@ function atualizarBtnConcluido(a) {
   if (!btn) return;
   if (a.concluido) {
     btn.textContent = '✓ CONCLUÍDO — DESFAZER';
-    btn.style.background = '#16a34a';
+    btn.style.background = 'var(--ok)';
     btn.style.boxShadow = 'none';
   } else {
     btn.textContent = 'MARCAR COMO CONCLUÍDO';
@@ -4478,7 +4478,7 @@ function renderOrcamento() {
   var matList = document.getElementById('orc-mat-list');
   if (matList) {
     if (orcamentoAtual.materiais.length === 0) {
-      matList.innerHTML = '<div style="color:#aaa;font-size:13px;padding:8px 0;">Nenhum material adicionado.</div>';
+      matList.innerHTML = '<div style="color:var(--ink-2);font-size:13px;padding:8px 0;">Nenhum material adicionado.</div>';
     } else {
       matList.innerHTML = orcamentoAtual.materiais.map(function(m, i) {
         var total = totalItemMat(m).toFixed(2).replace('.', ',');
@@ -4501,7 +4501,7 @@ function renderOrcamento() {
   var mobList = document.getElementById('orc-mob-list');
   if (mobList) {
     if (orcamentoAtual.maoDeObra.length === 0) {
-      mobList.innerHTML = '<div style="color:#aaa;font-size:13px;padding:8px 0;">Nenhum item adicionado.</div>';
+      mobList.innerHTML = '<div style="color:var(--ink-2);font-size:13px;padding:8px 0;">Nenhum item adicionado.</div>';
     } else {
       mobList.innerHTML = orcamentoAtual.maoDeObra.map(function(m, i) {
         var adic = adicionalMob(m) > 0 ? ' + ' + fmtBR(adicionalMob(m)) + ' adicional' : '';
@@ -4784,7 +4784,7 @@ function renderFotosOrc() {
   var cont = document.getElementById('orc-fotos-count');
   if (cont) cont.textContent = fs.length ? '(' + fs.length + '/' + MAX_FOTOS + ')' : '';
   box.innerHTML = fs.length === 0
-    ? '<div style="color:#aaa;font-size:13px;padding:8px 0;">Nenhuma foto anexada.</div>'
+    ? '<div style="color:var(--ink-2);font-size:13px;padding:8px 0;">Nenhuma foto anexada.</div>'
     : fs.map(function(f, i) {
         return '<div class="foto-thumb">'
           + '<img src="' + f.dataUrl + '" alt="' + esc(f.nome) + '"/>'
@@ -5036,11 +5036,11 @@ function renderPickerMaterial() {
     return '<div class="mat-row" style="align-items:center;cursor:default;">'
       + '<div><div class="mat-nome">' + esc(m.nome) + '</div><div class="mat-unit">' + preco + ' / ' + unit
       + (m.cat ? ' · ' + esc(m.cat) : '')
-      + (noOrc ? ' · <span style="color:#15803d;">' + fmtQty(noOrc) + (m.unit === 'metro' ? ' m' : '') + ' no orçamento</span>' : '')
+      + (noOrc ? ' · <span style="color:var(--ok);">' + fmtQty(noOrc) + (m.unit === 'metro' ? ' m' : '') + ' no orçamento</span>' : '')
       + '</div></div>'
       + '<div style="display:flex;align-items:center;gap:6px;">'
-      + '<input id="pqty-' + m.id + '" type="number" inputmode="decimal" step="0.25" min="0.01" max="99999" value="1" aria-label="Quantidade de ' + esc(m.nome) + '" style="width:58px;padding:4px 6px;border:1.5px solid #d0d0d0;border-radius:6px;font-size:13px;text-align:center;">'
-      + '<button onclick="adicionarMatOrc(\'' + m.id + '\')" aria-label="Adicionar ' + esc(m.nome) + ' ao orçamento" style="background:#1e3a5f;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">ADD</button>'
+      + '<input id="pqty-' + m.id + '" type="number" inputmode="decimal" step="0.25" min="0.01" max="99999" value="1" aria-label="Quantidade de ' + esc(m.nome) + '" style="width:58px;padding:4px 6px;border:1.5px solid var(--line);border-radius:6px;font-size:13px;text-align:center;">'
+      + '<button onclick="adicionarMatOrc(\'' + m.id + '\')" aria-label="Adicionar ' + esc(m.nome) + ' ao orçamento" style="background:var(--brand);color:var(--on-brand);border:none;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">ADD</button>'
       + '</div></div>';
   }).join('');
 }
@@ -5904,7 +5904,7 @@ function renderListaOrcamentos() {
        já é o que o badge da direita diz, e repetir a informação embaixo da
        descrição era ruído em cima de ruído. */
     var pagTxt = (pg && emAberto > EPS)
-      ? ' · <span style="color:#b45309;font-weight:700;">FALTA ' + fmtBR(emAberto) + '</span>'
+      ? ' · <span style="color:var(--st-pendente-fg);font-weight:700;">FALTA ' + fmtBR(emAberto) + '</span>'
       : '';
     return '<div class="orc-hist-row" onclick="abrirOrcDetalhe(\'' + o.id + '\')">'
       + '<div class="orc-hist-left">'
@@ -5968,7 +5968,7 @@ function renderOrcDetalhe() {
 
   var matList = document.getElementById('od-mat-list');
   matList.innerHTML = o.materiais.length === 0
-    ? '<div style="color:#aaa;font-size:13px;padding:8px 0;">Sem materiais.</div>'
+    ? '<div style="color:var(--ink-2);font-size:13px;padding:8px 0;">Sem materiais.</div>'
     : o.materiais.map(function(m) {
         var unit = m.unit === 'metro' ? 'metro' : 'un.';
         return '<div class="orc-item-row">'
@@ -5981,7 +5981,7 @@ function renderOrcDetalhe() {
 
   var mobList = document.getElementById('od-mob-list');
   mobList.innerHTML = o.maoDeObra.length === 0
-    ? '<div style="color:#aaa;font-size:13px;padding:8px 0;">Sem mão de obra.</div>'
+    ? '<div style="color:var(--ink-2);font-size:13px;padding:8px 0;">Sem mão de obra.</div>'
     : o.maoDeObra.map(function(m) {
         var partes = [];
         if (qtyMob(m) !== 1) partes.push(fmtQty(qtyMob(m)) + ' × R$ ' + m.valor.toFixed(2).replace('.', ','));
@@ -6020,7 +6020,7 @@ function renderOrcDetalhe() {
       + '<button class="dual-btn primary" onclick="enviarOrcamento()">ENVIAR</button>';
   } else if (o.status === 'enviado') {
     btns.innerHTML = '<button class="dual-btn" onclick="editarOrcamento()">EDITAR</button>'
-      + '<button class="dual-btn" style="color:#ef4444;border-color:#ef4444;" onclick="recusarOrcamento()">RECUSAR</button>'
+      + '<button class="dual-btn" style="color:var(--danger);border-color:var(--danger);" onclick="recusarOrcamento()">RECUSAR</button>'
       + '<button class="dual-btn primary" onclick="aprovarOrcamento()">APROVAR</button>';
   } else if (o.status === 'aprovado') {
     var pg = pagamentoDoOrcamento(o.id);

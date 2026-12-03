@@ -13,7 +13,7 @@
      houver XSS. 'unsafe-inline' é necessário pelos handlers onclick e
      estilos inline herdados do protótipo. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://erik-gastao.github.io; object-src 'none'; base-uri 'self'; form-action 'none'">
-<meta name="theme-color" content="#1e3a5f">
+<meta name="theme-color" content="var(--brand)">
 <!-- O app tem paleta própria (creme/âmbar/marinho) e não tem tema escuro.
      Sem esta declaração o WebView do Android 10+ aplica "algorithmic
      darkening" quando o celular está em modo escuro e inverte as cores,
@@ -146,7 +146,7 @@
 </div>
 <div class="scroll-body">
 <div class="form-section-label" style="margin-bottom:6px;">DADOS DO PAGAMENTO</div>
-<div style="border-top:1.5px solid #d0d0d0;margin-bottom:14px;"></div>
+<div style="border-top:1.5px solid var(--line);margin-bottom:14px;"></div>
 <div class="field-label">CLIENTE</div>
 <button type="button" id="pay-cliente-btn" class="cliente-picker empty" onclick="abrirPickerCliente('pay')" aria-label="Selecionar cliente">
 <span class="cliente-picker-avatar" id="pay-cliente-avatar" aria-hidden="true">🔍</span>
@@ -171,10 +171,10 @@
 </div>
 <div class="field-label">VENCIMENTO</div>
 <input id="pay-data-input" class="field-input" type="date"/>
-<div id="pay-erro" style="display:none;color:#ef4444;font-size:12px;margin-top:10px;font-weight:600;"></div>
+<div id="pay-erro" style="display:none;color:var(--danger);font-size:12px;margin-top:10px;font-weight:600;"></div>
 <div style="height:16px;"></div>
 </div>
-<div style="padding:12px 16px 20px;border-top:1px solid #e0e0e0;background:#fff;flex-shrink:0;">
+<div style="padding:12px 16px 20px;border-top:1px solid var(--line);background:var(--surface);flex-shrink:0;">
 <button class="full-btn" onclick="salvarPagamento()">SALVAR PAGAMENTO</button>
 </div>
 </div>
@@ -246,7 +246,7 @@
 </div>
 <div class="scroll-body">
 <div class="form-section-label" style="margin-bottom:6px;">DADOS DO MATERIAL</div>
-<div style="border-top:1.5px solid #d0d0d0;margin-bottom:14px;"></div>
+<div style="border-top:1.5px solid var(--line);margin-bottom:14px;"></div>
 <div class="field-label">NOME DO MATERIAL</div>
 <input id="mat-nome-input" class="field-input" placeholder="Ex: Fio 2,5mm² Flexível" type="text" maxlength="120" oninput="autoCategoriaMaterial()"/>
 <div class="field-label">CATEGORIA</div>
@@ -269,11 +269,11 @@
 <input id="mat-preco-input" class="field-input" placeholder="0,00" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this)"/>
 </div>
 </div>
-<div id="mat-erro" style="display:none;color:#ef4444;font-size:12px;margin-top:10px;font-weight:600;"></div>
+<div id="mat-erro" style="display:none;color:var(--danger);font-size:12px;margin-top:10px;font-weight:600;"></div>
 <button id="mat-excluir-btn" class="excluir-btn" style="display:none;" onclick="excluirMaterial()">EXCLUIR MATERIAL</button>
 <div style="height:16px;"></div>
 </div>
-<div style="padding:12px 16px 20px;border-top:1px solid #e0e0e0;background:#fff;flex-shrink:0;">
+<div style="padding:12px 16px 20px;border-top:1px solid var(--line);background:var(--surface);flex-shrink:0;">
 <button class="full-btn" onclick="salvarMaterial()">SALVAR MATERIAL</button>
 </div>
 </div>
@@ -314,15 +314,15 @@
 <button type="button" class="btn-adicionar" onclick="toggleFormMob()" aria-label="Adicionar mão de obra ao orçamento"><span class="btn-adicionar-mais" aria-hidden="true">+</span> ADICIONAR SERVIÇO</button>
 </div>
 <div id="orc-mob-form" style="display:none;margin-bottom:10px;">
-<div id="orc-mob-form-title" style="display:none;font-size:11px;font-weight:800;color:var(--brand-dark);letter-spacing:.4px;margin-bottom:5px;"></div>
+<div id="orc-mob-form-title" style="display:none;font-size:11px;font-weight:800;color:var(--brand);letter-spacing:.4px;margin-bottom:5px;"></div>
 <div class="serv-label">SERVIÇOS TABELADOS <span>· toque para usar</span></div>
 <div id="mob-tabela" class="serv-tabela"></div>
 <input id="mob-nome-input" class="field-input" placeholder="Ex: Instalação de quadro" type="text" maxlength="120" style="margin-bottom:6px;"/>
 <div style="display:flex;gap:8px;align-items:center;">
 <input id="mob-qty-input" class="field-input" placeholder="Qtd" type="number" inputmode="decimal" step="0.25" min="0.01" max="99999" value="1" aria-label="Quantidade" style="width:64px;flex:none;text-align:center;"/>
 <input id="mob-valor-input" class="field-input" placeholder="Valor unit. R$" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this)" style="flex:1;min-width:0;"/>
-<button id="mob-ok-btn" onclick="adicionarMobOrc()" style="background:#1e3a5f;color:#fff;border:none;border-radius:8px;padding:9px 14px;font-weight:700;font-size:13px;cursor:pointer;">OK</button>
-<button type="button" onclick="fecharFormMob()" aria-label="Cancelar" style="background:#fff;color:#6b5a46;border:1.5px solid #e5d4b8;border-radius:8px;padding:9px 12px;font-weight:700;font-size:13px;cursor:pointer;">✕</button>
+<button id="mob-ok-btn" onclick="adicionarMobOrc()" style="background:var(--brand);color:var(--on-brand);border:none;border-radius:8px;padding:9px 14px;font-weight:700;font-size:13px;cursor:pointer;">OK</button>
+<button type="button" onclick="fecharFormMob()" aria-label="Cancelar" style="background:var(--surface);color:var(--ink-2);border:1.5px solid var(--line);border-radius:8px;padding:9px 12px;font-weight:700;font-size:13px;cursor:pointer;">✕</button>
 </div>
 <div style="display:flex;gap:8px;align-items:center;margin-top:6px;">
 <input id="mob-adic-input" class="field-input" placeholder="Adicional R$ (opcional)" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this)" aria-label="Valor adicional pela complexidade" style="flex:1;min-width:0;"/>
@@ -335,7 +335,7 @@
 </div>
 <div class="form-section">
 <div class="form-section-head">
-<span class="form-section-label">FOTOS / NOTAS <span id="orc-fotos-count" style="color:#999;"></span></span>
+<span class="form-section-label">FOTOS / NOTAS <span id="orc-fotos-count" style="color:var(--ink-2);"></span></span>
 <button type="button" class="btn-adicionar" onclick="document.getElementById('orc-fotos-input').click()" aria-label="Anexar foto ao orçamento"><span class="btn-adicionar-mais" aria-hidden="true">+</span> ANEXAR FOTO</button>
 </div>
 <input id="orc-fotos-input" type="file" accept="image/*" multiple onchange="adicionarFotosOrc(this)" style="display:none;"/>
@@ -360,7 +360,7 @@
 <div class="orc-total-row desconto" id="orc-desc-linha" style="display:none;"><span id="orc-desc-label">DESCONTO</span><span id="orc-desc-valor">- R$ 0,00</span></div>
 <div class="orc-total-row total-main"><span>TOTAL</span><span id="orc-total-geral">R$ 0,00</span></div>
 </div>
-<div id="orc-erro" style="display:none;color:#ef4444;font-size:12px;margin-top:10px;font-weight:600;"></div>
+<div id="orc-erro" style="display:none;color:var(--danger);font-size:12px;margin-top:10px;font-weight:600;"></div>
 <div style="height:16px;"></div>
 </div>
 <div class="dual-btns">
@@ -472,7 +472,7 @@
 <div class="scroll-body">
 <div class="perfil-header-box" style="margin-bottom:16px;">
 <div class="perfil-avatar-row">
-<div class="perfil-avatar" id="det-avatar" style="background:#1e3a5f;color:#fff;">--</div>
+<div class="perfil-avatar" id="det-avatar" style="background:var(--brand);color:var(--on-brand);">--</div>
 <div>
 <div class="perfil-nome" id="det-cliente" onclick="abrirPerfilPorNome(this.textContent)" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px;"></div>
 <div class="perfil-cidade" id="det-data-hora"></div>
@@ -480,22 +480,22 @@
 </div>
 </div>
 <div class="form-section-label" style="margin-bottom:6px;">SERVIÇO</div>
-<div style="border-top:1.5px solid #222;margin-bottom:14px;"></div>
+<div style="border-top:1.5px solid var(--ink);margin-bottom:14px;"></div>
 <div class="perfil-info-box">
 <div class="perfil-info-label">DESCRIÇÃO</div>
 <div class="perfil-info-val" id="det-desc"></div>
 <div class="perfil-info-label" id="det-obs-label">OBSERVAÇÕES</div>
 <div class="perfil-info-val" id="det-obs"></div>
 </div>
-<button class="full-btn" style="margin-top:16px;background:var(--ink);box-shadow:none;" onclick="criarOrcamentoDoCompromisso()" id="det-orc-btn">CRIAR ORÇAMENTO</button>
+<button class="full-btn" style="margin-top:16px;background:var(--brand);color:var(--on-brand);box-shadow:none;" onclick="criarOrcamentoDoCompromisso()" id="det-orc-btn">CRIAR ORÇAMENTO</button>
 <div id="det-status-box" class="det-status-box" style="display:none;"></div>
 <button id="det-concluido-btn" class="full-btn" style="margin-top:10px;" onclick="toggleConcluidoAgendamento()"></button>
-<button id="det-notif-btn" class="full-btn" style="margin-top:10px;background:var(--ink-light);box-shadow:none;display:none;" onclick="toggleNotifAgendamento()"></button>
-<button id="det-alarme-btn" class="full-btn" style="margin-top:10px;background:var(--ink-light);box-shadow:none;display:none;" onclick="criarAlarmeRelogio()"></button>
+<button id="det-notif-btn" class="full-btn" style="margin-top:10px;background:var(--brand-2);color:var(--on-brand);box-shadow:none;display:none;" onclick="toggleNotifAgendamento()"></button>
+<button id="det-alarme-btn" class="full-btn" style="margin-top:10px;background:var(--brand-2);color:var(--on-brand);box-shadow:none;display:none;" onclick="criarAlarmeRelogio()"></button>
 <div style="height:16px;"></div>
 </div>
 <div class="dual-btns">
-<button class="dual-btn" style="color:#ef4444;border-color:#ef4444;" onclick="cancelarAgendamento()">EXCLUIR</button>
+<button class="dual-btn" style="color:var(--danger);border-color:var(--danger);" onclick="cancelarAgendamento()">EXCLUIR</button>
 <button class="dual-btn primary" onclick="editarAgendamento()">EDITAR</button>
 </div>
 </div>
@@ -510,7 +510,7 @@
 </div>
 <div class="scroll-body">
 <div class="form-section-label" style="margin-bottom:6px;">DADOS DO AGENDAMENTO</div>
-<div style="border-top:1.5px solid #d0d0d0;margin-bottom:14px;"></div>
+<div style="border-top:1.5px solid var(--line);margin-bottom:14px;"></div>
 <div class="field-label">CLIENTE</div>
 <button type="button" id="ag-cliente-btn" class="cliente-picker empty" onclick="abrirPickerCliente('ag')" aria-label="Selecionar cliente">
 <span class="cliente-picker-avatar" id="ag-cliente-avatar" aria-hidden="true">🔍</span>
@@ -531,10 +531,10 @@
 </div>
 <div class="field-label">OBSERVAÇÕES</div>
 <textarea id="ag-obs-input" class="field-textarea" placeholder="Detalhes adicionais..." maxlength="500"></textarea>
-<div id="ag-erro" style="display:none;color:#ef4444;font-size:12px;margin-top:10px;font-weight:600;"></div>
+<div id="ag-erro" style="display:none;color:var(--danger);font-size:12px;margin-top:10px;font-weight:600;"></div>
 <div style="height:16px;"></div>
 </div>
-<div style="padding:12px 16px 20px;border-top:1px solid #e0e0e0;background:#fff;flex-shrink:0;">
+<div style="padding:12px 16px 20px;border-top:1px solid var(--line);background:var(--surface);flex-shrink:0;">
 <button class="full-btn" onclick="salvarAgendamento()">SALVAR AGENDAMENTO</button>
 </div>
 </div>
@@ -549,7 +549,7 @@
 </div>
 <div class="scroll-body">
 <div class="form-section-label" style="margin-bottom:6px;">IDENTIFICAÇÃO</div>
-<div style="border-top:1.5px solid #d0d0d0;margin-bottom:14px;"></div>
+<div style="border-top:1.5px solid var(--line);margin-bottom:14px;"></div>
 <div class="field-label">NOME COMPLETO</div>
 <input id="cli-nome-input" class="field-input" placeholder="Ex: João da Silva" type="text" maxlength="120"/>
 <div class="field-label">TELEFONE / WHATSAPP</div>
@@ -573,10 +573,10 @@
 <div class="form-section-label" style="margin-bottom:10px;">OBSERVAÇÕES</div>
 <textarea id="cli-obs-input" class="field-textarea" placeholder="Anotações sobre o cliente..." maxlength="500"></textarea>
 </div>
-<div id="cli-erro" style="display:none;color:#ef4444;font-size:12px;margin-top:10px;font-weight:600;"></div>
+<div id="cli-erro" style="display:none;color:var(--danger);font-size:12px;margin-top:10px;font-weight:600;"></div>
 <div style="height:16px;"></div>
 </div>
-<div style="padding:12px 16px 20px;border-top:1px solid #e0e0e0;background:#fff;flex-shrink:0;">
+<div style="padding:12px 16px 20px;border-top:1px solid var(--line);background:var(--surface);flex-shrink:0;">
 <button class="full-btn" onclick="salvarCliente()">SALVAR CLIENTE</button>
 </div>
 </div>
@@ -615,7 +615,7 @@
 <div class="perfil-info-val" id="pc-obs">—</div>
 </div>
 <div class="form-section-label" style="margin-bottom:6px;">FINANCEIRO</div>
-<div style="border-top:1.5px solid #222;margin-bottom:14px;"></div>
+<div style="border-top:1.5px solid var(--ink);margin-bottom:14px;"></div>
 <div class="fin-row">
 <div class="fin-card faturado">
 <div class="fin-label">TOTAL FATURADO</div>
@@ -723,7 +723,7 @@
 <span class="perfil-edit-link" onclick="abrirEditarPerfil()">EDITAR</span>
 </div>
 <div class="perfil-avatar-row">
-<div class="perfil-avatar" id="pe-avatar" style="background:#1e293b;color:#fff;">EG</div>
+<div class="perfil-avatar" id="pe-avatar" style="background:var(--brand);color:var(--on-brand);">EG</div>
 <div>
 <div class="perfil-nome" id="pe-nome">Erik Gastão</div>
 <div class="perfil-cidade" id="pe-sub">Eletricista Autônomo · Ijuí – RS</div>
@@ -740,7 +740,7 @@
 <div class="perfil-info-val" id="pe-doc">000.000.000-00</div>
 </div>
 <div class="form-section-label" style="margin-bottom:6px;">CONFIGURAÇÕES</div>
-<div style="border-top:1.5px solid #222;margin-bottom:14px;"></div>
+<div style="border-top:1.5px solid var(--ink);margin-bottom:14px;"></div>
 <div class="config-row">
 <span class="config-label">Notificações de pagamento</span>
 <div class="toggle on" data-key="notif-pagamento" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div>
@@ -769,31 +769,31 @@
 </span>
 </div>
 <div class="form-section-label" style="margin-bottom:6px;margin-top:20px;">ALARME DA AGENDA</div>
-<div style="border-top:1.5px solid #222;margin-bottom:10px;"></div>
-<div style="font-size:12px;color:#94785A;margin-bottom:10px;line-height:1.5;">
+<div style="border-top:1.5px solid var(--ink);margin-bottom:10px;"></div>
+<div style="font-size:12px;color:var(--ink-2);margin-bottom:10px;line-height:1.5;">
 Com "30 min ⏰" marcado acima, o compromisso dispara um alarme 30 minutos antes,
 mesmo no horário de silêncio. No Android 12 ou mais novo o sistema exige a
 permissão de "alarmes e lembretes" para o horário ser exato.
 </div>
 <button class="sync-btn" onclick="abrirAjustesAlarmeExato()"><span aria-hidden="true">⏰</span> PERMISSÃO DE ALARME EXATO</button>
 <div class="form-section-label" style="margin-bottom:6px;margin-top:20px;">ATUALIZAÇÃO</div>
-<div style="border-top:1.5px solid #222;margin-bottom:10px;"></div>
-<div style="font-size:12px;color:#94785A;margin-bottom:10px;line-height:1.5;">
+<div style="border-top:1.5px solid var(--ink);margin-bottom:10px;"></div>
+<div style="font-size:12px;color:var(--ink-2);margin-bottom:10px;line-height:1.5;">
 O app confere sozinho a cada abertura. Aqui você força a conferência na hora.
 </div>
 <button class="sync-btn" onclick="checarAtualizacao(true)"><span aria-hidden="true">⬇</span> PROCURAR ATUALIZAÇÃO</button>
 
 <div class="form-section-label" style="margin-bottom:6px;margin-top:20px;">DADOS DE EXEMPLO</div>
-<div style="border-top:1.5px solid #222;margin-bottom:10px;"></div>
-<div style="font-size:12px;color:#94785A;margin-bottom:10px;line-height:1.5;">
+<div style="border-top:1.5px solid var(--ink);margin-bottom:10px;"></div>
+<div style="font-size:12px;color:var(--ink-2);margin-bottom:10px;line-height:1.5;">
 As versões antigas vinham com clientes, compromissos e pagamentos fictícios.
 Use se algum deles ainda aparecer na sua lista.
 </div>
 <button class="sync-btn" onclick="limparDadosExemplo()"><span aria-hidden="true">🧹</span> REMOVER DADOS DE EXEMPLO</button>
 
 <div class="form-section-label" style="margin-bottom:6px;margin-top:20px;">BACKUP</div>
-<div style="border-top:1.5px solid #222;margin-bottom:10px;"></div>
-<div style="font-size:12px;color:#94785A;margin-bottom:10px;line-height:1.5;">
+<div style="border-top:1.5px solid var(--ink);margin-bottom:10px;"></div>
+<div style="font-size:12px;color:var(--ink-2);margin-bottom:10px;line-height:1.5;">
 Salva clientes, orçamentos, pagamentos, agenda e materiais num arquivo.
 Use antes de trocar de celular ou se precisar desinstalar o app.
 </div>
@@ -802,15 +802,15 @@ Use antes de trocar de celular ou se precisar desinstalar o app.
 <input id="backup-file" type="file" accept="application/json,.json" style="display:none;" onchange="importarBackup(this)"/>
 
 <div class="form-section-label" style="margin-bottom:6px;margin-top:20px;">DIAGNÓSTICO</div>
-<div style="border-top:1.5px solid #222;margin-bottom:10px;"></div>
-<div style="font-size:12px;color:#94785A;margin-bottom:10px;line-height:1.5;">
+<div style="border-top:1.5px solid var(--ink);margin-bottom:10px;"></div>
+<div style="font-size:12px;color:var(--ink-2);margin-bottom:10px;line-height:1.5;">
 Registro do que acontece na sincronização com os contatos do celular.
 Abra aqui se algo não estiver funcionando.
 </div>
 <button class="sync-btn" onclick="goTo('screen-diagnostico')"><span aria-hidden="true">🩺</span> VER DIAGNÓSTICO</button>
 
 <div class="form-section-label" style="margin-bottom:6px;margin-top:20px;">SOBRE</div>
-<div style="border-top:1.5px solid #222;margin-bottom:14px;"></div>
+<div style="border-top:1.5px solid var(--ink);margin-bottom:14px;"></div>
 <div class="about-row"><span>Versão</span><span class="about-val" id="about-versao">—</span></div>
 <div class="about-row"><span>Suporte</span><span class="about-val about-link">suporte@electricbudget.app</span></div>
 <div style="height:16px;"></div>
@@ -911,7 +911,7 @@ Abra aqui se algo não estiver funcionando.
 </div>
 <div class="scroll-body">
 <div class="form-section-label" style="margin-bottom:6px;">MEUS DADOS</div>
-<div style="border-top:1.5px solid #d0d0d0;margin-bottom:14px;"></div>
+<div style="border-top:1.5px solid var(--line);margin-bottom:14px;"></div>
 <div class="field-label">NOME</div>
 <input id="pe-nome-input" class="field-input" placeholder="Seu nome" type="text" maxlength="120"/>
 <div class="field-label">ATIVIDADE / CIDADE</div>
@@ -922,11 +922,11 @@ Abra aqui se algo não estiver funcionando.
 <input id="pe-email-input" class="field-input" placeholder="voce@email.com" type="email" maxlength="120"/>
 <div class="field-label">CNPJ / CPF</div>
 <input id="pe-doc-input" class="field-input" placeholder="000.000.000-00" type="text" maxlength="120"/>
-<div style="font-size:11px;color:#94785A;margin-top:12px;line-height:1.5;">Estes dados aparecem no cabeçalho dos PDFs de orçamento e recibo.</div>
-<div id="pe-erro" style="display:none;color:#ef4444;font-size:12px;margin-top:10px;font-weight:600;"></div>
+<div style="font-size:11px;color:var(--ink-2);margin-top:12px;line-height:1.5;">Estes dados aparecem no cabeçalho dos PDFs de orçamento e recibo.</div>
+<div id="pe-erro" style="display:none;color:var(--danger);font-size:12px;margin-top:10px;font-weight:600;"></div>
 <div style="height:16px;"></div>
 </div>
-<div style="padding:12px 16px 20px;border-top:1px solid #e0e0e0;background:#fff;flex-shrink:0;">
+<div style="padding:12px 16px 20px;border-top:1px solid var(--line);background:var(--surface);flex-shrink:0;">
 <button class="full-btn" onclick="salvarPerfilEletricista()">SALVAR PERFIL</button>
 </div>
 </div>
@@ -943,7 +943,7 @@ Abra aqui se algo não estiver funcionando.
 <div class="update-progresso" id="update-progresso" style="display:none;" aria-live="polite"></div>
 <div class="confirm-btns">
 <button class="confirm-btn" id="update-depois" onclick="updateDepois()">DEPOIS</button>
-<button class="confirm-btn danger" id="update-agora" style="background:var(--brand-dark);border-color:var(--brand-dark);" onclick="baixarAtualizacao()">ATUALIZAR AGORA</button>
+<button class="confirm-btn danger" id="update-agora" style="background:var(--brand);border-color:var(--brand);" onclick="baixarAtualizacao()">ATUALIZAR AGORA</button>
 </div>
 </div>
 </div>
@@ -962,10 +962,10 @@ Abra aqui se algo não estiver funcionando.
 <div class="confirm-box">
 <div class="confirm-msg" id="texto-msg">Nome</div>
 <input id="texto-input" class="venc-input" type="text" maxlength="24" aria-label="Valor"/>
-<div id="texto-erro" style="display:none;color:#ef4444;font-size:12px;margin-bottom:10px;font-weight:600;"></div>
+<div id="texto-erro" style="display:none;color:var(--danger);font-size:12px;margin-bottom:10px;font-weight:600;"></div>
 <div class="confirm-btns">
 <button class="confirm-btn" onclick="textoCancel()">CANCELAR</button>
-<button class="confirm-btn danger" style="background:var(--brand-dark);border-color:var(--brand-dark);" onclick="textoOk()">SALVAR</button>
+<button class="confirm-btn danger" style="background:var(--brand);border-color:var(--brand);" onclick="textoOk()">SALVAR</button>
 </div>
 </div>
 </div>
@@ -974,10 +974,10 @@ Abra aqui se algo não estiver funcionando.
 <div class="confirm-box">
 <div class="confirm-msg" id="venc-msg">Data de vencimento do pagamento:</div>
 <input id="venc-input" class="venc-input" type="date" aria-label="Data de vencimento"/>
-<div id="venc-erro" style="display:none;color:#ef4444;font-size:12px;margin-bottom:10px;font-weight:600;">Informe a data de vencimento.</div>
+<div id="venc-erro" style="display:none;color:var(--danger);font-size:12px;margin-bottom:10px;font-weight:600;">Informe a data de vencimento.</div>
 <div class="confirm-btns">
 <button class="confirm-btn" onclick="vencCancel()" aria-label="Cancelar aprovação">CANCELAR</button>
-<button id="venc-ok-btn" class="confirm-btn danger" style="background:#3b82f6;border-color:#3b82f6;" onclick="vencOk()" aria-label="Confirmar aprovação">APROVAR</button>
+<button id="venc-ok-btn" class="confirm-btn danger" style="background:var(--brand-2);border-color:var(--brand-2);" onclick="vencOk()" aria-label="Confirmar aprovação">APROVAR</button>
 </div>
 </div>
 </div>
@@ -990,10 +990,10 @@ Abra aqui se algo não estiver funcionando.
 <input id="arq-nome-input" class="venc-input" type="text" maxlength="60" autocomplete="off" aria-label="Nome do arquivo"/>
 <span class="arq-nome-ext" aria-hidden="true">.pdf</span>
 </div>
-<div id="arq-nome-erro" style="display:none;color:#ef4444;font-size:12px;margin-bottom:10px;font-weight:600;"></div>
+<div id="arq-nome-erro" style="display:none;color:var(--danger);font-size:12px;margin-bottom:10px;font-weight:600;"></div>
 <div class="confirm-btns">
 <button class="confirm-btn" onclick="arqNomeCancel()">CANCELAR</button>
-<button class="confirm-btn danger" style="background:var(--brand-dark);border-color:var(--brand-dark);" onclick="arqNomeOk()">SALVAR PDF</button>
+<button class="confirm-btn danger" style="background:var(--brand);border-color:var(--brand);" onclick="arqNomeOk()">SALVAR PDF</button>
 </div>
 </div>
 </div>
@@ -1014,10 +1014,10 @@ Abra aqui se algo não estiver funcionando.
 <div class="filter-chip" onclick="selectFormaReceber(this)">CARTÃO</div>
 <div class="filter-chip" onclick="selectFormaReceber(this)">BOLETO</div>
 </div>
-<div id="receber-erro" style="display:none;color:#ef4444;font-size:12px;margin-bottom:10px;font-weight:600;"></div>
+<div id="receber-erro" style="display:none;color:var(--danger);font-size:12px;margin-bottom:10px;font-weight:600;"></div>
 <div class="confirm-btns">
 <button class="confirm-btn" onclick="receberCancel()">CANCELAR</button>
-<button class="confirm-btn danger" style="background:#16a34a;border-color:#16a34a;" onclick="receberOk()">REGISTRAR</button>
+<button class="confirm-btn danger" style="background:var(--ok);border-color:var(--ok);" onclick="receberOk()">REGISTRAR</button>
 </div>
 </div>
 </div>
