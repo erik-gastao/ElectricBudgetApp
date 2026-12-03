@@ -1543,9 +1543,9 @@ function renderArquivos() {
       + '<div class="arq-sub">' + esc(a.titulo || '') + '</div>'
       + '<div class="arq-meta">' + quando + ' · ' + esc(onde) + '</div>'
       + '<div class="arq-btns">'
-      +   '<button class="arq-btn abrir" onclick="abrirArquivo(\'' + a.id + '\')">ABRIR</button>'
-      +   '<button class="arq-btn" onclick="compartilharArquivo(\'' + a.id + '\')">ENVIAR</button>'
-      +   '<button class="arq-btn excluir" onclick="excluirArquivo(\'' + a.id + '\')">EXCLUIR</button>'
+      +   '<button class="btn-sec btn-sm" onclick="abrirArquivo(\'' + a.id + '\')">' + icone('pdf', 'sem-fundo sm') + ' ABRIR</button>'
+      +   '<button class="btn-sec btn-sm" onclick="compartilharArquivo(\'' + a.id + '\')">ENVIAR</button>'
+      +   '<button class="btn-perigo btn-sm" onclick="excluirArquivo(\'' + a.id + '\')" aria-label="Excluir ' + esc(a.nome) + '">' + icone('apagar', 'sem-fundo sm') + '</button>'
       + '</div>'
       + '</div>';
   }).join('');
@@ -2570,7 +2570,7 @@ function atualizarBtnAlarme(a) {
   var btn = document.getElementById('det-alarme-btn');
   if (!btn) return;
   if (!pluginRelogio()) { btn.style.display = 'none'; return; }
-  btn.style.display = 'block';
+  btn.style.display = '';
   var ok = podeAlarmeRelogio(a);
   btn.style.opacity = ok ? '1' : '0.45';
   btn.innerHTML = ok
@@ -2899,14 +2899,13 @@ function desfazerNaoAconteceu(id) {
 function atualizarBtnConcluido(a) {
   var btn = document.getElementById('det-concluido-btn');
   if (!btn) return;
+  /* feito: vira contorno (o amarelo é só para a ação que falta fazer) */
   if (a.concluido) {
+    btn.className = 'btn-sec btn-larga feito';
     btn.innerHTML = icone('check', 'sem-fundo sm') + ' CONCLUÍDO — DESFAZER';
-    btn.style.background = 'var(--ok)';
-    btn.style.boxShadow = 'none';
   } else {
-    btn.textContent = 'MARCAR COMO CONCLUÍDO';
-    btn.style.background = '';
-    btn.style.boxShadow = '';
+    btn.className = 'btn-acao btn-larga';
+    btn.innerHTML = icone('check', 'sem-fundo sm') + ' MARCAR COMO CONCLUÍDO';
   }
 }
 
@@ -2956,7 +2955,7 @@ function atualizarBtnNotif(a) {
   if (!btn) return;
   /* só faz sentido no app nativo; no PWA some */
   if (!capNativo()) { btn.style.display = 'none'; return; }
-  btn.style.display = 'block';
+  btn.style.display = '';
   var on = a.notifOn !== false;
   btn.innerHTML = on ? icone('sino', 'sem-fundo sm') + ' LEMBRETES ATIVADOS' : icone('sino-off', 'sem-fundo sm') + ' LEMBRETES DESATIVADOS';
   btn.style.opacity = on ? '1' : '0.55';
@@ -2980,7 +2979,7 @@ function cancelarAgendamento() {
 function novoAgendamento() {
   _agEditId = null;
   _agOrcamentoId = null;
-  document.getElementById('ag-form-title').textContent = 'Novo Agendamento';
+  document.getElementById('ag-form-title').textContent = 'Novo agendamento';
   setPickerCliente('ag', '');
   document.getElementById('ag-desc-input').value = '';
   document.getElementById('ag-data-input').value = '';
@@ -2996,7 +2995,7 @@ function editarAgendamento() {
   if (!a) return;
   _agEditId = a.id;
   _agOrcamentoId = null; /* vínculo do compromisso editado é preservado no salvar */
-  document.getElementById('ag-form-title').textContent = 'Editar Agendamento';
+  document.getElementById('ag-form-title').textContent = 'Editar agendamento';
   /* compromisso antigo pode apontar pra um contato que saiu da lista:
      o nome continua no botão mesmo sem id correspondente */
   var cliAg = clienteDoAg(a);
@@ -3396,8 +3395,8 @@ function renderMateriais() {
   list.innerHTML = items.map(function(m) {
     var preco = 'R$ ' + m.preco.toFixed(2).replace('.', ',');
     return '<div class="mat-row">'
-      + '<div><div class="mat-nome">' + esc(m.nome) + '</div><div class="mat-unit">' + (unitLabel[m.unit] || 'POR ' + esc(m.unit).toUpperCase()) + '</div></div>'
-      + '<div style="display:flex;align-items:center;gap:10px;">'
+      + '<div class="mat-txt"><div class="mat-nome">' + esc(m.nome) + '</div><div class="mat-unit">' + (unitLabel[m.unit] || 'POR ' + esc(m.unit).toUpperCase()) + '</div></div>'
+      + '<div class="mat-add">'
       + '<div class="mat-price">' + preco + '</div>'
       + '<button class="mat-edit-btn" aria-label="Editar material" onclick="event.stopPropagation();editarMaterial(\'' + m.id + '\')">' + icone('editar', 'sem-fundo sm') + '</button>'
       + '</div></div>';
@@ -3420,7 +3419,7 @@ function novoMaterial() {
   document.querySelectorAll('#mat-cat-row .filter-chip').forEach(function(c) { c.classList.remove('active'); });
   document.querySelector('#mat-cat-row .filter-chip').classList.add('active');
   document.getElementById('mat-erro').style.display = 'none';
-  document.getElementById('mat-form-title').textContent = 'Novo Material';
+  document.getElementById('mat-form-title').textContent = 'Novo material';
   _catManual = false;
   goTo('screen-novo-material');
 }
@@ -3431,7 +3430,7 @@ function editarMaterial(id) {
   _matReturn = 'screen-materiais';
   _matEditId = id;
   var ex = document.getElementById('mat-excluir-btn');
-  if (ex) ex.style.display = 'block';
+  if (ex) ex.style.display = '';
   document.getElementById('mat-nome-input').value = m.nome;
   document.getElementById('mat-preco-input').value = numeroParaMoeda(m.preco);
   document.getElementById('mat-unid-input').value = m.unit;
@@ -3439,7 +3438,7 @@ function editarMaterial(id) {
     c.classList.toggle('active', c.getAttribute('data-cat') === m.cat);
   });
   document.getElementById('mat-erro').style.display = 'none';
-  document.getElementById('mat-form-title').textContent = 'Editar Material';
+  document.getElementById('mat-form-title').textContent = 'Editar material';
   _catManual = true;
   goTo('screen-novo-material');
 }
@@ -3637,7 +3636,7 @@ function renderPerfilCobrancas(c) {
     var st = statusPagamento(p);
     var aberta = saldoPagamento(p) > EPS;
     var badge = (aberta && ehParcial(p)) ? 'parcial' : st;
-    return '<div class="orc-hist-row" style="flex-wrap:wrap;cursor:default">'
+    return '<div class="orc-hist-row cobranca">'
       + '<div class="orc-hist-left">'
       + '<div class="orc-hist-nome">' + esc(p.servico || 'Cobrança') + '</div>'
       + '<div class="orc-hist-data">' + (aberta ? 'vence ' : 'venceu ') + _dataBR(p.dataVencimento)
@@ -3647,15 +3646,16 @@ function renderPerfilCobrancas(c) {
       + '<span class="orc-hist-val">' + fmtBR(p.valor) + '</span>'
       + '<span class="status-badge ' + badge + '">' + badge.toUpperCase() + '</span>'
       + '</div>'
-      + (aberta ? '<div class="pc-pay-acoes" style="width:100%">'
-        + '<button onclick="cobrarPagamento(\'' + p.id + '\')">COBRAR</button>'
-        + '<button onclick="abrirReceber(\'' + p.id + '\')">REGISTRAR RECEBIMENTO</button>'
+      + (aberta ? '<div class="pc-pay-acoes">'
+        + '<button class="btn-sec btn-sm" onclick="cobrarPagamento(\'' + p.id + '\')">COBRAR</button>'
+        + '<button class="btn-sec btn-sm" onclick="abrirReceber(\'' + p.id + '\')">REGISTRAR RECEBIMENTO</button>'
         + '</div>' : '')
       + '</div>';
   }).join('');
 }
 
 var _rotuloStatusAg = { concluido: 'CONCLUÍDO', nao_aconteceu: 'NÃO ACONTECEU', a_confirmar: 'A CONFIRMAR', hoje: 'HOJE', futuro: 'AGENDADO' };
+var _classeStatusAg = { concluido: 'pago', nao_aconteceu: 'nao-aconteceu', a_confirmar: 'a-confirmar', hoje: 'hoje', futuro: 'parcial' };
 
 function renderPerfilCompromissos(c) {
   var el = document.getElementById('pc-ag-list');
@@ -3672,7 +3672,7 @@ function renderPerfilCompromissos(c) {
       + '<div class="orc-hist-nome">' + esc(a.desc) + '</div>'
       + '<div class="orc-hist-data">' + _dataBR(a.data) + ' · ' + esc(a.hora) + '</div>'
       + '</div>'
-      + '<div class="orc-hist-right"><span class="orc-hist-badge">' + (_rotuloStatusAg[st] || '') + '</span></div>'
+      + '<div class="orc-hist-right"><span class="status-badge ' + (_classeStatusAg[st] || '') + '">' + (_rotuloStatusAg[st] || '') + '</span></div>'
       + '</div>';
   };
   var html = '';
@@ -3808,9 +3808,9 @@ function pluginAppLauncher() {
 /* rótulo/estado da barra de sync na tela de clientes */
 function ajustarBotaoContatos() {
   var btn = document.getElementById('btn-contatos-tel');
-  if (btn) btn.style.display = capNativo() ? 'block' : 'none';
+  if (btn) btn.style.display = capNativo() ? '' : 'none';
   var fab = document.getElementById('cli-fab-label');
-  if (fab) fab.innerHTML = capNativo() ? 'Novo no<br/>Celular' : 'Adicionar<br/>Cliente';
+  if (fab) fab.textContent = capNativo() ? 'NOVO NO CELULAR' : 'NOVO CLIENTE';
 }
 
 /* Motivos pelos quais a leitura da agenda pode não acontecer. A leitura
@@ -4309,7 +4309,7 @@ function atualizarContatoNoCelular(cli) {
 function novoCliente() {
   _cliEditId = null;
   _cliReturn = activeScreenId();
-  document.getElementById('cli-form-title').textContent = 'Novo Cliente';
+  document.getElementById('cli-form-title').textContent = 'Novo cliente';
   document.getElementById('cli-nome-input').value = '';
   document.getElementById('cli-tel-input').value = '';
   document.getElementById('cli-rua-input').value = '';
@@ -4325,7 +4325,7 @@ function editarCliente() {
   if (!c) return;
   _cliEditId = c.id;
   _cliReturn = 'screen-perfil-cliente';
-  document.getElementById('cli-form-title').textContent = 'Editar Cliente';
+  document.getElementById('cli-form-title').textContent = 'Editar cliente';
   document.getElementById('cli-nome-input').value = c.nome;
   document.getElementById('cli-tel-input').value = c.telefone || '';
   document.getElementById('cli-rua-input').value = c.endereco || '';
@@ -4530,7 +4530,7 @@ function novoOrcamento() {
   _orcDoAgendamentoId = null;
   _orcEditStatus = null;
   fecharFormMob();
-  document.getElementById('orc-form-title').textContent = 'Novo Orçamento';
+  document.getElementById('orc-form-title').textContent = 'Novo orçamento';
   setPickerCliente('orc', '');
   aplicarDescontoUI();
   document.getElementById('orc-erro').style.display = 'none';
@@ -4579,22 +4579,23 @@ function renderOrcamento() {
   var matList = document.getElementById('orc-mat-list');
   if (matList) {
     if (orcamentoAtual.materiais.length === 0) {
-      matList.innerHTML = '<div style="color:var(--ink-2);font-size:13px;padding:8px 0;">Nenhum material adicionado.</div>';
+      matList.innerHTML = '<div class="orc-vazio">Nenhum material adicionado.</div>';
     } else {
       matList.innerHTML = orcamentoAtual.materiais.map(function(m, i) {
         var total = totalItemMat(m).toFixed(2).replace('.', ',');
         var preco = m.preco.toFixed(2).replace('.', ',');
         var unit = m.unit === 'metro' ? 'metro' : 'un.';
         return '<div class="orc-item-row">'
-          + '<div><div class="orc-item-nome">' + esc(m.nome) + '</div>'
-          + '<div class="orc-item-preco editavel" role="button" tabindex="0" onclick="editarPrecoMatOrc(' + i + ')"'
-          + ' aria-label="Editar preço de ' + esc(m.nome) + '">R$ ' + preco + ' / ' + unit + ' ' + icone('editar', 'sem-fundo sm') + '</div></div>'
+          + '<div class="orc-item-top"><span class="orc-item-nome">' + esc(m.nome) + '</span>'
+          + '<span class="orc-item-total">R$ ' + total + '</span></div>'
+          + '<div class="orc-item-ctl">'
+          + '<span class="orc-item-preco editavel" role="button" tabindex="0" onclick="editarPrecoMatOrc(' + i + ')"'
+          + ' aria-label="Editar preço de ' + esc(m.nome) + '">R$ ' + preco + ' / ' + unit + ' ' + icone('editar', 'sem-fundo sm') + '</span>'
           + '<input class="orc-qty-input" type="number" inputmode="decimal" step="0.25" min="0.01" max="99999"'
           + ' value="' + m.qty + '" aria-label="Quantidade de ' + esc(m.nome) + '"'
           + ' onchange="alterarQtdMatOrc(' + i + ', this.value)">'
-          + '<div class="orc-item-total">R$ ' + total + '</div>'
-          + '<div class="orc-item-x" onclick="removerMatOrc(' + i + ')" role="button" aria-label="Remover material">' + icone('fechar', 'sem-fundo sm') + '</div>'
-          + '</div>';
+          + '<button type="button" class="orc-item-x" onclick="removerMatOrc(' + i + ')" aria-label="Remover ' + esc(m.nome) + '">' + icone('apagar', 'sem-fundo sm') + '</button>'
+          + '</div></div>';
       }).join('');
     }
   }
@@ -4602,19 +4603,21 @@ function renderOrcamento() {
   var mobList = document.getElementById('orc-mob-list');
   if (mobList) {
     if (orcamentoAtual.maoDeObra.length === 0) {
-      mobList.innerHTML = '<div style="color:var(--ink-2);font-size:13px;padding:8px 0;">Nenhum item adicionado.</div>';
+      mobList.innerHTML = '<div class="orc-vazio">Nenhum item adicionado.</div>';
     } else {
       mobList.innerHTML = orcamentoAtual.maoDeObra.map(function(m, i) {
         var adic = adicionalMob(m) > 0 ? ' + ' + fmtBR(adicionalMob(m)) + ' adicional' : '';
-        return '<div class="orc-item-row" style="grid-template-columns:1fr 50px 78px 22px 20px;">'
-          + '<div><div class="orc-item-nome">' + esc(m.nome) + '</div><div class="orc-item-preco">R$ ' + m.valor.toFixed(2).replace('.', ',') + ' / un.' + adic + '</div></div>'
+        return '<div class="orc-item-row">'
+          + '<div class="orc-item-top"><span class="orc-item-nome">' + esc(m.nome) + '</span>'
+          + '<span class="orc-item-total">R$ ' + totalItemMob(m).toFixed(2).replace('.', ',') + '</span></div>'
+          + '<div class="orc-item-ctl">'
+          + '<span class="orc-item-preco">R$ ' + m.valor.toFixed(2).replace('.', ',') + ' / un.' + adic + '</span>'
           + '<input class="orc-qty-input" type="number" inputmode="decimal" step="0.25" min="0.01" max="99999"'
           + ' value="' + qtyMob(m) + '" aria-label="Quantidade de ' + esc(m.nome) + '"'
           + ' onchange="alterarQtdMobOrc(' + i + ', this.value)">'
-          + '<div class="orc-item-total">R$ ' + totalItemMob(m).toFixed(2).replace('.', ',') + '</div>'
-          + '<div class="orc-item-edit" onclick="editarMobOrc(' + i + ')" role="button" aria-label="Editar ' + esc(m.nome) + '">' + icone('editar', 'sem-fundo sm') + '</div>'
-          + '<div class="orc-item-x" onclick="removerMobOrc(' + i + ')" role="button" aria-label="Remover item">' + icone('fechar', 'sem-fundo sm') + '</div>'
-          + '</div>';
+          + '<button type="button" class="orc-item-edit" onclick="editarMobOrc(' + i + ')" aria-label="Editar ' + esc(m.nome) + '">' + icone('editar', 'sem-fundo sm') + '</button>'
+          + '<button type="button" class="orc-item-x" onclick="removerMobOrc(' + i + ')" aria-label="Remover ' + esc(m.nome) + '">' + icone('apagar', 'sem-fundo sm') + '</button>'
+          + '</div></div>';
       }).join('');
     }
   }
@@ -4885,7 +4888,7 @@ function renderFotosOrc() {
   var cont = document.getElementById('orc-fotos-count');
   if (cont) cont.textContent = fs.length ? '(' + fs.length + '/' + MAX_FOTOS + ')' : '';
   box.innerHTML = fs.length === 0
-    ? '<div style="color:var(--ink-2);font-size:13px;padding:8px 0;">Nenhuma foto anexada.</div>'
+    ? '<div class="orc-vazio" style="grid-column:1/-1">Nenhuma foto anexada.</div>'
     : fs.map(function(f, i) {
         return '<div class="foto-thumb">'
           + '<img src="' + f.dataUrl + '" alt="' + esc(f.nome) + '"/>'
@@ -5134,14 +5137,14 @@ function renderPickerMaterial() {
     var unit = m.unit === 'metro' ? 'metro' : 'un.';
     var preco = 'R$ ' + m.preco.toFixed(2).replace('.', ',');
     var noOrc = jaNoOrc[m.id];
-    return '<div class="mat-row" style="align-items:center;cursor:default;">'
-      + '<div><div class="mat-nome">' + esc(m.nome) + '</div><div class="mat-unit">' + preco + ' / ' + unit
+    return '<div class="mat-row picker">'
+      + '<div class="mat-txt"><div class="mat-nome">' + esc(m.nome) + '</div><div class="mat-unit">' + preco + ' / ' + unit
       + (m.cat ? ' · ' + esc(m.cat) : '')
-      + (noOrc ? ' · <span style="color:var(--ok);">' + fmtQty(noOrc) + (m.unit === 'metro' ? ' m' : '') + ' no orçamento</span>' : '')
+      + (noOrc ? ' · <span class="mat-no-orc">' + fmtQty(noOrc) + (m.unit === 'metro' ? ' m' : '') + ' no orçamento</span>' : '')
       + '</div></div>'
-      + '<div style="display:flex;align-items:center;gap:6px;">'
-      + '<input id="pqty-' + m.id + '" type="number" inputmode="decimal" step="0.25" min="0.01" max="99999" value="1" aria-label="Quantidade de ' + esc(m.nome) + '" style="width:58px;padding:4px 6px;border:1.5px solid var(--line-ctl);border-radius:6px;font-size:13px;text-align:center;">'
-      + '<button onclick="adicionarMatOrc(\'' + m.id + '\')" aria-label="Adicionar ' + esc(m.nome) + ' ao orçamento" style="background:var(--brand);color:var(--on-brand);border:none;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">ADD</button>'
+      + '<div class="mat-add">'
+      + '<input id="pqty-' + m.id + '" class="orc-qty-input" type="number" inputmode="decimal" step="0.25" min="0.01" max="99999" value="1" aria-label="Quantidade de ' + esc(m.nome) + '">'
+      + '<button class="btn-sec btn-sm cheio" onclick="adicionarMatOrc(\'' + m.id + '\')" aria-label="Adicionar ' + esc(m.nome) + ' ao orçamento">' + icone('mais', 'sem-fundo sm') + '</button>'
       + '</div></div>';
   }).join('');
 }
@@ -5392,7 +5395,7 @@ function mostrarUpdate() {
 
   /* obrigatória não tem saída: sem DEPOIS, e o voltar do Android também
      não fecha (ver fecharModalAberto) */
-  document.getElementById('update-depois').style.display = u.obrigatoria ? 'none' : 'block';
+  document.getElementById('update-depois').style.display = u.obrigatoria ? 'none' : '';
   document.getElementById('update-progresso').style.display = 'none';
   document.getElementById('update-agora').disabled = false;
   modal.classList.add('show');
@@ -6071,29 +6074,27 @@ function renderOrcDetalhe() {
 
   var matList = document.getElementById('od-mat-list');
   matList.innerHTML = o.materiais.length === 0
-    ? '<div style="color:var(--ink-2);font-size:13px;padding:8px 0;">Sem materiais.</div>'
+    ? '<div class="orc-vazio">Sem materiais.</div>'
     : o.materiais.map(function(m) {
-        var unit = m.unit === 'metro' ? 'metro' : 'un.';
-        return '<div class="orc-item-row">'
-          + '<div><div class="orc-item-nome">' + esc(m.nome) + '</div><div class="orc-item-preco">R$ ' + m.preco.toFixed(2).replace('.', ',') + ' / ' + unit + '</div></div>'
-          + '<div class="orc-item-qty">' + fmtQty(m.qty) + '</div>'
+        var unit = m.unit === 'metro' ? 'm' : 'un.';
+        return '<div class="orc-linha">'
+          + '<div class="orc-linha-txt"><div class="orc-item-nome">' + esc(m.nome) + '</div>'
+          + '<div class="orc-item-preco">' + fmtQty(m.qty) + ' ' + unit + ' × R$ ' + m.preco.toFixed(2).replace('.', ',') + '</div></div>'
           + '<div class="orc-item-total">R$ ' + totalItemMat(m).toFixed(2).replace('.', ',') + '</div>'
-          + '<div></div>'
           + '</div>';
       }).join('');
 
   var mobList = document.getElementById('od-mob-list');
   mobList.innerHTML = o.maoDeObra.length === 0
-    ? '<div style="color:var(--ink-2);font-size:13px;padding:8px 0;">Sem mão de obra.</div>'
+    ? '<div class="orc-vazio">Sem mão de obra.</div>'
     : o.maoDeObra.map(function(m) {
         var partes = [];
         if (qtyMob(m) !== 1) partes.push(fmtQty(qtyMob(m)) + ' × R$ ' + m.valor.toFixed(2).replace('.', ','));
         if (adicionalMob(m) > 0) partes.push('+ ' + fmtBR(adicionalMob(m)) + ' adicional');
         var detalhe = partes.length ? '<div class="orc-item-preco">' + partes.join(' ') + '</div>' : '';
-        return '<div class="orc-item-row" style="grid-template-columns:1fr 90px 20px;">'
-          + '<div><div class="orc-item-nome">' + esc(m.nome) + '</div>' + detalhe + '</div>'
+        return '<div class="orc-linha">'
+          + '<div class="orc-linha-txt"><div class="orc-item-nome">' + esc(m.nome) + '</div>' + detalhe + '</div>'
           + '<div class="orc-item-total">R$ ' + totalItemMob(m).toFixed(2).replace('.', ',') + '</div>'
-          + '<div></div>'
           + '</div>';
       }).join('');
 
@@ -6116,25 +6117,27 @@ function renderOrcDetalhe() {
 
   renderAgendaDoOrcamento(o);
 
-  /* Ação primária governada pelo status (SPEC §8/§8.1) */
+  /* Ação primária governada pelo status (SPEC §8/§8.1): um botão amarelo
+     só, as outras ações em contorno embaixo dele */
   var btns = document.getElementById('od-btns');
+  var editar = '<button class="btn-sec" onclick="editarOrcamento()">' + icone('editar', 'sem-fundo sm') + ' EDITAR</button>';
   if (o.status === 'rascunho') {
-    btns.innerHTML = '<button class="dual-btn" onclick="editarOrcamento()">EDITAR</button>'
-      + '<button class="dual-btn primary" onclick="enviarOrcamento()">ENVIAR</button>';
+    btns.innerHTML = '<button class="btn-acao btn-larga" onclick="enviarOrcamento()">ENVIAR</button>'
+      + '<div class="det-acoes-sec">' + editar + '</div>';
   } else if (o.status === 'enviado') {
-    btns.innerHTML = '<button class="dual-btn" onclick="editarOrcamento()">EDITAR</button>'
-      + '<button class="dual-btn" style="color:var(--danger);border-color:var(--danger);" onclick="recusarOrcamento()">RECUSAR</button>'
-      + '<button class="dual-btn primary" onclick="aprovarOrcamento()">APROVAR</button>';
+    btns.innerHTML = '<button class="btn-acao btn-larga" onclick="aprovarOrcamento()">APROVAR</button>'
+      + '<div class="det-acoes-sec">' + editar
+      + '<button class="btn-perigo" onclick="recusarOrcamento()">RECUSAR</button></div>';
   } else if (o.status === 'aprovado') {
     var pg = pagamentoDoOrcamento(o.id);
-    btns.innerHTML = '<button class="dual-btn" onclick="editarOrcamento()">EDITAR</button>'
-      + '<button class="dual-btn" onclick="pdfDoDetalhe()">GERAR PDF</button>'
-      + (!pg ? ''
+    btns.innerHTML = (!pg ? ''
          : (saldoPagamento(pg) > EPS
-             ? '<button class="dual-btn primary" onclick="receberDoOrcamento()">RECEBER</button>'
-             : '<button class="dual-btn primary" onclick="verRecibo(\'' + pg.id + '\')">VER RECIBO</button>'));
+             ? '<button class="btn-acao btn-larga" onclick="receberDoOrcamento()">RECEBER</button>'
+             : '<button class="btn-acao btn-larga" onclick="verRecibo(\'' + pg.id + '\')">VER RECIBO</button>'))
+      + '<div class="det-acoes-sec">' + editar
+      + '<button class="btn-sec" onclick="pdfDoDetalhe()">' + icone('pdf', 'sem-fundo sm') + ' GERAR PDF</button></div>';
   } else {
-    btns.innerHTML = '<div class="empty-state" style="flex:1;padding:4px 0;">Orçamento recusado — somente leitura.</div>';
+    btns.innerHTML = '<div class="empty-state">Orçamento recusado — somente leitura.</div>';
   }
 }
 
@@ -6146,14 +6149,14 @@ function renderAgendaDoOrcamento(o) {
   var a = agendamentoDoOrcamento(o.id, agendamentos);
   if (!a) {
     box.innerHTML = '<div class="od-agenda-box"><span>Serviço ainda não agendado</span>'
-      + '<button onclick="agendarDoOrcamento()">' + icone('agendar', 'sem-fundo sm') + ' AGENDAR SERVIÇO</button></div>';
+      + '<button class="btn-sec btn-sm" onclick="agendarDoOrcamento()">' + icone('agendar', 'sem-fundo sm') + ' AGENDAR</button></div>';
     return;
   }
   var p = String(a.data).split('-');
   var quando = p[2] + '/' + p[1] + ' às ' + a.hora;
   var rot = a.concluido ? 'Serviço feito em ' : (a.naoAconteceu ? 'Não aconteceu em ' : 'Agendado: ');
   box.innerHTML = '<div class="od-agenda-box"><span>' + icone('agenda', 'sem-fundo sm') + ' ' + rot + quando + '</span>'
-    + '<button onclick="abrirDetalheAgendamento(\'' + a.id + '\')">VER</button></div>';
+    + '<button class="btn-sec btn-sm" onclick="abrirDetalheAgendamento(\'' + a.id + '\')">VER</button></div>';
 }
 
 var _agOrcamentoId = null;   /* orçamento de origem do compromisso em criação */
@@ -6207,7 +6210,7 @@ function renderPagamentoDetalhe(o) {
   var recs = recebimentosDe(p);
 
   box.style.display = 'block';
-  box.innerHTML = '<div class="form-section-label" style="margin-bottom:8px;">PAGAMENTO</div>'
+  box.innerHTML = '<div class="form-section-head"><span class="form-section-label">PAGAMENTO</span></div>'
     + '<div class="orc-totals-box">'
     + '<div class="orc-total-row"><span>SITUAÇÃO</span>'
     + '<span class="status-badge ' + classe + '">' + rotulo + '</span></div>'
@@ -6335,7 +6338,7 @@ function editarOrcamento() {
     };
     fecharFormMob();
     document.getElementById('orc-form-title').textContent =
-      o.status === 'rascunho' ? 'Editar Orçamento' : 'Revisar Orçamento';
+      o.status === 'rascunho' ? 'Editar orçamento' : 'Revisar orçamento';
     document.getElementById('orc-erro').style.display = 'none';
     setPickerCliente('orc', o.clienteId);
     aplicarDescontoUI();
@@ -6980,7 +6983,37 @@ openDB().then(function() {
      + ' · plugins=[' + diagPlugins() + ']');
   sincronizarContatos();
   sincronizarContatosAoVoltar();
+  prepararCamposVisiveis();
 });
+
+/* ── TELAS DE PREENCHER: campo e erro sempre à vista ──
+   Os botões fixos (.acoes-fixas) ficam no fluxo, embaixo do .scroll-body;
+   quando o teclado abre a tela encolhe e o campo focado pode ficar atrás
+   deles. Depois que o teclado termina de abrir, rola o campo pra dentro
+   da área visível. A mensagem de erro (.erro-msg), que fica no fim do
+   formulário, também rola pra vista quando aparece. */
+function prepararCamposVisiveis() {
+  var mq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  var rolar = function(el) { el.scrollIntoView({ block: 'nearest', behavior: (mq && mq.matches) ? 'auto' : 'smooth' }); };
+  document.addEventListener('focusin', function(e) {
+    var t = e.target;
+    if (!t || !t.matches || !t.matches('input, textarea, select')) return;
+    if (!t.closest('.scroll-body, .confirm-box')) return;
+    setTimeout(function() {
+      if (document.activeElement === t) rolar(t);
+    }, 320);
+  });
+  if (!('MutationObserver' in window)) return;
+  var obs = new MutationObserver(function(muts) {
+    muts.forEach(function(m) {
+      var el = m.target;
+      if (el.style.display !== 'none' && el.textContent) rolar(el);
+    });
+  });
+  document.querySelectorAll('.erro-msg').forEach(function(el) {
+    obs.observe(el, { attributes: true, attributeFilter: ['style'] });
+  });
+}
 
 /* ── SERVICE WORKER (F4 — offline/instalável) ── */
 if ('serviceWorker' in navigator) {
