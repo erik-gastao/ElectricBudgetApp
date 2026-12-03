@@ -34,6 +34,12 @@ function round2(v) {
   return Math.round((Number(v) + Number.EPSILON) * 100) / 100;
 }
 
+/* Ícone do sprite (<symbol id="i-NOME"> em index.html). extra = classes
+   a mais: 'sem-fundo' tira o preenchimento claro, 'sm' deixa pequeno. */
+function icone(nome, extra) {
+  return '<svg class="ico' + (extra ? ' ' + extra : '') + '" aria-hidden="true"><use href="#i-' + nome + '"/></svg>';
+}
+
 /* ── QUANTIDADE FRACIONADA ──
    Material vendido por metro raramente sai em número redondo: 0,25 m de
    cabo custa um quarto do metro, e cobrar 1 m inteiro inflava o orçamento.
@@ -117,7 +123,7 @@ function pintarAvatar(el, c, vazio) {
     return;
   }
   el.classList.remove('com-foto');
-  el.textContent = vazio !== undefined ? vazio : iniciais(c && c.nome);
+  if (vazio !== undefined) el.innerHTML = vazio; else el.textContent = iniciais(c && c.nome);
 }
 
 /* Mesma coisa para as listas, que montam o HTML de uma vez só. */
@@ -2705,12 +2711,12 @@ function renderAgenda() {
         + '<div class="agenda-event-hora">' + esc(a.hora) + '</div>'
         + '<div class="agenda-event-bar"></div>'
         + '<div class="agenda-event-info">'
-        + '<div class="ev-desc">' + (a.concluido ? '✓ ' : '') + esc(a.desc) + ' ' + badgeStatusAg(a) + '</div>'
+        + '<div class="ev-desc">' + (a.concluido ? icone('check', 'sem-fundo sm') + ' ' : '') + esc(a.desc) + ' ' + badgeStatusAg(a) + '</div>'
         + '<div class="ev-cli">' + esc(nomeClienteAg(a)) + '</div>'
         + (aConf ? botoesResolverAg(a.id) : '')
         + '</div>'
         + '<button class="ag-del-btn" aria-label="Excluir compromisso" '
-        + 'onclick="event.stopPropagation();excluirAgendamento(\'' + a.id + '\')">✕</button>'
+        + 'onclick="event.stopPropagation();excluirAgendamento(\'' + a.id + '\')">' + icone('fechar', 'sem-fundo sm') + '</button>'
         + '</div>';
     });
   });
@@ -2775,7 +2781,7 @@ function renderHomeAgenda() {
       html += '<div class="agenda-card' + classeStatusAg(a) + '" onclick="abrirDetalheAgendamento(\'' + a.id + '\')" style="cursor:pointer;">'
         + '<div class="horario">' + esc(a.hora) + '</div>'
         + '<div class="cliente-name">' + esc(nomeClienteAg(a)) + '</div>'
-        + '<div class="descricao">' + (a.concluido ? '✓ ' : '') + esc(a.desc) + '</div>'
+        + '<div class="descricao">' + (a.concluido ? icone('check', 'sem-fundo sm') + ' ' : '') + esc(a.desc) + '</div>'
         + '</div>';
     });
   }
@@ -2788,7 +2794,7 @@ function renderHomeAgenda() {
       html += '<div class="agenda-card' + (a.concluido ? ' concluido' : '') + '" onclick="abrirDetalheAgendamento(\'' + a.id + '\')" style="cursor:pointer;">'
         + '<div class="horario">' + esc(horario) + '</div>'
         + '<div class="cliente-name">' + esc(nomeClienteAg(a)) + '</div>'
-        + '<div class="descricao">' + (a.concluido ? '✓ ' : '') + esc(a.desc) + '</div>'
+        + '<div class="descricao">' + (a.concluido ? icone('check', 'sem-fundo sm') + ' ' : '') + esc(a.desc) + '</div>'
         + '</div>';
     });
   }
@@ -2898,7 +2904,7 @@ function atualizarBtnConcluido(a) {
   var btn = document.getElementById('det-concluido-btn');
   if (!btn) return;
   if (a.concluido) {
-    btn.textContent = '✓ CONCLUÍDO — DESFAZER';
+    btn.innerHTML = icone('check', 'sem-fundo sm') + ' CONCLUÍDO — DESFAZER';
     btn.style.background = 'var(--ok)';
     btn.style.boxShadow = 'none';
   } else {
@@ -2956,7 +2962,7 @@ function atualizarBtnNotif(a) {
   if (!capNativo()) { btn.style.display = 'none'; return; }
   btn.style.display = 'block';
   var on = a.notifOn !== false;
-  btn.textContent = on ? '🔔 LEMBRETES ATIVADOS' : '🔕 LEMBRETES DESATIVADOS';
+  btn.innerHTML = on ? icone('sino', 'sem-fundo sm') + ' LEMBRETES ATIVADOS' : icone('sino-off', 'sem-fundo sm') + ' LEMBRETES DESATIVADOS';
   btn.style.opacity = on ? '1' : '0.55';
 }
 
@@ -3219,7 +3225,7 @@ function renderChipsCategorias() {
         + '<span>' + esc(c) + '</span>'
         + (removivel
             ? '<span class="chip-x" role="button" aria-label="Excluir categoria ' + esc(c) + '"'
-              + ' onclick="event.stopPropagation();excluirCategoria(this.parentNode.getAttribute(\'data-cat\'))">✕</span>'
+              + ' onclick="event.stopPropagation();excluirCategoria(this.parentNode.getAttribute(\'data-cat\'))">' + icone('fechar', 'sem-fundo sm') + '</span>'
             : '')
         + '</div>';
     }).join('')
@@ -3298,7 +3304,7 @@ function renderMateriais() {
       + '<div><div class="mat-nome">' + esc(m.nome) + '</div><div class="mat-unit">' + (unitLabel[m.unit] || 'POR ' + esc(m.unit).toUpperCase()) + '</div></div>'
       + '<div style="display:flex;align-items:center;gap:10px;">'
       + '<div class="mat-price">' + preco + '</div>'
-      + '<button class="mat-edit-btn" aria-label="Editar material" onclick="event.stopPropagation();editarMaterial(\'' + m.id + '\')">✎</button>'
+      + '<button class="mat-edit-btn" aria-label="Editar material" onclick="event.stopPropagation();editarMaterial(\'' + m.id + '\')">' + icone('editar', 'sem-fundo sm') + '</button>'
       + '</div></div>';
   }).join('');
 }
@@ -3428,7 +3434,7 @@ function renderClientes() {
 
   list.innerHTML = items.map(function(c) {
     var sub = c.contatoId
-      ? '<div class="cliente-sync">📱 da agenda do celular</div>'
+      ? '<div class="cliente-sync">' + icone('celular', 'sem-fundo sm') + ' da agenda do celular</div>'
       : '';
     return '<div class="cliente-row" onclick="abrirPerfilCliente(\'' + c.id + '\')" role="button" aria-label="Abrir ' + esc(c.nome) + '">'
       + avatarHtml(c)
@@ -4487,12 +4493,12 @@ function renderOrcamento() {
         return '<div class="orc-item-row">'
           + '<div><div class="orc-item-nome">' + esc(m.nome) + '</div>'
           + '<div class="orc-item-preco editavel" role="button" tabindex="0" onclick="editarPrecoMatOrc(' + i + ')"'
-          + ' aria-label="Editar preço de ' + esc(m.nome) + '">R$ ' + preco + ' / ' + unit + ' ✎</div></div>'
+          + ' aria-label="Editar preço de ' + esc(m.nome) + '">R$ ' + preco + ' / ' + unit + ' ' + icone('editar', 'sem-fundo sm') + '</div></div>'
           + '<input class="orc-qty-input" type="number" inputmode="decimal" step="0.25" min="0.01" max="99999"'
           + ' value="' + m.qty + '" aria-label="Quantidade de ' + esc(m.nome) + '"'
           + ' onchange="alterarQtdMatOrc(' + i + ', this.value)">'
           + '<div class="orc-item-total">R$ ' + total + '</div>'
-          + '<div class="orc-item-x" onclick="removerMatOrc(' + i + ')" role="button" aria-label="Remover material">✕</div>'
+          + '<div class="orc-item-x" onclick="removerMatOrc(' + i + ')" role="button" aria-label="Remover material">' + icone('fechar', 'sem-fundo sm') + '</div>'
           + '</div>';
       }).join('');
     }
@@ -4511,8 +4517,8 @@ function renderOrcamento() {
           + ' value="' + qtyMob(m) + '" aria-label="Quantidade de ' + esc(m.nome) + '"'
           + ' onchange="alterarQtdMobOrc(' + i + ', this.value)">'
           + '<div class="orc-item-total">R$ ' + totalItemMob(m).toFixed(2).replace('.', ',') + '</div>'
-          + '<div class="orc-item-edit" onclick="editarMobOrc(' + i + ')" role="button" aria-label="Editar ' + esc(m.nome) + '">✎</div>'
-          + '<div class="orc-item-x" onclick="removerMobOrc(' + i + ')" role="button" aria-label="Remover item">✕</div>'
+          + '<div class="orc-item-edit" onclick="editarMobOrc(' + i + ')" role="button" aria-label="Editar ' + esc(m.nome) + '">' + icone('editar', 'sem-fundo sm') + '</div>'
+          + '<div class="orc-item-x" onclick="removerMobOrc(' + i + ')" role="button" aria-label="Remover item">' + icone('fechar', 'sem-fundo sm') + '</div>'
           + '</div>';
       }).join('');
     }
@@ -4669,7 +4675,7 @@ function renderServicosTabela() {
     return '<span class="serv-chip">'
       + '<span class="serv-chip-txt" onclick="usarServicoTabela(' + i + ')" role="button">'
       +   esc(s.nome) + ' · ' + fmtBR(s.valor) + '</span>'
-      + '<span class="serv-chip-x" onclick="removerServicoTabela(' + i + ')" role="button" aria-label="Tirar ' + esc(s.nome) + ' da tabela">✕</span>'
+      + '<span class="serv-chip-x" onclick="removerServicoTabela(' + i + ')" role="button" aria-label="Tirar ' + esc(s.nome) + ' da tabela">' + icone('fechar', 'sem-fundo sm') + '</span>'
       + '</span>';
   }).join('');
 }
@@ -4788,7 +4794,7 @@ function renderFotosOrc() {
     : fs.map(function(f, i) {
         return '<div class="foto-thumb">'
           + '<img src="' + f.dataUrl + '" alt="' + esc(f.nome) + '"/>'
-          + '<button type="button" class="foto-del" onclick="removerFotoOrc(' + i + ')" aria-label="Remover foto">✕</button>'
+          + '<button type="button" class="foto-del" onclick="removerFotoOrc(' + i + ')" aria-label="Remover foto">' + icone('fechar', 'sem-fundo sm') + '</button>'
           + '</div>';
       }).join('');
 }
@@ -4907,7 +4913,7 @@ function setPickerCliente(alvo, id, nomeSolto) {
   /* cliente digitado à mão (nomeSolto) não tem registro: cai nas iniciais
      do nome que está no botão */
   pintarAvatar(document.getElementById(alvo + '-cliente-avatar'),
-    c || (t.nome ? { nome: t.nome } : null), t.nome ? undefined : '🔍');
+    c || (t.nome ? { nome: t.nome } : null), t.nome ? undefined : icone('busca', 'sem-fundo sm'));
   document.getElementById(alvo + '-cliente-text').textContent = t.nome || 'Selecionar cliente...';
 }
 
@@ -4964,7 +4970,7 @@ function renderPickerCliente() {
       + '<div class="cnome">' + esc(c.nome) + '</div>'
       + '<div class="ccel">' + esc(c.telefone || 'sem telefone') + '</div>'
       + '</div>'
-      + '<div class="cliente-chevron" aria-hidden="true">' + (sel ? '✓' : '›') + '</div>'
+      + '<div class="cliente-chevron" aria-hidden="true">' + (sel ? icone('check', 'sem-fundo sm') : '›') + '</div>'
       + '</div>';
   }).join('');
 }
@@ -5920,7 +5926,7 @@ function renderListaOrcamentos() {
             + 'onclick="event.stopPropagation();abrirReceber(\'' + pg.id + '\')">R$</button>'
           : '')
       + '<button class="ag-del-btn" aria-label="Excluir orçamento" '
-      + 'onclick="event.stopPropagation();excluirOrcamentoDaLista(\'' + o.id + '\')">✕</button>'
+      + 'onclick="event.stopPropagation();excluirOrcamentoDaLista(\'' + o.id + '\')">' + icone('fechar', 'sem-fundo sm') + '</button>'
       + '</div></div>';
   }).join('');
 }
@@ -6043,13 +6049,13 @@ function renderAgendaDoOrcamento(o) {
   var a = agendamentoDoOrcamento(o.id, agendamentos);
   if (!a) {
     box.innerHTML = '<div class="od-agenda-box"><span>Serviço ainda não agendado</span>'
-      + '<button onclick="agendarDoOrcamento()">📅 AGENDAR SERVIÇO</button></div>';
+      + '<button onclick="agendarDoOrcamento()">' + icone('agendar', 'sem-fundo sm') + ' AGENDAR SERVIÇO</button></div>';
     return;
   }
   var p = String(a.data).split('-');
   var quando = p[2] + '/' + p[1] + ' às ' + a.hora;
   var rot = a.concluido ? 'Serviço feito em ' : (a.naoAconteceu ? 'Não aconteceu em ' : 'Agendado: ');
-  box.innerHTML = '<div class="od-agenda-box"><span>📅 ' + rot + quando + '</span>'
+  box.innerHTML = '<div class="od-agenda-box"><span>' + icone('agenda', 'sem-fundo sm') + ' ' + rot + quando + '</span>'
     + '<button onclick="abrirDetalheAgendamento(\'' + a.id + '\')">VER</button></div>';
 }
 

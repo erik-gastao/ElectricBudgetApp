@@ -54,3 +54,11 @@ test('preço editado no item do orçamento: arredonda e rejeita inválido', () =
   assert.strictEqual(ctx.aplicarPrecoItem(item, NaN).preco, 4.9);
   assert.strictEqual(ctx.aplicarPrecoItem(item, -2).preco, 4.9);
 });
+
+test('icone: referencia o símbolo do sprite e some pro leitor de tela', () => {
+  const ctx = carregar(['icone']);
+  const a = ctx.icone('agenda');
+  assert.ok(a.includes('href="#i-agenda"'));
+  assert.ok(a.includes('aria-hidden="true"'));
+  assert.ok(ctx.icone('pdf', 'sem-fundo').includes('class="ico sem-fundo"'));
+});

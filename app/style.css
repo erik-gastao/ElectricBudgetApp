@@ -20,6 +20,7 @@
     /* superfícies e linhas */
     --bg: #F4F7FF;
     --line: #DCE5FB;
+    --ico-fill-on-brand: rgba(255, 255, 255, .18);   /* preenchimento do ícone sobre a marca */
     --line-ctl: #7A8BBF;        /* borda de controle (campo, chip, botão secundário): 3,35:1 no branco, 3,12:1 no --bg */
     --surface: #FFFFFF;
 
@@ -113,6 +114,14 @@
   .topbar-title { font-size: 17px; font-weight: 700; color: var(--on-brand); }
   .back-btn { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--on-brand); padding: 0 6px 0 0; line-height: 1; }
   .bell-icon { font-size: 18px; cursor: pointer; background: var(--action); width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+
+  /* ÍCONES (sprite em index.html; use icone() no JS) */
+  .ico { width: 22px; height: 22px; flex-shrink: 0; fill: var(--line); stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ico.sem-fundo { fill: none; }
+  .ico.sm { width: 16px; height: 16px; vertical-align: -3px; }
+  .topbar .ico { fill: var(--ico-fill-on-brand); stroke: var(--on-brand); }
+  .topbar .ico.sem-fundo { fill: none; }
+  .bell-icon .ico { width: 18px; height: 18px; fill: none; stroke: var(--on-action); }
 
   /* SCROLL BODY */
   .scroll-body { flex: 1; overflow-y: auto; padding: 16px; background: var(--bg); -webkit-overflow-scrolling: touch; }
