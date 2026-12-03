@@ -1,4 +1,4 @@
-# Próximos passos — retomar daqui (salvo em 2026-11-27)
+# Próximos passos — retomar daqui (atualizado em 2026-12-02)
 
 Lista original pedida pelo usuário, dividida em 6 projetos. Status:
 
@@ -6,10 +6,10 @@ Lista original pedida pelo usuário, dividida em 6 projetos. Status:
 |---|---|---|
 | 1 | Ajustes rápidos (preço editável no orçamento, nome do PDF `Cliente_Servico_DDMMAAAA`, prorrogar atrasado, categoria automática) | ✅ feito — commit `178b95c` |
 | 2 | Compromissos A CONFIRMAR + notificações profissionais | ✅ feito — commit `6347973` |
-| 3 | **Análises completas (mês a mês, comparar, gráficos anteriores, bugs)** | ⏸ **em brainstorm — retomar aqui** |
-| 4 | Contatos: sincronizar ao abrir o app (Android não avisa com app fechado; reler no boot/resume) | a fazer |
-| 5 | Auditoria: itens/botões/funções incompletas ou sem ligação com outras | a fazer |
-| 6 | Redesign: pesquisa + paleta com psicologia das cores, botões, animações, mockups antes de aplicar | a fazer (por último) |
+| 3 | Análises completas (mês a mês, comparar, gráficos anteriores, bugs) | 📐 design aprovado — `docs/superpowers/specs/2026-12-02-relatorio-analises-design.md`; implementar **junto com o 6** |
+| 4 | Contatos: sincronizar ao voltar pro app; apagado desvincula | ✅ feito — `c91ed46`, `b8f2290` |
+| 5 | Auditoria: compromisso↔cliente por id, perfil do cliente, VER TODOS na home, agendar do orçamento | ✅ feito — `c3bff11`, `e8ab2a6`, `1083a2d` |
+| 6 | **Redesign: pesquisa + paleta com psicologia das cores, botões, animações, mockups antes de aplicar** | ⏭ **próximo — retomar aqui** (relatório do 3 nasce no estilo novo) |
 
 "Preços dinâmicos" foi descartado pelo usuário: virou o preço editável no orçamento (projeto 1).
 
@@ -19,25 +19,9 @@ Lista original pedida pelo usuário, dividida em 6 projetos. Status:
 - **Testar no celular** (APK) a parte nativa do projeto 2: lembretes com botões, alarme 30 min, pergunta
   "Como foi?" 2 h depois, resumo da manhã, cobrança escalonada, migração "marcar todos como concluídos".
 
-## Projeto 3 — onde paramos
-
-Fluxo: brainstorming (superpowers) → design em `docs/superpowers/specs/` → plano → implementar → readme-updater → commit.
-
-**Achados na tela atual** (`renderRelatorio` em `app/js/app.js`, tela `screen-relatorio` em `app/index.html`):
-- Cartões "RESUMO GERAL" somam tudo desde sempre — não há seletor de mês.
-- Gráfico "RECEITA MENSAL": fixo nos últimos 6 meses, sem valor nas barras, sem navegar para meses anteriores
-  (soma recebimentos pela data do recebimento — isso está certo).
-- Top clientes: só 3, desde sempre.
-- Rótulos confusos: "PAGAMENTOS" conta cobranças; "PAGOS" mistura quitado; "RECUSADOS" sem taxa de aprovação.
-- Dado ignorado: separação **material × mão de obra** (o orçamento guarda; material é repasse, mão de obra é o ganho real).
-- Agenda fora do relatório (concluídos / não aconteceu por mês).
-
-**Pergunta feita:** "quando você abrir o relatório de um mês, o que quer descobrir ou decidir?" — exemplos dados:
-saber se o mês foi melhor que o anterior, quanto sobrou para você, quem está devendo.
-**Resposta do usuário:** "isso" — entendido como: **os três** (comparar com mês anterior, quanto sobrou = mão de obra,
-quem deve). Confirmar essa leitura em 1 linha ao retomar, depois apresentar as abordagens.
-
-Ideias levantadas para o design (ainda não aprovadas): seletor de mês com ‹ ›; cartões do mês com variação % vs mês
-anterior; recebido dividido em mão de obra × material; ticket médio; taxa de aprovação de orçamentos; quem deve
-(atrasados) no topo; gráfico 12 meses rolável com valores; top clientes do mês e do ano; compromissos concluídos /
-não aconteceu no mês.
+## Retomar aqui: projeto 6 (redesign) + projeto 3 (relatório)
+- Fluxo: brainstorming → pesquisa de referências → mockups no navegador (visual companion) → design → plano → implementar.
+- Relatório já decidido (layout B em abas: Mês / Quem deve / Ano; lucro = mão de obra). Ver o spec do projeto 3.
+- Pendências menores anotadas: toast do SINCRONIZAR conta contato desvinculado como "sincronizado";
+  salvar cobrança criada pelo perfil vai pra lista de pagamentos em vez de voltar ao perfil.
+- Testar no APK: perfil do cliente novo, agendar do orçamento, contatos aparecendo ao voltar pro app.
