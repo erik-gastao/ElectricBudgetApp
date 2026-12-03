@@ -77,37 +77,29 @@
 </div>
 </div>
 <div class="scroll-body">
-<div class="quick-btns">
-<div class="quick-btn" onclick="goTo('screen-clientes')" aria-label="Ir para clientes">CLIENTES</div>
-<div class="quick-btn" onclick="goTo('screen-materiais')" aria-label="Ir para materiais">MATERIAIS</div>
-<div class="quick-btn" onclick="goTo('screen-arquivos')" aria-label="Ir para os PDFs salvos">PDFs</div>
-</div>
+<div class="home-hero" id="home-destaque" onclick="irParaAba('screen-pagamentos')" role="button" aria-label="Ver pagamentos a receber"></div>
 <div class="home-search" role="search">
 <span class="home-search-icon" aria-hidden="true"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-busca"/></svg></span>
 <input id="home-search-input" placeholder="Buscar clientes, serviços, materiais..." type="search" oninput="buscaGlobal()" aria-label="Busca global"/>
 </div>
 <div id="home-search-results" class="search-results" aria-live="polite"></div>
 <div id="home-main-content">
+<div class="quick-btns">
+<div class="quick-btn" onclick="goTo('screen-clientes')" aria-label="Ir para clientes" role="button"><svg class="ico" aria-hidden="true"><use href="#i-clientes"/></svg>Clientes</div>
+<div class="quick-btn" onclick="goTo('screen-materiais')" aria-label="Ir para materiais" role="button"><svg class="ico" aria-hidden="true"><use href="#i-materiais"/></svg>Materiais</div>
+<div class="quick-btn" onclick="goTo('screen-arquivos')" aria-label="Ir para os PDFs salvos" role="button"><svg class="ico" aria-hidden="true"><use href="#i-pdf"/></svg>PDFs</div>
+<div class="quick-btn" onclick="goTo('screen-relatorio')" aria-label="Ir para o relatório" role="button"><svg class="ico" aria-hidden="true"><use href="#i-relatorio"/></svg>Relatório</div>
+</div>
 <div class="section-header">
-<span class="section-label">Minha Agenda</span>
-<span class="section-link" onclick="goTo('screen-agenda')" role="button">VER TODOS</span>
+<span class="section-label">Hoje</span>
+<span class="section-link" onclick="irParaAba('screen-agenda')" role="button">VER AGENDA</span>
 </div>
 <div id="home-agenda-list"></div>
 <div class="section-header">
-<span class="section-label">Orçamentos</span>
-<span class="section-link" onclick="abrirListaOrcamentos('TODOS')" role="button">VER TODOS</span>
+<span class="section-label">Precisa de você</span>
+<span class="section-link" id="home-precisa-mais" style="display:none" onclick="goTo('screen-notificacoes')" role="button">VER TODOS</span>
 </div>
-<div class="orc-row">
-<div class="orc-chip pendente" onclick="abrirListaOrcamentos('RASCUNHO')" aria-label="Ver orçamentos em rascunho">PENDENTES</div>
-<div class="orc-chip aguardando" onclick="abrirListaOrcamentos('ENVIADO')" aria-label="Ver orçamentos aguardando aprovação">AGUARDANDO</div>
-</div>
-<div class="sub-label" style="margin-top:12px;">ÚLTIMOS</div>
-<div class="orc-home-scroll" id="home-orc-list"></div>
-<div class="section-header" style="margin-top:20px;">
-<span class="section-label">Pagamentos</span>
-<span><span class="section-link" onclick="goTo('screen-pagamentos')" role="button">VER TODOS</span> · <span class="section-link" onclick="goTo('screen-relatorio')" role="button">RELATÓRIO</span></span>
-</div>
-<div class="pay-home-scroll" id="pay-home-list"></div>
+<div id="home-precisa-list"></div>
 </div>
 <div class="scroll-indicator" aria-hidden="true">▽</div>
 <div style="height:16px;"></div>

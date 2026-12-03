@@ -535,7 +535,7 @@ function limparDadosExemplo() {
       if (n === 0) { showToast('Nenhum dado de exemplo encontrado.'); return; }
       return loadAll().then(function() {
         refreshPickerBotoes();
-        renderHomeAgenda(); renderHomeOrcamentos(); renderPayHome(); atualizarBadgeSino();
+        renderHome(); atualizarBadgeSino();
         showToast(n + ' registro(s) de exemplo removidos.');
       });
     }).catch(function(e) {
@@ -784,7 +784,7 @@ function prorrogarPagamento(id) {
     persistPut('pagamentos', novo, function() {
       pagamentos[idx] = novo;
       showToast('Vencimento prorrogado para ' + data.split('-').reverse().join('/') + '.');
-      renderPagamentos(); renderPaySummary(); renderPayHome(); atualizarBadgeSino();
+      renderPagamentos(); renderPaySummary(); renderHome(); atualizarBadgeSino();
       if (_orcDetalheId) renderOrcDetalhe();
       var tn = document.getElementById('screen-notificacoes');
       if (tn && tn.classList.contains('active')) renderNotificacoes();
@@ -989,7 +989,7 @@ function aplicarRecebimento(p, valor, data, forma, aoTerminar) {
     showToast(saldo > EPS
       ? 'Recebido ' + fmtBR(valor) + ' · faltam ' + fmtBR(saldo)
       : 'Pagamento quitado!');
-    renderPagamentos(); renderPaySummary(); renderPayHome(); atualizarBadgeSino();
+    renderPagamentos(); renderPaySummary(); renderHome(); atualizarBadgeSino();
     /* a baixa pode ter saído da tela do orçamento aprovado (ou da lista) —
        aquelas telas mostram saldo e precisam refletir na hora */
     if (_orcDetalheId) renderOrcDetalhe();
@@ -1024,7 +1024,7 @@ function desfazerRecebimento(id) {
       sincronizarStatusPagamento(p);
       persistPut('pagamentos', p, function() {
         showToast('Baixa desfeita.');
-        renderPagamentos(); renderPaySummary(); renderPayHome(); atualizarBadgeSino();
+        renderPagamentos(); renderPaySummary(); renderHome(); atualizarBadgeSino();
         if (_orcDetalheId) renderOrcDetalhe();
         renderListaOrcamentos();
       });
@@ -1038,7 +1038,7 @@ function desfazerRecebimento(id) {
     sincronizarStatusPagamento(p);
     persistPut('pagamentos', p, function() {
       showToast('Recebimento desfeito.');
-      renderPagamentos(); renderPaySummary(); renderPayHome(); atualizarBadgeSino();
+      renderPagamentos(); renderPaySummary(); renderHome(); atualizarBadgeSino();
       if (_orcDetalheId) renderOrcDetalhe();
       renderListaOrcamentos();
     });
@@ -2611,7 +2611,7 @@ function botoesResolverAg(id) {
 function refreshAgendaUI() {
   renderAgenda();
   if (_perfilClienteAtivo()) renderPerfilCliente();
-  renderHomeAgenda();
+  renderHome();
   atualizarBadgeSino();
   var tela = document.getElementById('screen-notificacoes');
   if (tela && tela.classList.contains('active')) renderNotificacoes();
@@ -2739,98 +2739,66 @@ function excluirAgendamento(id) {
   });
 }
 
+/* Início: tudo que a tela mostra, na ordem do painel do dia */
+function renderHome() {
+  renderHomeDestaque();
+  renderHomeAgenda();
+  renderPrecisaDeVoce();
+}
+
+/* cartão "A RECEBER": total em aberto + atrasados / vencendo na semana */
+function renderHomeDestaque() {
+  var el = document.getElementById('home-destaque');
+  if (!el) return;
+  var r = resumoAReceber(pagamentos, hojeLocal());
+  var partes = [];
+  if (r.atrasados > 0) partes.push(r.atrasados + (r.atrasados === 1 ? ' atrasado' : ' atrasados'));
+  if (r.venceSemana > 0) partes.push(r.venceSemana + (r.venceSemana === 1 ? ' vence esta semana' : ' vencem esta semana'));
+  el.innerHTML = '<div class="home-hero-l">A RECEBER</div>'
+    + '<div class="home-hero-v">' + fmtBR(r.total) + '</div>'
+    + '<div class="home-hero-s">' + (partes.length ? partes.join(' · ') : 'Tudo em dia') + '</div>';
+}
+
+/* HOJE: só os compromissos de hoje, em ordem de hora */
 function renderHomeAgenda() {
   var container = document.getElementById('home-agenda-list');
   if (!container) return;
-
-  var hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-  var fimSemana = new Date(hoje); fimSemana.setDate(fimSemana.getDate() + 7);
-
-  var sorted = agendamentos.slice().sort(function(a, b) {
-    return (a.data + a.hora).localeCompare(b.data + b.hora);
-  });
-
-  var deHoje = [], daSemana = [];
-  sorted.forEach(function(a) {
-    var parts = a.data.split('-');
-    var d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-    if (d.getTime() === hoje.getTime()) deHoje.push(a);
-    else if (d > hoje && d <= fimSemana) daSemana.push(a);
-  });
-
-  var html = '';
-  var pend = agendamentosAConfirmar(agendamentos, Date.now());
-  if (pend.length > 0) {
-    html += '<div class="sub-label atencao">PRECISA DE ATENÇÃO</div>';
-    pend.slice(-3).reverse().forEach(function(a) {
-      html += '<div class="agenda-card a-confirmar" onclick="abrirDetalheAgendamento(\'' + a.id + '\')" style="cursor:pointer;">'
-        + '<div class="horario">' + esc(_dataLabel(a.data)) + ' · ' + esc(a.hora) + ' ' + badgeStatusAg(a) + '</div>'
-        + '<div class="cliente-name">' + esc(nomeClienteAg(a)) + '</div>'
-        + '<div class="descricao">' + esc(a.desc) + '</div>'
-        + botoesResolverAg(a.id)
-        + '</div>';
-    });
-    if (pend.length > 3) {
-      html += '<div class="ver-todos" onclick="goTo(\'screen-agenda\')" role="button">Ver todos (' + pend.length + ')</div>';
-    }
-  }
-  if (deHoje.length > 0) {
-    html += '<div class="sub-label">HOJE</div>';
-    deHoje.forEach(function(a) {
-      if (statusAgendamento(a, Date.now()) === 'a_confirmar') return; /* já está no bloco de atenção */
-      html += '<div class="agenda-card' + classeStatusAg(a) + '" onclick="abrirDetalheAgendamento(\'' + a.id + '\')" style="cursor:pointer;">'
-        + '<div class="horario">' + esc(a.hora) + '</div>'
-        + '<div class="cliente-name">' + esc(nomeClienteAg(a)) + '</div>'
-        + '<div class="descricao">' + (a.concluido ? icone('check', 'sem-fundo sm') + ' ' : '') + esc(a.desc) + '</div>'
-        + '</div>';
-    });
-  }
-  if (daSemana.length > 0) {
-    html += '<div class="sub-label">ESTA SEMANA</div>';
-    daSemana.slice(0, 2).forEach(function(a) {
-      var parts = a.data.split('-');
-      var d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-      var horario = _diasAbrev[d.getDay()] + ', ' + a.hora;
-      html += '<div class="agenda-card' + (a.concluido ? ' concluido' : '') + '" onclick="abrirDetalheAgendamento(\'' + a.id + '\')" style="cursor:pointer;">'
-        + '<div class="horario">' + esc(horario) + '</div>'
-        + '<div class="cliente-name">' + esc(nomeClienteAg(a)) + '</div>'
-        + '<div class="descricao">' + (a.concluido ? icone('check', 'sem-fundo sm') + ' ' : '') + esc(a.desc) + '</div>'
-        + '</div>';
-    });
-  }
-  if (!html) {
-    html = '<div style="color:var(--ink-2);font-size:13px;padding:8px 0 12px;">Nenhum compromisso próximo.</div>';
-  }
-  container.innerHTML = html;
-}
-
-/* Home: orçamentos mais recentes (§1). A lista tem scroll próprio
-   (.orc-home-scroll), como a de pagamentos, então cabe mais do que os 3
-   que apareciam antes sem o usuário perder o resto da página. */
-function renderHomeOrcamentos() {
-  var container = document.getElementById('home-orc-list');
-  if (!container) return;
-
-  var items = orcamentos.slice().sort(function(a, b) {
-    return b.data.localeCompare(a.data);
-  }).slice(0, 12);
-
-  if (items.length === 0) {
-    container.innerHTML = '<div style="color:var(--ink-2);font-size:13px;padding:4px 0 8px;">Nenhum orçamento ainda.</div>';
+  var hoje = hojeLocal();
+  var deHoje = agendamentos.filter(function(a) { return a.data === hoje; })
+    .sort(function(a, b) { return String(a.hora).localeCompare(String(b.hora)); });
+  if (!deHoje.length) {
+    container.innerHTML = '<div class="home-vazio">Nada marcado pra hoje.</div>';
     return;
   }
+  container.innerHTML = deHoje.map(function(a) {
+    var st = statusAgendamento(a, Date.now());
+    var pill = a.concluido ? '<span class="home-pill pago">FEITO</span>'
+      : st === 'a_confirmar' ? '<span class="home-pill pendente">A CONFIRMAR</span>'
+      : '<span class="home-pill hoje">HOJE</span>';
+    return '<div class="home-card' + (a.concluido ? ' concluido' : '') + '" onclick="abrirDetalheAgendamento(\'' + a.id + '\')" role="button">'
+      + '<div class="home-card-txt"><div class="home-card-t">' + esc(a.hora) + ' · ' + esc(nomeClienteAg(a)) + '</div>'
+      + '<div class="home-card-s">' + esc(a.desc) + '</div></div>' + pill + '</div>';
+  }).join('');
+}
 
-  container.innerHTML = items.map(function(o) {
-    var dataFmt = o.data.split('-').reverse().join('/');
-    return '<div class="orc-hist-row" onclick="abrirOrcDetalhe(\'' + o.id + '\')">'
-      + '<div class="orc-hist-left">'
-      + '<div class="orc-hist-nome">' + esc(clienteNome(o.clienteId)) + '</div>'
-      + '<div class="orc-hist-data">' + esc(resumoOrcamento(o)) + ' · ' + dataFmt + '</div>'
-      + '</div>'
-      + '<div class="orc-hist-right">'
-      + '<span class="orc-hist-val">' + fmtBR(o.total) + '</span>'
-      + '<span class="orc-hist-badge ' + orcStatusVisual(o) + '">' + (_orcStatusBadge[orcStatusVisual(o)] || o.status.toUpperCase()) + '</span>'
-      + '</div></div>';
+/* PRECISA DE VOCÊ: até 5 itens; o resto fica na central de notificações */
+function renderPrecisaDeVoce() {
+  var container = document.getElementById('home-precisa-list');
+  var mais = document.getElementById('home-precisa-mais');
+  if (!container) return;
+  var itens = listaPrecisaDeVoce(Date.now());
+  if (mais) mais.style.display = itens.length > 5 ? '' : 'none';
+  if (!itens.length) {
+    container.innerHTML = '<div class="home-vazio">Nada pendente.</div>';
+    return;
+  }
+  var rotulo = { late: ['atrasado', 'ATRASADO'], orc: ['pendente', 'AGUARDANDO'], confirmar: ['pendente', 'A CONFIRMAR'] };
+  container.innerHTML = itens.slice(0, 5).map(function(n) {
+    var r = rotulo[n.dot];
+    return '<div class="home-card" onclick="' + n.acao + '" role="button">'
+      + '<div class="home-card-txt"><div class="home-card-t">' + esc(n.titulo) + '</div>'
+      + '<div class="home-card-s">' + esc(n.sub) + '</div></div>'
+      + (r ? '<span class="home-pill ' + r[0] + '">' + r[1] + '</span>' : '') + '</div>';
   }).join('');
 }
 
@@ -6190,7 +6158,7 @@ function excluirOrcamento() {
       } else {
         /* excluído pela lista: fica onde está, só atualiza */
         renderListaOrcamentos();
-        renderHomeOrcamentos();
+        renderPrecisaDeVoce();
       }
     };
     if (!_dbOk) {
@@ -6333,20 +6301,6 @@ function aprovarOrcamento() {
 /* ================================================================
    HOME / RELATÓRIO / BUSCA
    ================================================================ */
-
-function renderPayHome() {
-  var list = document.getElementById('pay-home-list');
-  if (!list) return;
-  var pendentes = pagamentos.filter(function(p) { return statusPagamento(p) !== 'pago'; });
-  /* a receber = saldo em aberto; um parcial só conta o que ainda falta */
-  var totalReceber = totalEmAberto(pagamentos);
-  var html = '<div class="pay-home-card today" onclick="goTo(\'screen-pagamentos\')" role="button" aria-label="Ver pagamentos a receber"><span class="pnome">A RECEBER:</span><span class="pvalor">' + fmtBR(totalReceber) + '</span></div>';
-  pendentes.slice(0, 2).forEach(function(p) {
-    html += '<div class="pay-home-card" onclick="goTo(\'screen-pagamentos\')" role="button"><span class="pnome">' + esc(clienteNome(p.clienteId)) + '</span><span class="pvalor">' + fmtBR(saldoPagamento(p)) + '</span></div>';
-  });
-  if (pendentes.length === 0) html = '<div class="empty-state">Nenhum pagamento pendente.</div>';
-  list.innerHTML = html;
-}
 
 function renderRelatorio() {
   var faturado = 0, pagos = 0;
@@ -6584,7 +6538,7 @@ function goTo(id, semEmpilhar) {
   atualizarBarraAbas(id);
   var sb = el.querySelector('.scroll-body');
   if (sb) sb.scrollTop = 0;
-  if (id === 'screen-home') { renderHomeAgenda(); renderHomeOrcamentos(); renderPayHome(); atualizarBadgeSino(); }
+  if (id === 'screen-home') { renderHome(); atualizarBadgeSino(); }
   if (id === 'screen-notificacoes') renderNotificacoes();
   if (id === 'screen-lista-orcamentos') renderListaOrcamentos();
   if (id === 'screen-perfil-eletricista') renderPerfilEletricista();
@@ -6843,9 +6797,7 @@ function aplicarBackup(dados) {
     .then(carregarPrefsNotif);
   }).then(function() {
     refreshPickerBotoes();
-    renderHomeAgenda();
-    renderHomeOrcamentos();
-    renderPayHome();
+    renderHome();
     renderPerfilEletricista();
     showToast('Backup restaurado!');
   }).catch(function(e) {
@@ -6876,9 +6828,7 @@ openDB().then(function() {
 }).then(function() {
   marcarModoNativo();
   refreshPickerBotoes();
-  renderHomeAgenda();
-  renderHomeOrcamentos();
-  renderPayHome();
+  renderHome();
   atualizarBadgeSino();
   reagendarTodasNotificacoes();
   sincronizarVinculoAgendamentos();
