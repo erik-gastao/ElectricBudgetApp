@@ -346,6 +346,16 @@
   .orc-hist-right { display: flex; align-items: center; gap: 8px; }
   .orc-hist-val { font-size: 13px; font-weight: 700; }
   .orc-hist-badge { border-radius: 20px; padding: 2px 8px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+  /* perfil do cliente: contato, atalhos e listas */
+  .pc-contato-row { display: flex; gap: 8px; margin: 6px 0 10px; }
+  .pc-contato-btn { flex: 1; border: 1.5px solid var(--ink); background: #fff; color: var(--ink); border-radius: 8px; padding: 8px; font-size: 12px; font-weight: 800; cursor: pointer; }
+  .pc-contato-btn.whats { border-color: #15803d; color: #15803d; }
+  .pc-acoes-row { display: flex; gap: 6px; margin-bottom: 16px; }
+  .pc-acao-btn { flex: 1; border: none; background: var(--brand); color: var(--ink); border-radius: 8px; padding: 10px 4px; font-size: 11px; font-weight: 800; cursor: pointer; }
+  .pc-acao-btn:active, .pc-contato-btn:active { transform: scale(0.97); }
+  .pc-pay-acoes { display: flex; gap: 6px; margin-top: 6px; }
+  .pc-pay-acoes button { border: 1.5px solid var(--ink); background: #fff; color: var(--ink); border-radius: 6px; padding: 4px 10px; font-size: 10px; font-weight: 800; cursor: pointer; }
+  .pc-sub { font-size: 10px; font-weight: 800; color: #94785A; letter-spacing: 0.4px; margin: 6px 0 2px; }
 
   /* SCROLL INTERNO ORÇAMENTO */
   .orc-items-scroll { max-height: 160px; overflow-y: auto; }

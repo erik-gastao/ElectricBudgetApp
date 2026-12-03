@@ -59,3 +59,19 @@ test('cascata pega por id e por nome sem id, nunca outro cliente', () => {
   ];
   assert.deepStrictEqual(c.agendamentosDoCliente(cli, ags).map((a) => a.id), ['a1', 'a2']);
 });
+
+test('perfil: compromissos do cliente em próximos (crescente) e passados (decrescente)', () => {
+  const c = carregar(['normNome', 'agendamentosDoCliente', 'dataHoraMs', 'compromissosDoCliente']);
+  const cli = { id: 'c1', nome: 'Ana' };
+  const ags = [
+    { id: 'p1', clienteId: 'c1', data: '2026-11-01', hora: '09:00' },
+    { id: 'f2', clienteId: 'c1', data: '2026-12-20', hora: '10:00' },
+    { id: 'f1', clienteId: 'c1', data: '2026-12-05', hora: '08:00' },
+    { id: 'p2', cliente: 'ana', data: '2026-11-20', hora: '14:00' },
+    { id: 'x', clienteId: 'c2', data: '2026-12-06', hora: '08:00' }
+  ];
+  const agora = new Date(2026, 11, 2, 12, 0).getTime();
+  const r = c.compromissosDoCliente(cli, ags, agora);
+  assert.deepStrictEqual(Array.from(r.proximos, (a) => a.id), ['f1', 'f2']);
+  assert.deepStrictEqual(Array.from(r.passados, (a) => a.id), ['p2', 'p1']);
+});

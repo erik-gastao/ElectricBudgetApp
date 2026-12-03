@@ -73,7 +73,7 @@
 <div class="orc-home-scroll" id="home-orc-list"></div>
 <div class="section-header" style="margin-top:20px;">
 <span class="section-label">Pagamentos</span>
-<span class="section-link" onclick="goTo('screen-relatorio')" role="button">RELATÓRIO</span>
+<span><span class="section-link" onclick="goTo('screen-pagamentos')" role="button">VER TODOS</span> · <span class="section-link" onclick="goTo('screen-relatorio')" role="button">RELATÓRIO</span></span>
 </div>
 <div class="pay-home-scroll" id="pay-home-list"></div>
 </div>
@@ -605,6 +605,10 @@
 <div class="perfil-info-box">
 <div class="perfil-info-label">CELULAR/WHATSAPP</div>
 <div class="perfil-info-val" id="pc-tel">—</div>
+<div class="pc-contato-row" id="pc-contato-row">
+<button class="pc-contato-btn" onclick="ligarCliente()" aria-label="Ligar para o cliente">📞 LIGAR</button>
+<button class="pc-contato-btn whats" onclick="whatsappCliente()" aria-label="Abrir conversa no WhatsApp">💬 WHATSAPP</button>
+</div>
 <div class="perfil-info-label">ENDEREÇO</div>
 <div class="perfil-info-val" id="pc-end">—</div>
 <div class="perfil-info-label">OBSERVAÇÕES</div>
@@ -622,10 +626,19 @@
 <div class="fin-val" id="pc-aberto">R$ 0,00</div>
 </div>
 </div>
+<div class="pc-acoes-row">
+<button class="pc-acao-btn" onclick="perfilNovoOrcamento()">+ ORÇAMENTO</button>
+<button class="pc-acao-btn" onclick="perfilAgendar()">+ AGENDAR</button>
+<button class="pc-acao-btn" onclick="perfilNovaCobranca()">+ COBRANÇA</button>
+</div>
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
 <span class="form-section-label">ORÇAMENTOS</span>
 </div>
 <div id="pc-orc-list"></div>
+<div class="form-section-label" style="margin:16px 0 8px;">COBRANÇAS</div>
+<div id="pc-pay-list"></div>
+<div class="form-section-label" style="margin:16px 0 8px;">COMPROMISSOS</div>
+<div id="pc-ag-list"></div>
 <button class="excluir-btn" onclick="excluirCliente()">EXCLUIR CLIENTE</button>
 <div style="height:16px;"></div>
 </div>

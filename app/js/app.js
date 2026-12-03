@@ -646,6 +646,17 @@ function sincronizarVinculoAgendamentos() {
     .catch(function(e) { diag('agenda: falha ao gravar vínculos', e); });
 }
 
+/* perfil do cliente: próximos em ordem crescente, passados do mais recente */
+function compromissosDoCliente(c, ags, agoraMs) {
+  var proximos = [], passados = [];
+  agendamentosDoCliente(c, ags).forEach(function(a) {
+    (dataHoraMs(a) >= agoraMs ? proximos : passados).push(a);
+  });
+  proximos.sort(function(x, y) { return dataHoraMs(x) - dataHoraMs(y); });
+  passados.sort(function(x, y) { return dataHoraMs(y) - dataHoraMs(x); });
+  return { proximos: proximos, passados: passados };
+}
+
 /* exclusão em cascata: pelo id, ou pelo nome quando o compromisso não tem id */
 function agendamentosDoCliente(c, ags) {
   var alvo = normNome(c.nome);
@@ -949,6 +960,7 @@ function aplicarRecebimento(p, valor, data, forma, aoTerminar) {
        aquelas telas mostram saldo e precisam refletir na hora */
     if (_orcDetalheId) renderOrcDetalhe();
     renderListaOrcamentos();
+    if (_perfilClienteAtivo()) renderPerfilCliente();
     if (aoTerminar) aoTerminar();
   });
 }
@@ -2543,6 +2555,7 @@ function botoesResolverAg(id) {
 
 function refreshAgendaUI() {
   renderAgenda();
+  if (_perfilClienteAtivo()) renderPerfilCliente();
   renderHomeAgenda();
   atualizarBadgeSino();
   var tela = document.getElementById('screen-notificacoes');
@@ -3442,6 +3455,110 @@ function renderPerfilCliente() {
         + '</div></div>';
     }).join('');
   }
+
+  document.getElementById('pc-contato-row').style.display = telefoneWhatsApp(c.telefone) ? '' : 'none';
+  renderPerfilCobrancas(c);
+  renderPerfilCompromissos(c);
+}
+
+function _dataBR(iso) {
+  var p = String(iso || '').split('-');
+  return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : '';
+}
+
+/* em aberto primeiro (vencimento mais próximo no topo), quitadas depois */
+function renderPerfilCobrancas(c) {
+  var el = document.getElementById('pc-pay-list');
+  var lista = pagamentos.filter(function(p) { return p.clienteId === c.id; });
+  if (!lista.length) { el.innerHTML = '<div class="empty-state">Nenhuma cobrança para este cliente.</div>'; return; }
+  var abertas = lista.filter(function(p) { return saldoPagamento(p) > EPS; })
+    .sort(function(a, b) { return String(a.dataVencimento || '').localeCompare(String(b.dataVencimento || '')); });
+  var quitadas = lista.filter(function(p) { return saldoPagamento(p) <= EPS; })
+    .sort(function(a, b) { return String(b.dataVencimento || '').localeCompare(String(a.dataVencimento || '')); });
+  el.innerHTML = abertas.concat(quitadas).map(function(p) {
+    var st = statusPagamento(p);
+    var aberta = saldoPagamento(p) > EPS;
+    var badge = (aberta && ehParcial(p)) ? 'parcial' : st;
+    return '<div class="orc-hist-row" style="flex-wrap:wrap;cursor:default">'
+      + '<div class="orc-hist-left">'
+      + '<div class="orc-hist-nome">' + esc(p.servico || 'Cobrança') + '</div>'
+      + '<div class="orc-hist-data">' + (aberta ? 'vence ' : 'venceu ') + _dataBR(p.dataVencimento)
+      + (aberta && ehParcial(p) ? ' · faltam ' + fmtBR(saldoPagamento(p)) : '') + '</div>'
+      + '</div>'
+      + '<div class="orc-hist-right">'
+      + '<span class="orc-hist-val">' + fmtBR(p.valor) + '</span>'
+      + '<span class="status-badge ' + badge + '">' + badge.toUpperCase() + '</span>'
+      + '</div>'
+      + (aberta ? '<div class="pc-pay-acoes" style="width:100%">'
+        + '<button onclick="cobrarPagamento(\'' + p.id + '\')">COBRAR</button>'
+        + '<button onclick="abrirReceber(\'' + p.id + '\')">REGISTRAR RECEBIMENTO</button>'
+        + '</div>' : '')
+      + '</div>';
+  }).join('');
+}
+
+var _rotuloStatusAg = { concluido: 'CONCLUÍDO', nao_aconteceu: 'NÃO ACONTECEU', a_confirmar: 'A CONFIRMAR', hoje: 'HOJE', futuro: 'AGENDADO' };
+
+function renderPerfilCompromissos(c) {
+  var el = document.getElementById('pc-ag-list');
+  var agora = Date.now();
+  var r = compromissosDoCliente(c, agendamentos, agora);
+  if (!r.proximos.length && !r.passados.length) {
+    el.innerHTML = '<div class="empty-state">Nenhum compromisso com este cliente.</div>';
+    return;
+  }
+  var linha = function(a) {
+    var st = statusAgendamento(a, agora);
+    return '<div class="orc-hist-row" onclick="abrirDetalheAgendamento(\'' + a.id + '\')" role="button">'
+      + '<div class="orc-hist-left">'
+      + '<div class="orc-hist-nome">' + esc(a.desc) + '</div>'
+      + '<div class="orc-hist-data">' + _dataBR(a.data) + ' · ' + esc(a.hora) + '</div>'
+      + '</div>'
+      + '<div class="orc-hist-right"><span class="orc-hist-badge">' + (_rotuloStatusAg[st] || '') + '</span></div>'
+      + '</div>';
+  };
+  var html = '';
+  if (r.proximos.length) html += '<div class="pc-sub">PRÓXIMOS</div>' + r.proximos.map(linha).join('');
+  if (r.passados.length) html += '<div class="pc-sub">ANTERIORES</div>' + r.passados.slice(0, 10).map(linha).join('');
+  el.innerHTML = html;
+}
+
+/* ── PERFIL: contato e atalhos com o cliente já escolhido ── */
+function ligarCliente() {
+  var c = clienteById(_perfilClienteId);
+  var dig = c ? String(c.telefone || '').replace(/[^\d+]/g, '') : '';
+  if (!dig) { showToast('Cliente sem telefone cadastrado.'); return; }
+  window.open('tel:' + dig, '_system');
+}
+
+function whatsappCliente() {
+  var c = clienteById(_perfilClienteId);
+  var fone = c ? telefoneWhatsApp(c.telefone) : null;
+  if (!fone) { showToast('Cliente sem telefone cadastrado.'); return; }
+  window.open('https://wa.me/' + fone, '_blank');
+}
+
+function perfilNovoOrcamento() {
+  var id = _perfilClienteId;
+  novoOrcamento();
+  setPickerCliente('orc', id);
+}
+
+function perfilAgendar() {
+  var id = _perfilClienteId;
+  novoAgendamento();
+  setPickerCliente('ag', id);
+}
+
+function perfilNovaCobranca() {
+  var id = _perfilClienteId;
+  goTo('screen-novo-pagamento');
+  setPickerCliente('pay', id);
+}
+
+function _perfilClienteAtivo() {
+  var t = document.getElementById('screen-perfil-cliente');
+  return !!(t && t.classList.contains('active') && _perfilClienteId);
 }
 
 function abrirPerfilPorNome(nome) {
