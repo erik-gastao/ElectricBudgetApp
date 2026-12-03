@@ -58,6 +58,7 @@
 <symbol id="i-diagnostico" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></symbol>
 <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></symbol>
 <symbol id="i-aviso" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 10v5M12 17.8v.01"/></symbol>
+<symbol id="i-alarme" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M4 5l3-2M20 5l-3-2"/></symbol>
 <symbol id="i-celular" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></symbol>
 </svg>
 <div class="phone">
@@ -780,7 +781,7 @@
 <span class="config-label">Lembretes de agenda</span>
 <div class="toggle on" data-key="notif-agenda" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div>
 </div>
-<div class="config-sub">Avisar antes do compromisso (⏰ = alarme):</div>
+<div class="config-sub">Avisar antes do compromisso (<svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-alarme"/></svg> = alarme):</div>
 <div class="filter-row pref-offsets" id="pref-offsets"></div>
 <div class="config-row">
 <span class="config-label">Avisos de pagamento atrasado<br/><small>no 1º, 3º e 7º dia, depois semanal</small></span>
@@ -802,11 +803,11 @@
 <div class="form-section-label" style="margin-bottom:6px;margin-top:20px;">ALARME DA AGENDA</div>
 <div style="border-top:1.5px solid var(--ink);margin-bottom:10px;"></div>
 <div style="font-size:12px;color:var(--ink-2);margin-bottom:10px;line-height:1.5;">
-Com "30 min ⏰" marcado acima, o compromisso dispara um alarme 30 minutos antes,
+Com "30 min <svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-alarme"/></svg>" marcado acima, o compromisso dispara um alarme 30 minutos antes,
 mesmo no horário de silêncio. No Android 12 ou mais novo o sistema exige a
 permissão de "alarmes e lembretes" para o horário ser exato.
 </div>
-<button class="sync-btn" onclick="abrirAjustesAlarmeExato()"><span aria-hidden="true">⏰</span> PERMISSÃO DE ALARME EXATO</button>
+<button class="sync-btn" onclick="abrirAjustesAlarmeExato()"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-alarme"/></svg> PERMISSÃO DE ALARME EXATO</button>
 <div class="form-section-label" style="margin-bottom:6px;margin-top:20px;">ATUALIZAÇÃO</div>
 <div style="border-top:1.5px solid var(--ink);margin-bottom:10px;"></div>
 <div style="font-size:12px;color:var(--ink-2);margin-bottom:10px;line-height:1.5;">

@@ -2014,7 +2014,7 @@ function pintarPrefsNotif() {
     row.innerHTML = OFFSETS_POSSIVEIS.map(function(min) {
       var on = prefsNotif.offsets.indexOf(min) !== -1;
       return '<div class="filter-chip' + (on ? ' active' : '') + '" role="button" aria-pressed="' + on + '"'
-        + ' onclick="alternarOffset(' + min + ')">' + rotuloOffset(min) + (min === 30 ? ' ⏰' : '') + '</div>';
+        + ' onclick="alternarOffset(' + min + ')">' + rotuloOffset(min) + (min === 30 ? ' ' + icone('alarme', 'sem-fundo sm') : '') + '</div>';
     }).join('');
   }
   var a = document.getElementById('pref-sil-ini'); if (a) a.value = prefsNotif.silencio.ini;
@@ -2547,9 +2547,9 @@ function atualizarBtnAlarme(a) {
   btn.style.display = 'block';
   var ok = podeAlarmeRelogio(a);
   btn.style.opacity = ok ? '1' : '0.45';
-  btn.textContent = ok
-    ? '⏰ ALARME NO RELÓGIO ÀS ' + _hhmm(_alarmeEm(a))
-    : '⏰ ALARME NO RELÓGIO — SÓ ATÉ 24 H ANTES';
+  btn.innerHTML = ok
+    ? icone('alarme', 'sem-fundo sm') + ' ALARME NO RELÓGIO ÀS ' + esc(_hhmm(_alarmeEm(a)))
+    : icone('alarme', 'sem-fundo sm') + ' ALARME NO RELÓGIO — SÓ ATÉ 24 H ANTES';
 }
 
 function agendamentoById(id) {
