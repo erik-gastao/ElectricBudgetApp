@@ -158,8 +158,8 @@ function mostrarCheck(texto) {
   c.classList.add('show');
   _checkTimer = setTimeout(function() {
     c.classList.add('sai');
-    _checkTimer = setTimeout(function() { c.classList.remove('show', 'sai'); }, 260);
-  }, 900);
+    _checkTimer = setTimeout(function() { c.classList.remove('show', 'sai'); }, 200);
+  }, 450);
 }
 
 /* ── TOAST ── */

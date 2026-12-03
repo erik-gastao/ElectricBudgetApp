@@ -136,6 +136,10 @@
   /* ANIMAÇÕES — toque: afunda a 0.96 em 120 ms */
   .btn-acao, .btn-sec, .card[onclick], .tab-item, .chip { transition: transform var(--t-press) var(--ease); }
   .btn-acao:active, .btn-sec:active, .card[onclick]:active, .tab-item:active, .chip:active { transform: scale(0.96); }
+  /* sombra menor enquanto pressionado, nos que têm sombra */
+  .tab-plus, .card[onclick] { transition: transform var(--t-press) var(--ease), box-shadow var(--t-press) var(--ease); }
+  .tab-plus:active { transform: scale(0.96); box-shadow: var(--sh-1); }
+  .card[onclick]:active { box-shadow: none; }
 
   /* TOP BAR */
   .topbar {
@@ -1018,7 +1022,7 @@
     display: none; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3);
   }
   #check-ok.show { display: flex; }
-  #check-ok.sai { animation: check-some 250ms var(--ease) both; }
+  #check-ok.sai { animation: check-some 200ms var(--ease) both; }
   .check-circ {
     width: 96px; height: 96px; border-radius: 50%; background: var(--st-pago-bg);
     display: flex; align-items: center; justify-content: center;
@@ -1841,6 +1845,7 @@ button.quick-btn { font: inherit; font-size: 11px; font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .check-circ path { stroke-dashoffset: 0; }
   .fld, .chip, .filter-chip, .btn-acao, .btn-sec, .btn-perigo, .pay-principal, .pay-sec { transition: none; }
   .btn-acao:active, .btn-sec:active, .btn-perigo:active { transform: none; }
 }
