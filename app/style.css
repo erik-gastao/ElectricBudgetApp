@@ -1613,3 +1613,23 @@
 .pay-item-selos .status-badge { margin-right: 0; }
 .pay-item-acoes { margin-top: var(--sp-3); }
 
+
+/* ── PAGAMENTOS: cartão compacto; ações aparecem ao tocar ── */
+.pay-item-card { cursor: pointer; padding: var(--sp-3); margin-bottom: var(--sp-2); }
+.pay-item-card.aberto { border-color: var(--brand); }
+.pay-item-card .pay-progress { height: 4px; margin: var(--sp-2) 0 0; }
+.pay-item-card .pay-saldo-row { display: none; }
+.pay-item-acoes { cursor: default; border-top: 1px solid var(--line); padding-top: var(--sp-3); }
+.pay-principal {
+  width: 100%; min-height: 44px; border: none; border-radius: var(--r-md); cursor: pointer;
+  background: var(--action); color: var(--on-action); font-size: 13px; font-weight: 800; letter-spacing: 0.4px;
+}
+.pay-principal:active { transform: translateY(1px); }
+.pay-sec-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--sp-2); }
+.pay-sec {
+  flex: 1 1 auto; min-height: 40px; padding: 6px 10px; border-radius: var(--r-sm); cursor: pointer;
+  background: var(--surface); border: 1.5px solid var(--line-ctl); color: var(--brand);
+  font-size: 11px; font-weight: 800; letter-spacing: 0.3px; font-variant-numeric: tabular-nums;
+}
+.pay-sec.desfazer { color: var(--ink-2); }
+.pay-item-acoes .pay-recs { margin-bottom: var(--sp-3); }

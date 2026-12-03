@@ -801,6 +801,13 @@ function linhaProrrogado(p) {
 var _lblPag = { pendente: 'COBRAR AGORA', atrasado: 'ENVIAR AVISO', pago: 'VER RECIBO' };
 var _btnPag = { pendente: 'cobrar', atrasado: 'aviso', pago: '' };
 
+var _payExpandido = null;   /* id do cartão aberto (um por vez) */
+
+function payAlternarCartao(id) {
+  _payExpandido = _payExpandido === id ? null : id;
+  renderPagamentos();
+}
+
 function renderPagamentos() {
   var list = document.getElementById('pay-list');
   if (!list) return;
@@ -824,7 +831,6 @@ function renderPagamentos() {
     var recebido = totalRecebido(p);
     var saldo = saldoPagamento(p);
     var parcial = ehParcial(p);
-    var btnCls = 'pay-action-btn' + (_btnPag[st] ? ' ' + _btnPag[st] : '');
 
     var badges = '<span class="status-badge ' + st + '">' + st.toUpperCase() + '</span>';
     if (parcial) badges = '<span class="status-badge parcial">PARCIAL</span>' + badges;
@@ -851,22 +857,22 @@ function renderPagamentos() {
       }).join('') + '</div>';
     }
 
-    var botoes;
+    /* ação principal (amarela) + secundárias (contorno) — só aparecem ao tocar no cartão */
+    var idq = '\'' + p.id + '\'';
+    var sec = function(cls, fn, txt) { return '<button class="pay-sec ' + cls + '" onclick="' + fn + '(' + idq + ')">' + txt + '</button>'; };
+    var principal, secundarias;
     if (st === 'pago') {
-      botoes = '<button class="' + btnCls + '" onclick="verRecibo(\'' + p.id + '\')">' + _lblPag[st] + '</button>';
-      if (recs.length) {
-        botoes += '<button class="pay-action-btn desfazer" onclick="desfazerRecebimento(\'' + p.id + '\')">DESFAZER ÚLTIMO</button>';
-      }
+      principal = '<button class="pay-principal" onclick="verRecibo(' + idq + ')">VER RECIBO</button>';
+      secundarias = recs.length ? sec('desfazer', 'desfazerRecebimento', 'DESFAZER ÚLTIMO') : '';
     } else {
-      botoes = '<button class="' + btnCls + '" onclick="cobrarPagamento(\'' + p.id + '\')">' + _lblPag[st] + '</button>'
-        + (st === 'atrasado' ? '<button class="pay-action-btn prorrogar" onclick="prorrogarPagamento(\'' + p.id + '\')">PRORROGAR</button>' : '')
-        + '<button class="pay-action-btn receber" onclick="abrirReceber(\'' + p.id + '\')">REGISTRAR RECEBIMENTO</button>'
-        + '<button class="pay-action-btn marcar-pago" onclick="marcarPago(\'' + p.id + '\')">QUITAR ' + fmtBR(saldo) + '</button>';
-      if (recebido > EPS) {
-        botoes += '<button class="pay-action-btn recibo-parcial" onclick="verRecibo(\'' + p.id + '\')">RECIBO PARCIAL</button>'
-          + '<button class="pay-action-btn desfazer" onclick="desfazerRecebimento(\'' + p.id + '\')">DESFAZER ÚLTIMO</button>';
-      }
+      principal = '<button class="pay-principal" onclick="abrirReceber(' + idq + ')">REGISTRAR RECEBIMENTO</button>';
+      secundarias = sec('cobrar', 'cobrarPagamento', _lblPag[st])
+        + (st === 'atrasado' ? sec('prorrogar', 'prorrogarPagamento', 'PRORROGAR') : '')
+        + sec('quitar', 'marcarPago', 'QUITAR ' + fmtBR(saldo))
+        + (recebido > EPS ? sec('recibo', 'verRecibo', 'RECIBO PARCIAL') + sec('desfazer', 'desfazerRecebimento', 'DESFAZER ÚLTIMO') : '');
     }
+    var aberto = _payExpandido === p.id;
+    var botoes = principal + (secundarias ? '<div class="pay-sec-row">' + secundarias + '</div>' : '');
 
     /* situação ao lado do serviço: vence / venceu / pago em / falta */
     var dm = function(iso) { return String(iso || '').split('-').reverse().slice(0, 2).join('/'); };
@@ -877,17 +883,17 @@ function renderPagamentos() {
       : '';
     var sub = esc(p.servico) + (situacao ? ' · ' + esc(situacao) : '');
 
-    return '<div class="pay-item-card">'
+    return '<div class="pay-item-card' + (aberto ? ' aberto' : '') + '" role="button" aria-expanded="' + aberto + '" '
+      + 'onclick="payAlternarCartao(' + idq + ')">'
       + '<div class="pay-item-top">'
       + '<div class="pay-item-esq"><div class="pay-item-name">' + esc(clienteNome(p.clienteId)) + '</div>'
       + '<div class="pay-item-servico">' + sub + '</div></div>'
       + '<div class="pay-item-dir"><div class="pay-item-valor">' + fmtBR(p.valor) + '</div>'
       + '<div class="pay-item-selos">' + badges + '</div></div>'
       + '</div>'
-      + linhaProrrogado(p)
       + progresso
-      + historico
-      + '<div class="pay-item-acoes">' + botoes + '</div>'
+      + (aberto ? '<div class="pay-item-acoes" onclick="event.stopPropagation()">'
+        + linhaProrrogado(p) + historico + botoes + '</div>' : '')
       + '</div>';
   }).join('');
 }
