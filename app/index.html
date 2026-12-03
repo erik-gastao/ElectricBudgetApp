@@ -112,16 +112,6 @@
 <div class="scroll-indicator" aria-hidden="true">▽</div>
 <div style="height:16px;"></div>
 </div>
-<div class="bottom-bar">
-<div class="bottom-action" onclick="goTo('screen-agenda')">
-<div class="fab">+</div>
-<div class="fab-label">Agendar</div>
-</div>
-<div class="bottom-action" onclick="novoOrcamento()">
-<div class="fab">+</div>
-<div class="fab-label">Novo<br/>Orçamento</div>
-</div>
-</div>
 </div>
 <!-- ===== PAGAMENTOS ===== -->
 <div class="screen" id="screen-pagamentos">
@@ -159,12 +149,6 @@
 <div id="pay-list"></div>
 <div class="scroll-indicator">▽</div>
 <div style="height:16px;"></div>
-</div>
-<div class="bottom-bar" style="justify-content:flex-end;">
-<div class="bottom-action" onclick="goTo('screen-novo-pagamento')">
-<div class="fab">+</div>
-<div class="fab-label">Registrar<br/>Pagamento</div>
-</div>
 </div>
 </div>
 <!-- ===== NOVO PAGAMENTO ===== -->
@@ -484,12 +468,6 @@
 <div class="agenda-cal-container" id="agenda-cal"></div>
 <div id="agenda-events"></div>
 <div style="height:16px;"></div>
-</div>
-<div class="bottom-bar" style="justify-content:flex-end;">
-<div class="bottom-action" onclick="novoAgendamento()">
-<div class="fab">+</div>
-<div class="fab-label">Agendar</div>
-</div>
 </div>
 </div>
 <!-- ===== DETALHE AGENDAMENTO ===== -->
@@ -925,12 +903,6 @@ Abra aqui se algo não estiver funcionando.
 <div class="scroll-indicator">▽</div>
 <div style="height:16px;"></div>
 </div>
-<div class="bottom-bar" style="justify-content:flex-end;">
-<div class="bottom-action" onclick="novoOrcamento()">
-<div class="fab">+</div>
-<div class="fab-label">Novo<br/>Orçamento</div>
-</div>
-</div>
 </div>
 <!-- ===== EDITAR PERFIL ELETRICISTA ===== -->
 <div class="screen" id="screen-editar-perfil">
@@ -960,6 +932,26 @@ Abra aqui se algo não estiver funcionando.
 </div>
 <div style="padding:12px 16px 20px;border-top:1px solid var(--line);background:var(--surface);flex-shrink:0;">
 <button class="full-btn" onclick="salvarPerfilEletricista()">SALVAR PERFIL</button>
+</div>
+</div>
+
+<!-- ===== BARRA DE ABAS (uma só, fora das telas) =====
+     Some nas telas de preencher (classe .sem-abas no .phone, ver goTo). -->
+<nav class="tab-bar" aria-label="Navegação principal">
+<button type="button" class="tab-item on" data-aba="inicio" aria-current="page" onclick="irParaAba('screen-home')"><svg class="ico" aria-hidden="true"><use href="#i-inicio"/></svg><span class="tab-label">Início</span></button>
+<button type="button" class="tab-item" data-aba="agenda" onclick="irParaAba('screen-agenda')"><svg class="ico" aria-hidden="true"><use href="#i-agenda"/></svg><span class="tab-label">Agenda</span></button>
+<button type="button" class="tab-plus" aria-label="Criar: agendar, orçamento ou pagamento" aria-haspopup="dialog" aria-expanded="false" aria-controls="sheet-mais" onclick="abrirMenuMais()"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-mais"/></svg></button>
+<button type="button" class="tab-item" data-aba="orcamentos" onclick="irParaAba('screen-lista-orcamentos')"><svg class="ico" aria-hidden="true"><use href="#i-orcamento"/></svg><span class="tab-label">Orçamentos</span></button>
+<button type="button" class="tab-item" data-aba="pagamentos" onclick="irParaAba('screen-pagamentos')"><svg class="ico" aria-hidden="true"><use href="#i-pagamento"/></svg><span class="tab-label">Pagamentos</span></button>
+</nav>
+
+<!-- ===== MENU DO + =====
+     Fecha tocando fora, no voltar do Android (fecharModalAberto) ou ao escolher. -->
+<div id="sheet-mais" class="sheet-overlay" onclick="if (event.target === this) fecharMenuMais()">
+<div class="sheet-box" role="dialog" aria-modal="true" aria-label="Criar">
+<button type="button" class="sheet-item" onclick="menuMaisAgendar()"><span class="sheet-ico azul" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-agendar"/></svg></span><span class="sheet-txt">Agendar serviço<small>marcar dia e hora com um cliente</small></span></button>
+<button type="button" class="sheet-item" onclick="menuMaisOrcamento()"><span class="sheet-ico amarelo" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-novo-orc"/></svg></span><span class="sheet-txt">Novo orçamento<small>montar com materiais e mão de obra</small></span></button>
+<button type="button" class="sheet-item" onclick="menuMaisPagamento()"><span class="sheet-ico verde" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-receber"/></svg></span><span class="sheet-txt">Registrar pagamento<small>lançar o que o cliente pagou</small></span></button>
 </div>
 </div>
 </div>

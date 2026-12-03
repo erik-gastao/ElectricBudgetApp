@@ -6490,6 +6490,77 @@ function buscaGlobal() {
    pedindo confirmação com duplo toque). */
 var _navStack = ['screen-home'];
 
+/* ── BARRA DE ABAS ──
+   Cada aba é uma tela que já existia. Tocar numa aba zera a pilha para
+   [Início, aba]; o voltar do Android continua desempilhando um nível. */
+var TELAS_ABA = {
+  'screen-home': 'inicio',
+  'screen-agenda': 'agenda',
+  'screen-lista-orcamentos': 'orcamentos',
+  'screen-pagamentos': 'pagamentos'
+};
+/* telas de preencher: escondem a barra e mostram os botões de salvar fixos */
+var TELAS_SEM_ABAS = ['screen-orcamento', 'screen-novo-pagamento', 'screen-novo-cliente',
+  'screen-novo-material', 'screen-novo-agendamento', 'screen-editar-perfil',
+  'screen-picker-material', 'screen-picker-cliente'];
+
+function mostraAbas(screenId) {
+  return TELAS_SEM_ABAS.indexOf(screenId) === -1;
+}
+
+function pilhaAoTrocarAba(screenId) {
+  return screenId === 'screen-home' ? ['screen-home'] : ['screen-home', screenId];
+}
+
+/* Aba acesa: a da própria tela, se ela for uma aba; senão a que está na
+   base da pilha (o detalhe aberto a partir da Agenda acende a Agenda);
+   senão Início (atalhos da home: clientes, materiais, PDFs...). */
+function abaAtiva(screenId, pilha) {
+  return TELAS_ABA[screenId] || TELAS_ABA[pilha[1]] || 'inicio';
+}
+
+function irParaAba(screenId) {
+  fecharMenuMais();
+  _navStack = pilhaAoTrocarAba(screenId);
+  goTo(screenId, true);
+}
+
+function atualizarBarraAbas(screenId) {
+  var phone = document.querySelector('.phone');
+  if (phone) phone.classList.toggle('sem-abas', !mostraAbas(screenId));
+  var aba = abaAtiva(screenId, _navStack);
+  document.querySelectorAll('.tab-item').forEach(function(t) {
+    var on = t.getAttribute('data-aba') === aba;
+    t.classList.toggle('on', on);
+    if (on) t.setAttribute('aria-current', 'page');
+    else t.removeAttribute('aria-current');
+  });
+}
+
+function abrirMenuMais() {
+  var s = document.getElementById('sheet-mais');
+  if (!s) return;
+  s.classList.add('show');
+  var plus = document.querySelector('.tab-plus');
+  if (plus) plus.setAttribute('aria-expanded', 'true');
+  var primeiro = s.querySelector('.sheet-item');
+  if (primeiro) primeiro.focus();
+}
+
+function fecharMenuMais() {
+  var s = document.getElementById('sheet-mais');
+  if (!s || !s.classList.contains('show')) return false;
+  s.classList.remove('show');
+  var plus = document.querySelector('.tab-plus');
+  if (plus) plus.setAttribute('aria-expanded', 'false');
+  return true;
+}
+
+/* itens do menu do +: fecha o menu e segue o mesmo caminho dos antigos FABs */
+function menuMaisAgendar() { fecharMenuMais(); novoAgendamento(); }
+function menuMaisOrcamento() { fecharMenuMais(); novoOrcamento(); }
+function menuMaisPagamento() { fecharMenuMais(); goTo('screen-novo-pagamento'); }
+
 function goTo(id, semEmpilhar) {
   var prev = document.querySelector('.screen.active');
   if (prev) _prevScreen = prev.id;
@@ -6510,6 +6581,7 @@ function goTo(id, semEmpilhar) {
   var el = document.getElementById(id);
   if (!el) return;
   el.classList.add('active');
+  atualizarBarraAbas(id);
   var sb = el.querySelector('.scroll-body');
   if (sb) sb.scrollTop = 0;
   if (id === 'screen-home') { renderHomeAgenda(); renderHomeOrcamentos(); renderPayHome(); atualizarBadgeSino(); }
@@ -6551,6 +6623,8 @@ function history_back() {
 /* Fecha o modal visível, se houver. true = fechou algo.
    Passa pelos cancel() para que os callbacks pendentes sejam limpos. */
 function fecharModalAberto() {
+  /* menu do + primeiro: ele abre por cima da tela, nunca por cima de outro modal */
+  if (fecharMenuMais()) return true;
   var receber = document.getElementById('receber-modal');
   if (receber && receber.classList.contains('show')) { receberCancel(); return true; }
   var arqNome = document.getElementById('arq-nome-modal');
