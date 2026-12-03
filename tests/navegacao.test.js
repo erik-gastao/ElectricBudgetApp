@@ -47,3 +47,10 @@ test('abaAtiva: a própria aba, senão a base da pilha, senão Início', () => {
   assert.strictEqual(ctx.abaAtiva('screen-agenda',
     ['screen-home', 'screen-pagamentos', 'screen-relatorio', 'screen-agenda']), 'agenda');
 });
+
+test('direcaoTransicao: pilha cresce avança, encolhe volta, troca de aba é aba', () => {
+  const ctx = carregar(['direcaoTransicao']);
+  assert.strictEqual(ctx.direcaoTransicao(['h'], ['h', 'a'], false), 'avanca');
+  assert.strictEqual(ctx.direcaoTransicao(['h', 'a', 'b'], ['h', 'a'], false), 'volta');
+  assert.strictEqual(ctx.direcaoTransicao(['h', 'a'], ['h', 'p'], true), 'aba');
+});

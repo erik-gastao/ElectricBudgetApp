@@ -146,6 +146,22 @@ function activeScreenId() {
   return el ? el.id : 'screen-home';
 }
 
+/* ── CHECK DE CONCLUSÃO ── overlay central, não bloqueia toque */
+var _checkTimer = null;
+function mostrarCheck(texto) {
+  var c = document.getElementById('check-ok');
+  if (!c) return;
+  document.getElementById('check-ok-txt').textContent = texto;
+  if (_checkTimer) clearTimeout(_checkTimer);
+  c.classList.remove('show', 'sai');
+  void c.offsetWidth;                       /* reinicia a animação se vier outro check */
+  c.classList.add('show');
+  _checkTimer = setTimeout(function() {
+    c.classList.add('sai');
+    _checkTimer = setTimeout(function() { c.classList.remove('show', 'sai'); }, 260);
+  }, 900);
+}
+
 /* ── TOAST ── */
 var _toastTimer = null;
 function showToast(msg) {
@@ -1015,6 +1031,7 @@ function aplicarRecebimento(p, valor, data, forma, aoTerminar) {
     showToast(saldo > EPS
       ? 'Recebido ' + fmtBR(valor) + ' · faltam ' + fmtBR(saldo)
       : 'Pagamento quitado!');
+    if (saldo <= EPS) mostrarCheck('Pago!');
     renderPagamentos(); renderPaySummary(); renderHome(); atualizarBadgeSino();
     /* a baixa pode ter saído da tela do orçamento aprovado (ou da lista) —
        aquelas telas mostram saldo e precisam refletir na hora */
@@ -2657,6 +2674,7 @@ function resolverAgendamento(id, resultado, motivo) {
   else { a.naoAconteceu = true; a.concluido = false; if (motivo) a.motivo = motivo; else delete a.motivo; }
   persistPut('agendamentos', a, function() {
     showToast(resultado === 'concluido' ? 'Compromisso concluído!' : 'Marcado como não aconteceu.');
+    if (resultado === 'concluido') mostrarCheck('Concluído!');
     agendarNotificacoesAg(a);
     refreshAgendaUI();
   });
@@ -6422,6 +6440,7 @@ function aprovarOrcamento() {
       o.total = oAprovado.total;
       pagamentos.unshift(pag);
       showToast('Orçamento aprovado — pagamento pendente criado!');
+      mostrarCheck('Aprovado!');
       renderOrcDetalhe();
     }).catch(function(e) {
       console.error('aprovar', e);
@@ -6594,6 +6613,46 @@ function mostraAbas(screenId) {
   return TELAS_SEM_ABAS.indexOf(screenId) === -1;
 }
 
+/* Direção da transição de tela: aba = só fade; pilha cresceu = avança; senão volta */
+function direcaoTransicao(pilhaAntes, pilhaDepois, trocaDeAba) {
+  if (trocaDeAba) return 'aba';
+  return pilhaDepois.length > pilhaAntes.length ? 'avanca' : 'volta';
+}
+
+var _transTimer = null, _listaTimer = null, _telasVistas = {};
+function _semMovimento() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+/* Desfaz qualquer transição em curso: nunca sobra tela "saindo" nem tela inerte */
+function limparTransicoes() {
+  if (_transTimer) { clearTimeout(_transTimer); _transTimer = null; }
+  document.querySelectorAll('.screen').forEach(function(s) {
+    s.classList.remove('saindo', 'tela-sai-avanca', 'tela-sai-volta', 'tela-sai-aba',
+      'tela-entra-avanca', 'tela-entra-volta', 'tela-entra-aba');
+    s.removeAttribute('inert');
+  });
+}
+
+function animarTroca(prev, el, dir) {
+  prev.classList.add('saindo', 'tela-sai-' + dir);
+  prev.setAttribute('inert', '');
+  el.classList.add('tela-entra-' + dir);
+  _transTimer = setTimeout(limparTransicoes, 350);
+}
+
+/* Cascata de itens só na primeira vez que a tela aparece (filtros não repetem) */
+function animarListaSeNova(id, el) {
+  if (_telasVistas[id]) return;
+  _telasVistas[id] = true;
+  var sb = el.querySelector('.scroll-body');
+  if (!sb) return;
+  if (_listaTimer) clearTimeout(_listaTimer);
+  document.querySelectorAll('.entra-lista').forEach(function(x) { x.classList.remove('entra-lista'); });
+  sb.classList.add('entra-lista');
+  _listaTimer = setTimeout(function() { sb.classList.remove('entra-lista'); }, 700);
+}
+
 function pilhaAoTrocarAba(screenId) {
   return screenId === 'screen-home' ? ['screen-home'] : ['screen-home', screenId];
 }
@@ -6609,7 +6668,7 @@ function irParaAba(screenId) {
   fecharMenuMais();
   _navStack = pilhaAoTrocarAba(screenId);
   if (screenId === 'screen-agenda') { _agendaDia = hojeLocal(); _agendaModo = 'semana'; }
-  goTo(screenId, true);
+  goTo(screenId, true, 'aba');
 }
 
 function atualizarBarraAbas(screenId) {
@@ -6648,8 +6707,9 @@ function menuMaisAgendar() { fecharMenuMais(); novoAgendamento(); }
 function menuMaisOrcamento() { fecharMenuMais(); novoOrcamento(); }
 function menuMaisPagamento() { fecharMenuMais(); goTo('screen-novo-pagamento'); }
 
-function goTo(id, semEmpilhar) {
+function goTo(id, semEmpilhar, dirForcada) {
   var prev = document.querySelector('.screen.active');
+  var pilhaAntes = _navStack.slice();
   if (prev) _prevScreen = prev.id;
 
   if (!semEmpilhar && prev && prev.id !== id) {
@@ -6664,10 +6724,15 @@ function goTo(id, semEmpilhar) {
     }
   }
 
+  limparTransicoes();
   document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
   var el = document.getElementById(id);
   if (!el) return;
   el.classList.add('active');
+  if (prev && prev !== el && !_semMovimento()) {
+    animarTroca(prev, el, dirForcada || direcaoTransicao(pilhaAntes, _navStack, false));
+  }
+  if (!_semMovimento()) animarListaSeNova(id, el);
   atualizarBarraAbas(id);
   var sb = el.querySelector('.scroll-body');
   if (sb) sb.scrollTop = 0;
@@ -6698,7 +6763,7 @@ function navBack() {
   if (fecharModalAberto()) return true;
   if (_navStack.length <= 1) return false;
   _navStack.pop();
-  goTo(_navStack[_navStack.length - 1], true);
+  goTo(_navStack[_navStack.length - 1], true, 'volta');
   return true;
 }
 

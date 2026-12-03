@@ -109,6 +109,34 @@
   .screen { display: none; flex-direction: column; flex: 1; overflow: hidden; }
   .screen.active { display: flex; }
 
+  /* ANIMAÇÕES — tela (300 ms): a que sai fica por cima/por baixo só durante a troca,
+     sem aceitar toque (pointer-events + inert) e é limpa por limparTransicoes() */
+  .screen.saindo { display: flex; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .tela-entra-avanca { animation: tela-entra-avanca var(--t-med) var(--ease) both; z-index: 2; position: relative; }
+  .screen.saindo.tela-sai-avanca { animation: tela-sai-avanca var(--t-med) var(--ease) both; z-index: 1; }
+  .tela-entra-volta { animation: tela-entra-volta var(--t-med) var(--ease) both; }
+  .screen.saindo.tela-sai-volta { animation: tela-sai-volta var(--t-med) var(--ease) both; z-index: 2; }
+  .tela-entra-aba { animation: tela-fade-in var(--t-fast) var(--ease) both; }
+  .screen.saindo.tela-sai-aba { display: none; }
+  @keyframes tela-entra-avanca { from { transform: translateX(100%); } to { transform: none; } }
+  @keyframes tela-sai-avanca { from { transform: none; opacity: 1; } to { transform: translateX(-25%); opacity: 0; } }
+  @keyframes tela-entra-volta { from { transform: translateX(-25%); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes tela-sai-volta { from { transform: none; } to { transform: translateX(100%); } }
+  @keyframes tela-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+  /* ANIMAÇÕES — lista: sobe 12 px em 320 ms, 50 ms entre itens (só na 1ª vez da tela) */
+  .entra-lista > * { animation: item-sobe 320ms var(--ease) both; animation-delay: calc(var(--i, 5) * 50ms); }
+  .entra-lista > :nth-child(1) { --i: 0; }
+  .entra-lista > :nth-child(2) { --i: 1; }
+  .entra-lista > :nth-child(3) { --i: 2; }
+  .entra-lista > :nth-child(4) { --i: 3; }
+  .entra-lista > :nth-child(5) { --i: 4; }
+  @keyframes item-sobe { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+  /* ANIMAÇÕES — toque: afunda a 0.96 em 120 ms */
+  .btn-acao, .btn-sec, .card[onclick], .tab-item, .chip { transition: transform var(--t-press) var(--ease); }
+  .btn-acao:active, .btn-sec:active, .card[onclick]:active, .tab-item:active, .chip:active { transform: scale(0.96); }
+
   /* TOP BAR */
   .topbar {
     background: var(--brand);
@@ -212,7 +240,10 @@
     background: var(--scrim);
     display: none; align-items: flex-end;
   }
-  .sheet-overlay.show { display: flex; }
+  .sheet-overlay.show { display: flex; animation: sheet-fundo var(--t-med) var(--ease) both; }
+  .sheet-overlay.show .sheet-box { animation: sheet-sobe var(--t-med) var(--ease) both; }
+  @keyframes sheet-fundo { from { background: transparent; } to { background: var(--scrim); } }
+  @keyframes sheet-sobe { from { transform: translateY(100%); } to { transform: none; } }
   .sheet-box {
     width: 100%; background: var(--surface);
     border-radius: 18px 18px 0 0; box-shadow: var(--sh-sheet);
@@ -972,14 +1003,37 @@
   /* TOAST */
   #toast {
     position: absolute; bottom: 104px; left: 50%;   /* acima do + saltado da barra de abas */
-    transform: translateX(-50%) translateY(8px);
+    transform: translateX(-50%) translateY(16px);
     background: var(--brand); color: var(--on-brand);
     padding: 10px 20px; border-radius: 20px;
     font-size: 13px; font-weight: 600;
-    opacity: 0; transition: opacity 0.25s, transform 0.25s;
+    opacity: 0; transition: opacity var(--t-med) var(--ease), transform var(--t-med) var(--ease);
     pointer-events: none; white-space: nowrap; z-index: 200;
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* CHECK DE CONCLUSÃO — overlay central, não bloqueia toque */
+  #check-ok {
+    position: absolute; inset: 0; z-index: 300; pointer-events: none;
+    display: none; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3);
+  }
+  #check-ok.show { display: flex; }
+  #check-ok.sai { animation: check-some 250ms var(--ease) both; }
+  .check-circ {
+    width: 96px; height: 96px; border-radius: 50%; background: var(--st-pago-bg);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--sh-2);
+    animation: check-pop var(--t-slow) var(--ease) both;
+  }
+  .check-circ svg { width: 52px; height: 52px; stroke: var(--st-pago-fg); stroke-width: 3.5; }
+  .check-circ path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: check-traco var(--t-med) var(--ease) 200ms forwards; }
+  .check-txt {
+    background: var(--st-pago-bg); color: var(--st-pago-fg);
+    padding: 6px 16px; border-radius: 20px; font-size: 15px; font-weight: 800;
+  }
+  @keyframes check-pop { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes check-traco { to { stroke-dashoffset: 0; } }
+  @keyframes check-some { to { opacity: 0; } }
 
   /* CONFIRM MODAL */
   .confirm-overlay {
@@ -1449,7 +1503,7 @@
 .pay-item-acoes { cursor: default; border-top: 1px solid var(--line); padding-top: var(--sp-3); }
 /* .pay-principal / .pay-sec têm o visual de .btn-acao / .btn-sec (seção de botões no fim) */
 .pay-principal { width: 100%; }
-.pay-principal:active { transform: translateY(1px); }
+.pay-principal:active { transform: scale(0.96); }
 .pay-sec-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--sp-2); }
 .pay-sec { flex: 1 1 auto; font-variant-numeric: tabular-nums; }
 .pay-item-acoes .pay-recs { margin-bottom: var(--sp-3); }
@@ -1553,7 +1607,7 @@ select.fld-in { appearance: none; -webkit-appearance: none; padding-right: 22px;
 .btn-perigo { background: var(--surface); color: var(--danger); border: 1.5px solid var(--danger); }
 .btn-perigo.cheio { background: var(--danger); color: var(--on-brand); }
 .btn-perigo.cheio.neutro { background: var(--action); border-color: var(--action); color: var(--on-action); }
-.btn-acao:active, .btn-sec:active, .btn-perigo:active { transform: translateY(1px); }
+.btn-acao:active, .btn-sec:active, .btn-perigo:active { transform: scale(0.96); }
 .btn-acao:focus-visible, .btn-sec:focus-visible, .btn-perigo:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .btn-acao:disabled, .btn-sec:disabled, .btn-perigo:disabled { opacity: .55; cursor: default; transform: none; }
 .btn-sm, .pay-sec { min-height: 38px; padding: 6px 10px; border-radius: var(--r-sm); font-size: 11.5px; }
@@ -1786,6 +1840,7 @@ button.quick-btn { font: inherit; font-size: 11px; font-weight: 700; }
 .receber-resumo { border-radius: var(--r-md); margin-bottom: var(--sp-3); }
 
 @media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
   .fld, .chip, .filter-chip, .btn-acao, .btn-sec, .btn-perigo, .pay-principal, .pay-sec { transition: none; }
   .btn-acao:active, .btn-sec:active, .btn-perigo:active { transform: none; }
 }
