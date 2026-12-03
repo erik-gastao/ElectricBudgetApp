@@ -1,0 +1,103 @@
+<svg width="0" height="0" style="position:absolute">
+ <defs>
+  <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-agenda" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-orcamento" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/></symbol>
+  <symbol id="i-pagamento" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.6"/><path d="M6 9.5v.01M18 15.5v.01"/></symbol>
+  <symbol id="i-clientes" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.4c1.9.8 3 2.8 3 5.6"/></symbol>
+  <symbol id="i-materiais" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M12 10v7M9 14l3 3 3-3"/></symbol>
+  <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-relatorio" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/></symbol>
+  <symbol id="i-agendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></symbol>
+  <symbol id="i-novo-orc" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M12.5 11v6M9.5 14h6"/></symbol>
+  <symbol id="i-receber" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></symbol>
+ </defs>
+</svg>
+<style>
+ .ic{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+ .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;font-family:system-ui,sans-serif}
+ .cell{background:#fff;border:1.5px solid #DCE5FB;border-radius:12px;padding:12px 6px;text-align:center;color:#1D4ED8;font-size:11px;font-weight:700}
+ .cell span{display:block;color:#0B1530;margin-top:6px}
+ .sty{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+ .sbox{background:#F4F7FF;border-radius:14px;padding:14px;display:flex;gap:14px;color:#1D4ED8}
+ .s-duo .ic{fill:#DCE5FB}
+ .s-grosso .ic{stroke-width:2.6}
+ .ph{width:280px;height:430px;border:8px solid #111;border-radius:30px;overflow:hidden;font-family:system-ui,sans-serif;font-size:12px;background:#F4F7FF;color:#0B1530;position:relative;margin:0 auto}
+ .ph *{box-sizing:border-box}
+ .dim{position:absolute;inset:0;background:rgba(11,21,48,.35)}
+ .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:14px 14px 18px}
+ .it{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#F4F7FF;margin-bottom:8px;font-weight:700;font-size:13px}
+ .it .bx{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+ .it small{display:block;font-weight:500;color:#53608A;font-size:11px}
+ .tabs{display:flex;align-items:flex-end;justify-content:space-around;background:#fff;border-top:1px solid #DCE5FB;padding:6px 4px 10px;position:absolute;left:0;right:0;bottom:0}
+ .tab{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9.5px;font-weight:700;color:#7A86A8;width:54px}
+ .tab .ic{width:24px;height:24px}
+ .tab.on{color:#1D4ED8}.tab.on .ic{fill:#DCE5FB}
+ .plus{width:52px;height:52px;border-radius:50%;background:#FACC15;color:#1D1300;display:flex;align-items:center;justify-content:center;margin-top:-26px;box-shadow:0 4px 12px rgba(29,78,216,.25)}
+</style>
+
+<h2>Ícones de cada operação</h2>
+<p class="subtitle">Desenhados no mesmo traço, no lugar dos emojis. Escolha o estilo embaixo.</p>
+
+<div class="section">
+<div class="grid">
+ <div class="cell"><svg class="ic"><use href="#i-inicio"/></svg><span>Início</span></div>
+ <div class="cell"><svg class="ic"><use href="#i-agenda"/></svg><span>Agenda</span></div>
+ <div class="cell"><svg class="ic"><use href="#i-orcamento"/></svg><span>Orçamentos</span></div>
+ <div class="cell"><svg class="ic"><use href="#i-pagamento"/></svg><span>Pagamentos</span></div>
+ <div class="cell"><svg class="ic"><use href="#i-clientes"/></svg><span>Clientes</span></div>
+ <div class="cell"><svg class="ic"><use href="#i-materiais"/></svg><span>Materiais</span></div>
+ <div class="cell"><svg class="ic"><use href="#i-pdf"/></svg><span>PDFs</span></div>
+ <div class="cell"><svg class="ic"><use href="#i-relatorio"/></svg><span>Relatório</span></div>
+ <div class="cell"><svg class="ic"><use href="#i-sino"/></svg><span>Notificações</span></div>
+ <div class="cell"><svg class="ic"><use href="#i-busca"/></svg><span>Buscar</span></div>
+ <div class="cell"><svg class="ic"><use href="#i-agendar"/></svg><span>Agendar</span></div>
+ <div class="cell"><svg class="ic"><use href="#i-novo-orc"/></svg><span>Novo orçamento</span></div>
+ <div class="cell"><svg class="ic"><use href="#i-receber"/></svg><span>Registrar pagamento</span></div>
+</div>
+</div>
+
+<div class="section">
+<h3>Ao tocar no + amarelo</h3>
+<div class="ph">
+ <div style="padding:14px;color:#53608A">(home ao fundo)</div>
+ <div class="dim"></div>
+ <div class="sheet">
+  <div class="it"><div class="bx" style="background:#DCE5FB;color:#1D4ED8"><svg class="ic"><use href="#i-agendar"/></svg></div><div>Agendar serviço<small>marcar dia e hora com um cliente</small></div></div>
+  <div class="it"><div class="bx" style="background:#FEF9C3;color:#713F12"><svg class="ic"><use href="#i-novo-orc"/></svg></div><div>Novo orçamento<small>montar com materiais e mão de obra</small></div></div>
+  <div class="it"><div class="bx" style="background:#DCFCE7;color:#166534"><svg class="ic"><use href="#i-receber"/></svg></div><div>Registrar pagamento<small>lançar o que o cliente pagou</small></div></div>
+ </div>
+</div>
+<p class="subtitle" style="text-align:center;margin-top:8px">Cada operação com o ícone e a cor dela, pra você achar sem ler.</p>
+</div>
+
+<div class="section">
+<h3>Estilo do traço</h3>
+<div class="options">
+ <div class="option" data-choice="linha" onclick="toggleSelect(this)"><div class="letter">A</div><div class="content"><h3>Linha fina</h3>
+  <div class="sbox"><svg class="ic"><use href="#i-agenda"/></svg><svg class="ic"><use href="#i-orcamento"/></svg><svg class="ic"><use href="#i-pagamento"/></svg><svg class="ic"><use href="#i-clientes"/></svg></div>
+  <p>Leve e moderno. No sol forte pode ficar fraco.</p></div></div>
+ <div class="option" data-choice="grosso" onclick="toggleSelect(this)"><div class="letter">B</div><div class="content"><h3>Linha grossa (minha recomendação)</h3>
+  <div class="sbox s-grosso"><svg class="ic"><use href="#i-agenda"/></svg><svg class="ic"><use href="#i-orcamento"/></svg><svg class="ic"><use href="#i-pagamento"/></svg><svg class="ic"><use href="#i-clientes"/></svg></div>
+  <p>Mesmo desenho, traço mais forte: lê melhor no sol. A aba ativa fica preenchida.</p></div></div>
+ <div class="option" data-choice="duo" onclick="toggleSelect(this)"><div class="letter">C</div><div class="content"><h3>Linha + preenchimento claro</h3>
+  <div class="sbox s-duo"><svg class="ic"><use href="#i-agenda"/></svg><svg class="ic"><use href="#i-orcamento"/></svg><svg class="ic"><use href="#i-pagamento"/></svg><svg class="ic"><use href="#i-clientes"/></svg></div>
+  <p>Mais "cheio" e amigável. Pesa um pouco mais na tela.</p></div></div>
+</div>
+</div>
+
+<div class="section">
+<h3>Na barra de abas</h3>
+<div class="ph" style="height:200px">
+ <div style="padding:14px;color:#53608A">…</div>
+ <div class="tabs s-grosso">
+  <div class="tab on"><svg class="ic"><use href="#i-inicio"/></svg>Início</div>
+  <div class="tab"><svg class="ic"><use href="#i-agenda"/></svg>Agenda</div>
+  <div class="plus"><svg class="ic" style="stroke-width:3"><path d="M12 5v14M5 12h14"/></svg></div>
+  <div class="tab"><svg class="ic"><use href="#i-orcamento"/></svg>Orçamentos</div>
+  <div class="tab"><svg class="ic"><use href="#i-pagamento"/></svg>Pagamentos</div>
+ </div>
+</div>
+</div>

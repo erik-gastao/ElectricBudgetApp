@@ -1,0 +1,99 @@
+<style>
+  .phone{width:300px;margin:0 auto;border:8px solid #1b1b1b;border-radius:28px;overflow:hidden;background:#FFFBF5;font-family:system-ui,sans-serif;color:#1E3A5F;font-size:13px}
+  .top{background:linear-gradient(135deg,#1E3A5F,#2E4F7A);color:#fff;padding:12px 14px;border-bottom:3px solid #F5A623;font-weight:700}
+  .body{padding:12px;display:flex;flex-direction:column;gap:10px}
+  .mes{display:flex;justify-content:space-between;align-items:center;font-weight:700;letter-spacing:.5px}
+  .mes span.a{background:#FFF3DE;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;color:#D9890A}
+  .card{background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 4px rgba(30,58,95,.12)}
+  .hero{background:linear-gradient(135deg,#1E3A5F,#2E4F7A);color:#fff}
+  .lbl{font-size:10px;letter-spacing:1px;opacity:.75;text-transform:uppercase;font-weight:700}
+  .big{font-size:28px;font-weight:800}
+  .up{color:#2ecc71;font-weight:700;font-size:12px}
+  .bar{height:8px;border-radius:4px;display:flex;overflow:hidden;margin-top:6px}
+  .row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0e6d6}
+  .row:last-child{border:0}
+  .late{color:#e74c3c;font-weight:700}
+  .soon{color:#D9890A;font-weight:700}
+  .chart{display:flex;align-items:flex-end;gap:4px;height:70px}
+  .chart div{flex:1;background:#F5A623;border-radius:3px 3px 0 0;position:relative}
+  .chart div.cur{background:#1E3A5F}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tabs{display:flex;background:#FFF3DE;border-radius:10px;padding:3px}
+  .tabs div{flex:1;text-align:center;padding:6px;border-radius:8px;font-weight:700;font-size:12px;color:#D9890A}
+  .tabs div.on{background:#fff;color:#1E3A5F;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .mini{font-size:18px;font-weight:800}
+  .alert{background:#fdecea;border-left:4px solid #e74c3c}
+</style>
+
+<h2>Qual organização da tela de Relatório faz mais sentido?</h2>
+<p class="subtitle">Mesmo conteúdo nas duas, com as cores atuais do app. A diferença é a ordem e como você navega. Clique pra marcar.</p>
+
+<div class="cards">
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="phone">
+        <div class="top">📊 Relatório</div>
+        <div class="body">
+          <div class="mes"><span class="a">‹</span>NOVEMBRO 2026<span class="a">›</span></div>
+          <div class="card hero">
+            <div class="lbl">Lucro do mês</div>
+            <div class="big">R$ 4.200 <span class="up">▲ 18%</span></div>
+            <div style="font-size:11px;opacity:.85">recebido R$ 6.900 · vs out R$ 3.560</div>
+            <div class="bar"><div style="width:61%;background:#F5A623"></div><div style="width:39%;background:rgba(255,255,255,.35)"></div></div>
+            <div style="font-size:10px;opacity:.8;margin-top:3px">■ mão de obra 4.200 &nbsp; □ material 2.700</div>
+          </div>
+          <div class="card alert">
+            <div class="lbl" style="color:#e74c3c;opacity:1">Quem deve · R$ 1.850</div>
+            <div class="row"><span>João Silva</span><span class="late">R$ 900 · 12d</span></div>
+            <div class="row"><span>Ana Costa</span><span class="soon">R$ 950 · vence 05/12</span></div>
+          </div>
+          <div class="card">
+            <div class="lbl">Lucro · 12 meses</div>
+            <div class="chart"><div style="height:30%"></div><div style="height:45%"></div><div style="height:38%"></div><div style="height:60%"></div><div style="height:52%"></div><div style="height:70%"></div><div style="height:48%"></div><div style="height:66%"></div><div style="height:58%"></div><div style="height:55%"></div><div style="height:72%"></div><div class="cur" style="height:85%"></div></div>
+          </div>
+          <div class="grid2">
+            <div class="card"><div class="lbl">Ticket médio</div><div class="mini">R$ 700</div></div>
+            <div class="card"><div class="lbl">Aprovação</div><div class="mini">62%</div></div>
+          </div>
+          <div class="card"><div class="lbl">Top clientes</div><div class="row"><span>Pedro M.</span><b>R$ 1.400</b></div><div class="row"><span>Lúcia R.</span><b>R$ 980</b></div></div>
+          <div class="card"><div class="lbl">Agenda</div>✅ 14 concluídos · ❌ 2 não aconteceram</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A · Uma página só, rolando</h3>
+      <p>Tudo numa tela, na ordem de importância: lucro, quem deve, gráfico, números e agenda. Você abre e rola. É a mais simples.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="phone">
+        <div class="top">📊 Relatório</div>
+        <div class="body">
+          <div class="tabs"><div class="on">Mês</div><div>Quem deve</div><div>Ano</div></div>
+          <div class="mes"><span class="a">‹</span>NOVEMBRO 2026<span class="a">›</span></div>
+          <div class="grid2">
+            <div class="card hero" style="grid-column:span 2">
+              <div class="lbl">Lucro do mês</div>
+              <div class="big">R$ 4.200 <span class="up">▲ 18%</span></div>
+              <div class="bar"><div style="width:61%;background:#F5A623"></div><div style="width:39%;background:rgba(255,255,255,.35)"></div></div>
+              <div style="font-size:10px;opacity:.8;margin-top:3px">■ mão de obra 4.200 &nbsp; □ material 2.700</div>
+            </div>
+            <div class="card"><div class="lbl">Recebido</div><div class="mini">R$ 6.900</div></div>
+            <div class="card"><div class="lbl">A receber</div><div class="mini late">R$ 1.850</div></div>
+            <div class="card"><div class="lbl">Ticket médio</div><div class="mini">R$ 700</div></div>
+            <div class="card"><div class="lbl">Aprovação</div><div class="mini">62%</div></div>
+          </div>
+          <div class="card"><div class="lbl">Top clientes do mês</div><div class="row"><span>Pedro M.</span><b>R$ 1.400</b></div><div class="row"><span>Lúcia R.</span><b>R$ 980</b></div></div>
+          <div class="card"><div class="lbl">Agenda</div>✅ 14 · ❌ 2</div>
+          <div style="text-align:center;font-size:11px;opacity:.6">aba “Quem deve”: lista completa de devedores<br>aba “Ano”: gráfico 12 meses + top do ano</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B · Três abas: Mês / Quem deve / Ano</h3>
+      <p>Cada pergunta tem sua aba. A tela do mês fica curta e direta, e os devedores e o histórico ganham espaço próprio. Em compensação, você precisa tocar pra ver cada parte.</p>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,77 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap">
+<style>
+ :root{--ease:cubic-bezier(.2,0,0,1)}
+ .demo{font-family:Inter,sans-serif;color:#0B1530}
+ .stage{position:relative;width:260px;height:300px;margin:8px auto 4px;border:6px solid #111;border-radius:24px;overflow:hidden;background:#F4F7FF}
+ .stage *{box-sizing:border-box}
+ .btn-y{background:#FACC15;color:#1D1300;border:0;border-radius:12px;padding:12px 18px;font:800 13px Inter,sans-serif;cursor:pointer;transition:transform 120ms var(--ease),box-shadow 120ms var(--ease);box-shadow:0 4px 10px rgba(29,78,216,.2)}
+ .btn-y:active{transform:scale(.96);box-shadow:0 1px 3px rgba(29,78,216,.2)}
+ .play{display:block;margin:6px auto 0;background:#1D4ED8;color:#fff;border:0;border-radius:8px;padding:6px 12px;font:700 11px Inter,sans-serif;cursor:pointer}
+ .crd{background:#fff;border:1.5px solid #DCE5FB;border-radius:12px;padding:10px;margin:8px 10px;font-size:12px;font-weight:700}
+ /* tela */
+ .scr{position:absolute;inset:0;padding:10px;transition:transform 300ms var(--ease),opacity 300ms var(--ease)}
+ .scr.b{transform:translateX(100%)}
+ .stage.go .scr.a{transform:translateX(-25%);opacity:.4}
+ .stage.go .scr.b{transform:none}
+ .scr.b{background:#F4F7FF;box-shadow:-6px 0 16px rgba(0,0,0,.08)}
+ .bar{background:#1D4ED8;color:#fff;margin:-10px -10px 8px;padding:12px;font-weight:800}
+ /* cartões */
+ @keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+ .stage.in .crd{animation:up 320ms var(--ease) both}
+ .stage.in .crd:nth-child(2){animation-delay:50ms}.stage.in .crd:nth-child(3){animation-delay:100ms}.stage.in .crd:nth-child(4){animation-delay:150ms}
+ /* sheet */
+ .dim{position:absolute;inset:0;background:rgba(11,21,48,0);transition:background 250ms var(--ease);pointer-events:none}
+ .sh{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;padding:12px;transform:translateY(100%);transition:transform 300ms var(--ease)}
+ .stage.op .dim{background:rgba(11,21,48,.35)}
+ .stage.op .sh{transform:none}
+ .it{padding:11px;border-radius:10px;background:#F4F7FF;margin-bottom:6px;font-size:12px;font-weight:700}
+ /* toast */
+ .toast{position:absolute;left:12px;right:12px;bottom:14px;background:#0B1530;color:#fff;border-radius:12px;padding:11px 12px;font-size:12px;font-weight:600;transform:translateY(140%);opacity:0;transition:transform 300ms var(--ease),opacity 300ms var(--ease)}
+ .stage.ts .toast{transform:none;opacity:1}
+ /* check */
+ .ck{width:70px;height:70px;border-radius:50%;background:#DCFCE7;display:flex;align-items:center;justify-content:center;margin:70px auto 10px;transform:scale(.6);opacity:0}
+ .ck path{stroke:#166534;stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;stroke-dashoffset:30}
+ @keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+ @keyframes draw{to{stroke-dashoffset:0}}
+ .stage.ok .ck{animation:pop 350ms var(--ease) forwards}
+ .stage.ok .ck path{animation:draw 300ms 200ms var(--ease) forwards}
+ .num{font-size:24px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin-top:90px}
+</style>
+
+<h2>Quais movimentos o app deve ter?</h2>
+<p class="subtitle">Toque em "ver de novo" em cada um. Marque todos os que você quer (pode marcar vários).</p>
+
+<div class="options demo" data-multiselect>
+
+ <div class="option" data-choice="toque" onclick="toggleSelect(this)"><div class="letter">1</div><div class="content"><h3>Botão afunda ao tocar</h3>
+  <div class="stage" style="height:120px;display:flex;align-items:center;justify-content:center" onclick="event.stopPropagation()"><button class="btn-y">+ Novo orçamento</button></div>
+  <p>Aperte e segure o botão. Confirma que o toque pegou, mesmo no sol. 0,12 s.</p></div></div>
+
+ <div class="option" data-choice="tela" onclick="toggleSelect(this)"><div class="letter">2</div><div class="content"><h3>Troca de tela deslizando</h3>
+  <div class="stage" id="s-tela"><div class="scr a"><div class="bar">Início</div><div class="crd">João Silva · 08:00</div><div class="crd">Ana Costa · 14:00</div></div><div class="scr b"><div class="bar">‹ João Silva</div><div class="crd">Troca de quadro</div><div class="crd">Rua das Flores, 120</div></div></div>
+  <button class="play" onclick="event.stopPropagation();var s=document.getElementById('s-tela');s.classList.toggle('go')">ver de novo</button>
+  <p>A tela nova entra pela direita, a antiga recua. Você sente que "entrou" e que dá pra voltar. 0,3 s.</p></div></div>
+
+ <div class="option" data-choice="cartoes" onclick="toggleSelect(this)"><div class="letter">3</div><div class="content"><h3>Cartões entrando em sequência</h3>
+  <div class="stage" id="s-in"><div style="height:6px"></div><div class="crd">Pedro Lima · R$ 300,00</div><div class="crd">Maria Souza · R$ 1.140,00</div><div class="crd">Ana Costa · R$ 410,00</div><div class="crd">Carlos Reis · R$ 220,00</div></div>
+  <button class="play" onclick="event.stopPropagation();var s=document.getElementById('s-in');s.classList.remove('in');void s.offsetWidth;s.classList.add('in')">ver de novo</button>
+  <p>As listas sobem uma atrás da outra ao abrir. Dá acabamento, sem atrasar (tudo em 0,5 s).</p></div></div>
+
+ <div class="option" data-choice="menu" onclick="toggleSelect(this)"><div class="letter">4</div><div class="content"><h3>Menu do + subindo</h3>
+  <div class="stage" id="s-op"><div class="crd">…home…</div><div class="dim"></div><div class="sh"><div class="it">Agendar serviço</div><div class="it">Novo orçamento</div><div class="it">Registrar pagamento</div></div></div>
+  <button class="play" onclick="event.stopPropagation();document.getElementById('s-op').classList.toggle('op')">ver de novo</button>
+  <p>O menu sobe de baixo e o fundo escurece. 0,3 s.</p></div></div>
+
+ <div class="option" data-choice="toast" onclick="toggleSelect(this)"><div class="letter">5</div><div class="content"><h3>Aviso que aparece e some</h3>
+  <div class="stage" id="s-ts"><div class="crd">…</div><div class="toast">✓ Pagamento registrado</div></div>
+  <button class="play" onclick="event.stopPropagation();var s=document.getElementById('s-ts');s.classList.add('ts');setTimeout(function(){s.classList.remove('ts')},2200)">ver de novo</button>
+  <p>Mensagem curta embaixo depois de salvar algo, some sozinha.</p></div></div>
+
+ <div class="option" data-choice="check" onclick="toggleSelect(this)"><div class="letter">6</div><div class="content"><h3>Check ao concluir</h3>
+  <div class="stage" id="s-ok"><div class="ck"><svg width="36" height="36" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><div style="text-align:center;font-weight:800">Pago!</div></div>
+  <button class="play" onclick="event.stopPropagation();var s=document.getElementById('s-ok');s.classList.remove('ok');void s.offsetWidth;s.classList.add('ok')">ver de novo</button>
+  <p>Ao marcar pago / aprovado / serviço feito: o check se desenha. A recompensa do trabalho fechado.</p></div></div>
+
+</div>
+<p class="subtitle" style="text-align:center">Minha recomendação: todos os 6, todos curtos (até 0,35 s). Se o celular estiver com "reduzir animações" ligado, o app desliga tudo sozinho.</p>
+<script>setTimeout(function(){document.getElementById('s-in').classList.add('in')},300)</script>
