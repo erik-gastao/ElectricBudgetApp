@@ -1386,7 +1386,7 @@
   .serv-vazio { font-size: 11px; color: var(--ink-2); }
   .serv-chip {
     display: inline-flex; align-items: center; gap: 6px;
-    background: var(--bg); border: 1.5px solid var(--line); border-radius: 14px;
+    background: var(--bg); border: 1.5px solid var(--line-ctl); border-radius: 14px;
     padding: 4px 6px 4px 10px; font-size: 12px; font-weight: 700; color: var(--ink);
   }
   .serv-chip-txt { cursor: pointer; }
