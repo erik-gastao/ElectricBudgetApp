@@ -5642,7 +5642,8 @@ function moedaPdf(v) {
 }
 
 /* Paleta do PDF (RGB) — as mesmas cores do app (spec do redesign §6). */
-var PDF_COR = { brand: [29, 78, 216], brandBg: [244, 247, 255], line: [220, 229, 251], zebra: [247, 249, 255], ink: [11, 21, 48], ink2: [83, 96, 138], ink3: [122, 134, 168], action: [250, 204, 21], onAction: [29, 19, 0], verde: [22, 101, 52], verdeBg: [220, 252, 231], verdeFilete: [34, 197, 94], vermelho: [153, 27, 27], vermelhoBg: [254, 226, 226], onBrand2: [199, 215, 254], stHoje: [254, 249, 195], stHojeFg: [113, 63, 18] };
+/* tests/orcamento.test.js lê esta linha com uma regex de linha única: mantenha numa linha só. */
+var PDF_COR = { brand: [29, 78, 216], brandBg: [244, 247, 255], line: [220, 229, 251], zebra: [247, 249, 255], ink: [11, 21, 48], ink2: [83, 96, 138], action: [250, 204, 21], onAction: [29, 19, 0], verde: [22, 101, 52], verdeBg: [220, 252, 231], verdeFilete: [34, 197, 94], vermelho: [153, 27, 27], vermelhoBg: [254, 226, 226], onBrand2: [199, 215, 254], stHoje: [254, 249, 195], stHojeFg: [113, 63, 18] };
 
 /* Linhas de contato do eletricista embaixo do nome, sem buraco quando
    algum campo do perfil está vazio. */
@@ -5713,7 +5714,7 @@ function rodapePdf(doc, W, M, extra) {
     doc.setLineWidth(0.3);
     doc.line(M, 284.5, W - M, 284.5);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(7);
-    doc.setTextColor.apply(doc, PDF_COR.ink3);
+    doc.setTextColor.apply(doc, PDF_COR.ink2);
     doc.text(txt, M, 289);
     doc.text(i + '/' + n, W - M, 289, { align: 'right' });
   }
@@ -5807,7 +5808,7 @@ function gerarPdfOrcamento(o, nomeForcado) {
     quebraPagina(18);
     y = secaoPdf(doc, M, y, 'MATERIAIS');
     doc.setFont('helvetica', 'bold'); doc.setFontSize(6.5);
-    doc.setTextColor.apply(doc, C.ink3);
+    doc.setTextColor.apply(doc, C.ink2);
     doc.text('ITEM', M + 2, y);
     doc.text('QTD', 130, y, { align: 'right' });
     doc.text('UNITÁRIO', 160, y, { align: 'right' });
@@ -5850,7 +5851,7 @@ function gerarPdfOrcamento(o, nomeForcado) {
       /* o cliente vê que o total da linha passa do preço de tabela e por quê */
       if (temAdic) {
         doc.setFont('helvetica', 'normal'); doc.setFontSize(7);
-        doc.setTextColor.apply(doc, C.ink3);
+        doc.setTextColor.apply(doc, C.ink2);
         doc.text('inclui adicional de ' + moedaPdf(adicionalMob(m)) + ' (complexidade do serviço)', M + 5, y + 4);
       }
       y += alt;
@@ -5924,11 +5925,11 @@ function gerarPdfOrcamento(o, nomeForcado) {
     } catch (e) {
       console.error('anexo pdf', e);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-      doc.setTextColor.apply(doc, C.ink3);
+      doc.setTextColor.apply(doc, C.ink2);
       doc.text('(imagem não pôde ser incorporada)', M, 28);
     }
     doc.setFont('helvetica', 'normal'); doc.setFontSize(7);
-    doc.setTextColor.apply(doc, C.ink3);
+    doc.setTextColor.apply(doc, C.ink2);
     doc.text(String(f.nome || '').slice(0, 80), M, 280.5);
   });
 
