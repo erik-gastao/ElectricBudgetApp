@@ -54,3 +54,23 @@ test('direcaoTransicao: pilha cresce avança, encolhe volta, troca de aba é aba
   assert.strictEqual(ctx.direcaoTransicao(['h', 'a', 'b'], ['h', 'a'], false), 'volta');
   assert.strictEqual(ctx.direcaoTransicao(['h', 'a'], ['h', 'p'], true), 'aba');
 });
+
+test('pilhaAoTrocarAba: salvar pelo + não deixa o formulário na pilha', () => {
+  const ctx = carregar(['pilhaAoTrocarAba']);
+  /* + no Início → Pagamento → salvar: era [home, novo-pagamento, pagamentos] */
+  const p = j(ctx.pilhaAoTrocarAba('screen-pagamentos'));
+  assert.deepStrictEqual(p, ['screen-home', 'screen-pagamentos']);
+  assert.ok(p.indexOf('screen-novo-pagamento') === -1);
+  assert.deepStrictEqual(j(ctx.pilhaAoTrocarAba('screen-agenda')), ['screen-home', 'screen-agenda']);
+});
+
+test('pilhaParaAbrir: tela já na pilha sai de baixo e vai pro topo (avança)', () => {
+  const ctx = carregar(['pilhaParaAbrir', 'direcaoTransicao']);
+  const antes = ['screen-home', 'screen-pagamentos', 'screen-relatorio'];
+  const depois = j(ctx.pilhaParaAbrir(antes, 'screen-pagamentos'));
+  assert.deepStrictEqual(depois, ['screen-home', 'screen-relatorio', 'screen-pagamentos']);
+  /* voltar desempilha e cai no relatório */
+  assert.strictEqual(depois[depois.length - 2], 'screen-relatorio');
+  assert.deepStrictEqual(j(ctx.pilhaParaAbrir(['screen-home', 'screen-relatorio'], 'screen-pagamentos')),
+    ['screen-home', 'screen-relatorio', 'screen-pagamentos']);
+});

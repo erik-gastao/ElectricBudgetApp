@@ -32,12 +32,17 @@ test('somarDias: soma e subtrai sem sair do formato local', () => {
   assert.strictEqual(ctx.somarDias('2026-12-31', 1), '2027-01-01');
 });
 
-test('fmtBRResumo: reais inteiros, zero sem NaN nem -0, centavos só abaixo de R$ 1', () => {
-  const fmtBR = (v) => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const ctx = carregar(['fmtBRResumo'], { fmtBR });
-  assert.strictEqual(ctx.fmtBRResumo(0), 'R$ 0');
-  assert.strictEqual(ctx.fmtBRResumo(undefined), 'R$ 0');
-  assert.strictEqual(ctx.fmtBRResumo(-0.2), 'R$ 0');
-  assert.strictEqual(ctx.fmtBRResumo(12345.67), 'R$ 12.346');
-  assert.strictEqual(ctx.fmtBRResumo(0.4), 'R$ 0,40');
+test('relBR (resumos de Pagamentos): centavos como no Início, zero sem NaN nem -0', () => {
+  const ctx = carregar(['relBR', 'fmtBR', 'round2']);
+  assert.strictEqual(ctx.relBR(0), 'R$ 0,00');
+  assert.strictEqual(ctx.relBR(undefined), 'R$ 0,00');
+  assert.strictEqual(ctx.relBR(-0.001), 'R$ 0,00');
+  assert.strictEqual(ctx.relBR(12995.67), 'R$ 12.995,67');
+  assert.strictEqual(ctx.relBR(0.4), 'R$ 0,40');
+});
+
+test('sanitizarNomeArq: caracteres de controle viram espaço', () => {
+  const ctx = carregar(['sanitizarNomeArq']);
+  assert.strictEqual(ctx.sanitizarNomeArq('Orc\u0000a\u001fb\u007fc.pdf'), 'Orc a b c');
+  assert.strictEqual(ctx.sanitizarNomeArq('Ana/Silva: obra'), 'Ana Silva obra');
 });

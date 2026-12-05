@@ -171,3 +171,10 @@ test('primeiroMesComDado: menor mês entre recebimentos, orçamentos e agenda', 
   assert.strictEqual(ctx.somaMeses('2026-01', -1), '2025-12');
   assert.strictEqual(ctx.somaMeses('2026-11', 2), '2027-01');
 });
+
+test('relQtdMeses: 12 no mínimo, rola até o 1º mês, nunca mais que 60', () => {
+  const ctx = carregar(['relQtdMeses', 'somaMeses'], { REL_MAX_MESES: 60 });
+  assert.strictEqual(ctx.relQtdMeses('2026-12', '2026-12'), 12);
+  assert.strictEqual(ctx.relQtdMeses('2026-12', '2025-01'), 24);
+  assert.strictEqual(ctx.relQtdMeses('2026-12', '0226-03'), 60);
+});

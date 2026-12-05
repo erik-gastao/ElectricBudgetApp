@@ -914,15 +914,6 @@ function renderPagamentos() {
   }).join('');
 }
 
-/* valor curto pros três resumos (cabem lado a lado em 320 px): reais
-   inteiros; centavos só quando o total é menor que R$ 1 */
-function fmtBRResumo(v) {
-  var n = Number(v) || 0;
-  if (!(n > 0)) n = 0;
-  if (n > 0 && n < 1) return fmtBR(n);
-  return fmtBR(Math.round(n)).replace(/,00$/, '');
-}
-
 function renderPaySummary() {
   var hoje = hojeLocal();
   var d = new Date(); d.setDate(d.getDate() - 7);
@@ -937,11 +928,12 @@ function renderPaySummary() {
       if (r.data.indexOf(mesAtualPrefixo()) === 0) mes += Number(r.valor) || 0;
     });
   });
-  var e1 = document.getElementById('pay-sum-semana'); if (e1) e1.textContent = fmtBRResumo(semana);
-  var e2 = document.getElementById('pay-sum-mes');    if (e2) e2.textContent = fmtBRResumo(mes);
+  var e1 = document.getElementById('pay-sum-semana'); if (e1) e1.textContent = relBR(semana);
+  var e2 = document.getElementById('pay-sum-mes');    if (e2) e2.textContent = relBR(mes);
 
+  /* com centavos, igual ao Início e ao relatório (mesmo número nas três telas) */
   var aberto = totalEmAberto(pagamentos);
-  var e3 = document.getElementById('pay-sum-aberto'); if (e3) e3.textContent = fmtBRResumo(aberto);
+  var e3 = document.getElementById('pay-sum-aberto'); if (e3) e3.textContent = relBR(aberto);
 }
 
 function filterPagamentos(el) {
@@ -1018,7 +1010,8 @@ function salvarPagamento() {
     document.querySelector('#pay-forma-row .filter-chip').classList.add('active');
     document.querySelectorAll('#pay-status-row .filter-chip').forEach(function(c) { c.classList.remove('active'); });
     document.querySelector('#pay-status-row .filter-chip').classList.add('active');
-    goTo('screen-pagamentos');
+    /* zera a pilha como troca de aba: o formulário não fica pro voltar */
+    irParaAba('screen-pagamentos');
   });
 }
 
@@ -1266,7 +1259,7 @@ function sanitizarNomeArq(nome) {
   var n = String(nome || '')
     .replace(/\.pdf$/i, '')
     .replace(/[\\/:*?"<>|]/g, ' ')
-    .replace(/[ -]/g, ' ')
+    .replace(/[\x00-\x1f\x7f]/g, ' ')
     .replace(/\s+/g, ' ')
     .replace(/^[\s.]+/, '')
     .replace(/[\s.]+$/, '');
@@ -3109,7 +3102,9 @@ function salvarAgendamento() {
     document.getElementById('ag-hora-input').value = '';
     document.getElementById('ag-obs-input').value = '';
     _agendaDia = data; _agendaModo = 'semana';
-    goTo('screen-agenda');
+    /* zera a pilha como troca de aba: o formulário não fica pro voltar */
+    _navStack = pilhaAoTrocarAba('screen-agenda');
+    goTo('screen-agenda', true, 'aba');
     refreshAgendaUI();
   });
 }
@@ -6717,7 +6712,7 @@ function relResetar() { _relAba = 'mes'; _relMes = null; }
 
 function relDados() { return { pagamentos: pagamentos, orcamentos: orcamentos, agendamentos: agendamentos }; }
 
-/* fmtBR sem "R$ -0,00" */
+/* fmtBR sem "R$ -0,00" nem NaN (relatório e resumos de Pagamentos) */
 function relBR(v) { return fmtBR(round2(Number(v) || 0) + 0); }
 
 /* valor curto em cima da barra: 850 · 4,2k · 1,3M */
@@ -6754,7 +6749,11 @@ function relAbrirMes(prefixo) {
 function relAbrirPagamento(id) {
   _payExpandido = id;
   document.querySelectorAll('#screen-pagamentos .filter-chip').forEach(function(c, i) { c.classList.toggle('active', i === 0); });
-  goTo('screen-pagamentos');
+  /* Pagamentos já na pilha (aba Pagamentos → relatório): tira a entrada
+     antiga e empilha de novo, senão o goTo cortaria a pilha até ela e o
+     voltar pularia o relatório */
+  _navStack = pilhaParaAbrir(_navStack, 'screen-pagamentos');
+  goTo('screen-pagamentos', true, 'avanca');
   var card = document.querySelector('#pay-list [data-id="' + id + '"]');
   if (card && card.scrollIntoView) card.scrollIntoView({ block: 'center' });
 }
@@ -6886,16 +6885,23 @@ function renderRelDeve() {
     }).join('');
 }
 
+/* quantas barras no Ano: 12 no mínimo; com histórico maior, rola pra trás
+   até o 1º mês com dado, no máximo 60 (data absurda não gera mil barras) */
+var REL_MAX_MESES = 60;
+function relQtdMeses(atual, primeiro) {
+  var n = 12;
+  while (n < REL_MAX_MESES && somaMeses(atual, -(n - 1)) > primeiro) n++;
+  return n;
+}
+
 function renderRelAno() {
   var box = document.getElementById('rel-painel-ano');
   if (!box) return;
   var dados = relDados();
   var atual = mesAtualPrefixo();
   var primeiro = primeiroMesComDado(dados) || atual;
-  /* 12 barras no mínimo; com histórico maior, rola pra trás até o 1º mês */
-  var n = 12;
-  while (somaMeses(atual, -(n - 1)) > primeiro) n++;
-  var meses = lucroPorMes(dados, atual, n);
+  if (primeiro > atual) primeiro = atual;
+  var meses = lucroPorMes(dados, atual, relQtdMeses(atual, primeiro));
   var max = Math.max.apply(null, meses.map(function(m) { return m.lucro; }));
   var selecionado = _relMes || atual;
 
@@ -6908,9 +6914,12 @@ function renderRelAno() {
       var nome = _meses[mm - 1];
       var h = m.lucro > EPS ? Math.max(4, Math.round(m.lucro / max * 100)) : 0;
       var ano = (mm === 1 || i === 0) ? '<small>' + m.prefixo.slice(2, 4) + '</small>' : '';
+      /* antes do 1º mês com dado a aba Mês não abre: barra fica inerte */
+      var antes = m.prefixo < primeiro;
       return '<button type="button" class="rel-barra' + (m.prefixo === selecionado ? ' on' : '') + '"'
-        + ' onclick="relAbrirMes(\'' + m.prefixo + '\')"'
-        + ' aria-label="' + nome.charAt(0) + nome.slice(1).toLowerCase() + ' ' + m.prefixo.slice(0, 4) + ': ' + relBR(m.lucro) + '. Abrir o mês">'
+        + (antes ? ' disabled aria-disabled="true"' : ' onclick="relAbrirMes(\'' + m.prefixo + '\')"')
+        + ' aria-label="' + nome.charAt(0) + nome.slice(1).toLowerCase() + ' ' + m.prefixo.slice(0, 4) + ': ' + relBR(m.lucro)
+        + (antes ? '. Sem registros' : '. Abrir o mês') + '">'
         + '<span class="rel-barra-v">' + relCurto(m.lucro) + '</span>'
         + '<span class="rel-barra-col"><span class="rel-barra-fill" style="height:' + h + '%"></span></span>'
         + '<span class="rel-barra-m">' + nome.slice(0, 3) + ano + '</span>'
@@ -7054,6 +7063,12 @@ function animarListaSeNova(id, el) {
   document.querySelectorAll('.entra-lista').forEach(function(x) { x.classList.remove('entra-lista'); });
   sb.classList.add('entra-lista');
   _listaTimer = setTimeout(function() { sb.classList.remove('entra-lista'); }, 700);
+}
+
+/* abrir "por cima" uma tela que já está mais embaixo na pilha (link de
+   outra tela): tira a entrada antiga e empilha no topo */
+function pilhaParaAbrir(pilha, id) {
+  return pilha.filter(function(t) { return t !== id; }).concat([id]);
 }
 
 function pilhaAoTrocarAba(screenId) {
