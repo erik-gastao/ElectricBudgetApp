@@ -1,4 +1,4 @@
-# Próximos passos — retomar daqui (atualizado em 2026-12-05)
+# Próximos passos — retomar daqui (atualizado em 2026-12-05, após a v1.10.0)
 
 Lista original pedida pelo usuário, dividida em 6 projetos. Status:
 
@@ -6,23 +6,23 @@ Lista original pedida pelo usuário, dividida em 6 projetos. Status:
 |---|---|---|
 | 1 | Ajustes rápidos (preço editável no orçamento, nome do PDF `Cliente_Servico_DDMMAAAA`, prorrogar atrasado, categoria automática) | ✅ feito — commit `178b95c` |
 | 2 | Compromissos A CONFIRMAR + notificações profissionais | ✅ feito — commit `6347973` |
-| 3 | Análises completas (mês a mês, comparar, gráficos anteriores, bugs) | 🔍 implementado na branch `redesign`, aguardando aprovação — spec `docs/superpowers/specs/2026-12-02-relatorio-analises-design.md`; commit `8d09999` |
+| 3 | Análises completas (mês a mês, comparar, gráficos anteriores, bugs) | 🔍 ✅ lançado na v1.10.0 — spec `docs/superpowers/specs/2026-12-02-relatorio-analises-design.md`; commit `8d09999` |
 | 4 | Contatos: sincronizar ao voltar pro app; apagado desvincula | ✅ feito — `c91ed46`, `b8f2290` |
 | 5 | Auditoria: compromisso↔cliente por id, perfil do cliente, VER TODOS na home, agendar do orçamento | ✅ feito — `c3bff11`, `e8ab2a6`, `1083a2d` |
-| 6 | **Redesign: pesquisa + paleta com psicologia das cores, botões, animações, mockups antes de aplicar** | 🔍 implementado na branch `redesign`, aguardando aprovação — plano `docs/superpowers/plans/2026-12-03-redesign.md`, Tasks 0–11 feitas |
+| 6 | **Redesign: pesquisa + paleta com psicologia das cores, botões, animações, mockups antes de aplicar** | 🔍 ✅ lançado na v1.10.0 — plano `docs/superpowers/plans/2026-12-03-redesign.md`, Tasks 0–11 feitas |
 
 "Preços dinâmicos" foi descartado pelo usuário: virou o preço editável no orçamento (projeto 1).
 
 ## Pendências fora dos projetos
-- **Release v1.10.0 continua não publicada.** `app/versao.json` segue em 1.9.5, sem tag. Só publicar quando o usuário mandar
-  ("sobe a 1.10"): atualizar `ultima`/`notas`/`apk` no mesmo commit da tag `v1.10.0`.
+- **v1.10.0 lançada em 2026-12-05** (merge do redesign na `main` + tag). Usuário vai testar no celular e corrigir
+  numa versão nova (1.10.1+), sempre atualizando `versao.json` no mesmo commit da tag.
 - **Testar no celular** (APK) a parte nativa do projeto 2: lembretes com botões, alarme 30 min, pergunta
   "Como foi?" 2 h depois, resumo da manhã, cobrança escalonada, migração "marcar todos como concluídos".
 
-## Redesign pronto na branch `redesign` (não enviada pro GitHub): falta o usuário ver e aprovar
-Próximo passo (decidido em 2026-12-05: manter a branch até testar): o usuário testa o APK da branch no celular
-(voltar do Android, teclado nos formulários, abrir/compartilhar PDF, relatório) e depois decide o merge na `main`
-e a release v1.10.0. Botões ficaram em CAIXA ALTA de propósito (design só pedia letra normal nos títulos).
+## Redesign lançado na v1.10.0
+Próximo passo: o usuário testa a v1.10.0 no celular (voltar do Android, teclado nos formulários, abrir/compartilhar
+PDF, relatório, notificações) e traz o que achar para corrigir numa 1.10.1. Botões ficaram em CAIXA ALTA de
+propósito (design só pedia letra normal nos títulos).
 Plano: `docs/superpowers/plans/2026-12-03-redesign.md`. Fluxo usado: um agente implementa cada task, outro revisa, e
 depois o resultado é conferido no navegador.
 
