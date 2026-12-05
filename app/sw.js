@@ -5,7 +5,7 @@
    precisa ir à rede pra ler um header Date confiável.
    ================================================================ */
 
-var CACHE = 'electricbudget-v27';
+var CACHE = 'electricbudget-v30';
 
 var ASSETS = [
   './',
@@ -14,6 +14,10 @@ var ASSETS = [
   './js/db.js',
   './js/app.js',
   './vendor/jspdf.umd.min.js', /* PDF precisa funcionar offline (§7.2) */
+  './vendor/fonts/inter-400.woff2',
+  './vendor/fonts/inter-500.woff2',
+  './vendor/fonts/inter-700.woff2',
+  './vendor/fonts/inter-800.woff2',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',

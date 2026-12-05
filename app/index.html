@@ -13,7 +13,7 @@
      houver XSS. 'unsafe-inline' é necessário pelos handlers onclick e
      estilos inline herdados do protótipo. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://erik-gastao.github.io; object-src 'none'; base-uri 'self'; form-action 'none'">
-<meta name="theme-color" content="#1e3a5f">
+<meta name="theme-color" content="#1D4ED8">
 <!-- O app tem paleta própria (creme/âmbar/marinho) e não tem tema escuro.
      Sem esta declaração o WebView do Android 10+ aplica "algorithmic
      darkening" quando o celular está em modo escuro e inverte as cores,
@@ -29,11 +29,43 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+<symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-agenda" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="i-orcamento" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/></symbol>
+<symbol id="i-pagamento" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.6"/><path d="M6 9.5v.01M18 15.5v.01"/></symbol>
+<symbol id="i-clientes" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.4c1.9.8 3 2.8 3 5.6"/></symbol>
+<symbol id="i-materiais" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></symbol>
+<symbol id="i-pdf" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M12 10v7M9 14l3 3 3-3"/></symbol>
+<symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+<symbol id="i-sino-off" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0M4 4l16 16"/></symbol>
+<symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+<symbol id="i-relatorio" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/></symbol>
+<symbol id="i-agendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></symbol>
+<symbol id="i-novo-orc" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M12.5 11v6M9.5 14h6"/></symbol>
+<symbol id="i-receber" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></symbol>
+<symbol id="i-voltar" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-telefone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+<symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M4 20l1.3-4.2A8 8 0 1 1 8.3 18.8z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5"/></symbol>
+<symbol id="i-editar" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+<symbol id="i-apagar" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-fechar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-atualizar" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5"/></symbol>
+<symbol id="i-baixar" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></symbol>
+<symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 20V9M7.5 13 12 8.5 16.5 13M5 4h14"/></symbol>
+<symbol id="i-diagnostico" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></symbol>
+<symbol id="i-copiar" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></symbol>
+<symbol id="i-aviso" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 10v5M12 17.8v.01"/></symbol>
+<symbol id="i-alarme" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M4 5l3-2M20 5l-3-2"/></symbol>
+<symbol id="i-celular" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></symbol>
+</svg>
 <div class="phone">
 
 <div id="clock-banner" class="clock-banner" role="alert">
-<span>⚠️ O relógio do seu aparelho parece fora de hora. Vencimentos e alertas podem sair errados. Ative "data e hora automática" nas configurações do celular.</span>
-<button class="clock-banner-close" onclick="fecharAvisoRelogio()" aria-label="Dispensar aviso">✕</button>
+<span><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-aviso"/></svg> O relógio do seu aparelho parece fora de hora. Vencimentos e alertas podem sair errados. Ative "data e hora automática" nas configurações do celular.</span>
+<button class="clock-banner-close" onclick="fecharAvisoRelogio()" aria-label="Dispensar aviso"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-fechar"/></svg></button>
 </div>
 
 <!-- ===== HOME ===== -->
@@ -41,562 +73,437 @@
 <div class="topbar">
 <div class="topbar-row">
 <span class="topbar-title" onclick="goTo('screen-perfil-eletricista')" style="cursor:pointer;">Electric Budget</span>
-<span class="bell-icon" onclick="goTo('screen-notificacoes')" aria-label="Notificações" role="button">🔔<span class="bell-count" id="bell-count"></span></span>
+<span class="bell-icon" onclick="goTo('screen-notificacoes')" aria-label="Notificações" role="button"><svg class="ico" aria-hidden="true"><use href="#i-sino"/></svg><span class="bell-count" id="bell-count"></span></span>
 </div>
 </div>
 <div class="scroll-body">
-<div class="quick-btns">
-<div class="quick-btn" onclick="goTo('screen-clientes')" aria-label="Ir para clientes">CLIENTES</div>
-<div class="quick-btn" onclick="goTo('screen-materiais')" aria-label="Ir para materiais">MATERIAIS</div>
-<div class="quick-btn" onclick="goTo('screen-arquivos')" aria-label="Ir para os PDFs salvos">PDFs</div>
-</div>
+<div class="home-hero" id="home-destaque" onclick="irParaAba('screen-pagamentos')" role="button" aria-label="Ver pagamentos a receber"></div>
 <div class="home-search" role="search">
-<span class="home-search-icon" aria-hidden="true">🔍</span>
+<span class="home-search-icon" aria-hidden="true"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-busca"/></svg></span>
 <input id="home-search-input" placeholder="Buscar clientes, serviços, materiais..." type="search" oninput="buscaGlobal()" aria-label="Busca global"/>
 </div>
 <div id="home-search-results" class="search-results" aria-live="polite"></div>
 <div id="home-main-content">
+<div class="quick-btns">
+<div class="quick-btn" onclick="goTo('screen-clientes')" aria-label="Ir para clientes" role="button"><svg class="ico" aria-hidden="true"><use href="#i-clientes"/></svg>Clientes</div>
+<div class="quick-btn" onclick="goTo('screen-materiais')" aria-label="Ir para materiais" role="button"><svg class="ico" aria-hidden="true"><use href="#i-materiais"/></svg>Materiais</div>
+<div class="quick-btn" onclick="goTo('screen-arquivos')" aria-label="Ir para os PDFs salvos" role="button"><svg class="ico" aria-hidden="true"><use href="#i-pdf"/></svg>PDFs</div>
+<div class="quick-btn" onclick="goTo('screen-relatorio')" aria-label="Ir para o relatório" role="button"><svg class="ico" aria-hidden="true"><use href="#i-relatorio"/></svg>Relatório</div>
+</div>
 <div class="section-header">
-<span class="section-label">Minha Agenda</span>
-<span class="section-link" onclick="goTo('screen-agenda')" role="button">VER TODOS</span>
+<span class="section-label">Hoje</span>
+<span class="section-link" onclick="irParaAba('screen-agenda')" role="button">VER AGENDA</span>
 </div>
 <div id="home-agenda-list"></div>
 <div class="section-header">
-<span class="section-label">Orçamentos</span>
-<span class="section-link" onclick="abrirListaOrcamentos('TODOS')" role="button">VER TODOS</span>
+<span class="section-label">Precisa de você</span>
+<span class="section-link" id="home-precisa-mais" style="display:none" onclick="goTo('screen-notificacoes')" role="button">VER TODOS</span>
 </div>
-<div class="orc-row">
-<div class="orc-chip pendente" onclick="abrirListaOrcamentos('RASCUNHO')" aria-label="Ver orçamentos em rascunho">PENDENTES</div>
-<div class="orc-chip aguardando" onclick="abrirListaOrcamentos('ENVIADO')" aria-label="Ver orçamentos aguardando aprovação">AGUARDANDO</div>
+<div id="home-precisa-list"></div>
 </div>
-<div class="sub-label" style="margin-top:12px;">ÚLTIMOS</div>
-<div class="orc-home-scroll" id="home-orc-list"></div>
-<div class="section-header" style="margin-top:20px;">
-<span class="section-label">Pagamentos</span>
-<span><span class="section-link" onclick="goTo('screen-pagamentos')" role="button">VER TODOS</span> · <span class="section-link" onclick="goTo('screen-relatorio')" role="button">RELATÓRIO</span></span>
-</div>
-<div class="pay-home-scroll" id="pay-home-list"></div>
-</div>
-<div class="scroll-indicator" aria-hidden="true">▽</div>
 <div style="height:16px;"></div>
-</div>
-<div class="bottom-bar">
-<div class="bottom-action" onclick="goTo('screen-agenda')">
-<div class="fab">+</div>
-<div class="fab-label">Agendar</div>
-</div>
-<div class="bottom-action" onclick="novoOrcamento()">
-<div class="fab">+</div>
-<div class="fab-label">Novo<br/>Orçamento</div>
-</div>
 </div>
 </div>
 <!-- ===== PAGAMENTOS ===== -->
 <div class="screen" id="screen-pagamentos">
 <div class="topbar">
-<div class="topbar-row">
-<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+<div class="topbar-row tab-head">
 <span class="topbar-title">Pagamentos</span>
-<span style="width:40px;"></span>
+<button class="topbar-act" onclick="goTo('screen-relatorio')" aria-label="Ver relatório"><svg class="ico" aria-hidden="true"><use href="#i-relatorio"/></svg></button>
 </div>
 </div>
 <div class="scroll-body">
-<div class="section-label" style="margin-bottom:10px;">PAGAMENTOS</div>
 <div class="pay-summary-row">
 <div class="pay-summary-card">
-<div class="ps-label">ESTA SEMANA</div>
-<div class="ps-val" id="pay-sum-semana">R$ 0,00</div>
+<div class="ps-label">SEMANA</div>
+<div class="ps-val" id="pay-sum-semana">R$ 0</div>
 </div>
 <div class="pay-summary-card">
-<div class="ps-label">ESTE MÊS</div>
-<div class="ps-val" id="pay-sum-mes">R$ 0,00</div>
+<div class="ps-label">MÊS</div>
+<div class="ps-val" id="pay-sum-mes">R$ 0</div>
 </div>
 <div class="pay-summary-card aberto">
 <div class="ps-label">EM ABERTO</div>
-<div class="ps-val" id="pay-sum-aberto">R$ 0,00</div>
+<div class="ps-val" id="pay-sum-aberto">R$ 0</div>
 </div>
 </div>
 <div class="filter-row">
-<div class="filter-chip active" onclick="filterPagamentos(this)">TODOS</div>
-<div class="filter-chip" onclick="filterPagamentos(this)">PENDENTE</div>
-<div class="filter-chip" onclick="filterPagamentos(this)">ATRASADO</div>
-<div class="filter-chip" onclick="filterPagamentos(this)">PARCIAL</div>
-<div class="filter-chip" onclick="filterPagamentos(this)">PAGO</div>
-<div class="filter-chip" onclick="filterPagamentos(this)">ESTE MÊS</div>
+<div role="button" class="filter-chip active" onclick="filterPagamentos(this)">TODOS</div>
+<div role="button" class="filter-chip" onclick="filterPagamentos(this)">PENDENTE</div>
+<div role="button" class="filter-chip" onclick="filterPagamentos(this)">ATRASADO</div>
+<div role="button" class="filter-chip" onclick="filterPagamentos(this)">PARCIAL</div>
+<div role="button" class="filter-chip" onclick="filterPagamentos(this)">PAGO</div>
+<div role="button" class="filter-chip" onclick="filterPagamentos(this)">ESTE MÊS</div>
 </div>
 <div id="pay-list"></div>
-<div class="scroll-indicator">▽</div>
 <div style="height:16px;"></div>
-</div>
-<div class="bottom-bar" style="justify-content:flex-end;">
-<div class="bottom-action" onclick="goTo('screen-novo-pagamento')">
-<div class="fab">+</div>
-<div class="fab-label">Registrar<br/>Pagamento</div>
-</div>
 </div>
 </div>
 <!-- ===== NOVO PAGAMENTO ===== -->
 <div class="screen" id="screen-novo-pagamento">
 <div class="topbar">
 <div class="topbar-row">
-<button class="back-btn" onclick="navBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
-<span class="topbar-title">Registrar Pagamento</span>
-<span style="width:40px;"></span>
+<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-voltar"/></svg></button>
+<span class="topbar-title">Registrar pagamento</span>
 </div>
 </div>
 <div class="scroll-body">
-<div class="form-section-label" style="margin-bottom:6px;">DADOS DO PAGAMENTO</div>
-<div style="border-top:1.5px solid #d0d0d0;margin-bottom:14px;"></div>
-<div class="field-label">CLIENTE</div>
 <button type="button" id="pay-cliente-btn" class="cliente-picker empty" onclick="abrirPickerCliente('pay')" aria-label="Selecionar cliente">
-<span class="cliente-picker-avatar" id="pay-cliente-avatar" aria-hidden="true">🔍</span>
-<span class="cliente-picker-text" id="pay-cliente-text">Selecionar cliente...</span>
+<span class="cliente-picker-avatar" id="pay-cliente-avatar" aria-hidden="true"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-busca"/></svg></span>
+<span class="cliente-picker-corpo"><small>CLIENTE</small><span class="cliente-picker-text" id="pay-cliente-text">Selecionar cliente...</span></span>
 <span class="cliente-picker-caret" aria-hidden="true">▾</span>
 </button>
-<div class="field-label">SERVIÇO</div>
-<input id="pay-servico-input" class="field-input" placeholder="Ex: Instalação de quadro elétrico" type="text" maxlength="120"/>
-<div class="field-label">VALOR (R$)</div>
-<input id="pay-valor-input" class="field-input" placeholder="0,00" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this)"/>
-<div class="field-label">FORMA DE PAGAMENTO</div>
-<div class="filter-row" id="pay-forma-row" style="flex-wrap:wrap;gap:6px;">
-<div class="filter-chip active" onclick="selectForma(this)">PIX</div>
-<div class="filter-chip" onclick="selectForma(this)">DINHEIRO</div>
-<div class="filter-chip" onclick="selectForma(this)">CARTÃO</div>
-<div class="filter-chip" onclick="selectForma(this)">BOLETO</div>
+<label class="fld"><small>SERVIÇO</small><input id="pay-servico-input" class="fld-in" placeholder="Ex: Instalação de quadro elétrico" type="text" maxlength="120"/></label>
+<label class="fld"><small>VALOR (R$)</small><input id="pay-valor-input" class="fld-in num" placeholder="0,00" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this)"/></label>
+<label class="fld"><small>QUANTO DISSO FOI MATERIAL? <span class="fld-opc">(opcional)</span></small><input id="pay-material-input" class="fld-in num" placeholder="0,00" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this); limparErroMaterial()" aria-describedby="pay-material-nota pay-material-erro"/></label>
+<div id="pay-material-erro" class="erro-msg" role="alert" style="display:none;"></div>
+<p class="fld-nota" id="pay-material-nota">Material é repasse: no relatório, o lucro conta só a mão de obra. Vazio conta tudo como mão de obra.</p>
+<div class="fld" role="group" aria-labelledby="pay-forma-rot"><small id="pay-forma-rot">FORMA DE PAGAMENTO</small>
+<div class="chips" id="pay-forma-row">
+<div class="filter-chip active" role="button" onclick="selectForma(this)">PIX</div>
+<div class="filter-chip" role="button" onclick="selectForma(this)">DINHEIRO</div>
+<div class="filter-chip" role="button" onclick="selectForma(this)">CARTÃO</div>
+<div class="filter-chip" role="button" onclick="selectForma(this)">BOLETO</div>
 </div>
-<div class="field-label">STATUS</div>
-<div class="filter-row" id="pay-status-row" style="flex-wrap:wrap;gap:6px;">
-<div class="filter-chip active" onclick="selectStatusPag(this)">PAGO</div>
-<div class="filter-chip" onclick="selectStatusPag(this)">PENDENTE</div>
 </div>
-<div class="field-label">VENCIMENTO</div>
-<input id="pay-data-input" class="field-input" type="date"/>
-<div id="pay-erro" style="display:none;color:#ef4444;font-size:12px;margin-top:10px;font-weight:600;"></div>
-<div style="height:16px;"></div>
+<div class="fld" role="group" aria-labelledby="pay-status-rot"><small id="pay-status-rot">STATUS</small>
+<div class="chips" id="pay-status-row">
+<div class="filter-chip active" role="button" onclick="selectStatusPag(this)">PAGO</div>
+<div class="filter-chip" role="button" onclick="selectStatusPag(this)">PENDENTE</div>
 </div>
-<div style="padding:12px 16px 20px;border-top:1px solid #e0e0e0;background:#fff;flex-shrink:0;">
-<button class="full-btn" onclick="salvarPagamento()">SALVAR PAGAMENTO</button>
+</div>
+<label class="fld"><small>VENCIMENTO</small><input id="pay-data-input" class="fld-in" type="date"/></label>
+<div id="pay-erro" class="erro-msg" role="alert" style="display:none;"></div>
+</div>
+<div class="acoes-fixas">
+<button class="btn-acao" onclick="salvarPagamento()">SALVAR PAGAMENTO</button>
 </div>
 </div>
 <!-- ===== LISTA CLIENTES ===== -->
 <div class="screen" id="screen-clientes">
 <div class="topbar">
 <div class="topbar-row">
-<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
-<span class="topbar-title">Lista Clientes</span>
-<span style="width:40px;"></span>
+<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-voltar"/></svg></button>
+<span class="topbar-title">Clientes</span>
 </div>
 </div>
 <div class="scroll-body">
-<div class="sub-label">CLIENTES</div>
 <div class="search-box">
-<span class="search-icon">🔍</span>
-<input id="cli-busca" placeholder="Buscar cliente..." type="text" oninput="renderClientes()"/>
+<span class="search-icon" aria-hidden="true"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-busca"/></svg></span>
+<input id="cli-busca" placeholder="Buscar cliente..." type="text" oninput="renderClientes()" aria-label="Buscar cliente"/>
 </div>
+<!-- "+ novo" no topo da lista (não é um FAB): não briga com a barra de abas -->
+<button class="btn-acao btn-larga lista-novo" onclick="novoContatoNoCelular()"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-mais"/></svg> <span id="cli-fab-label">NOVO CLIENTE</span></button>
+<button id="btn-contatos-tel" class="btn-sec btn-larga lista-novo" style="display:none;" onclick="abrirContatosTelefone()"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-atualizar"/></svg> SINCRONIZAR COM O CELULAR</button>
 <div class="clientes-count" id="clientes-count">0 CLIENTES CADASTRADOS</div>
-<button id="btn-contatos-tel" class="sync-btn" style="display:none;" onclick="abrirContatosTelefone()"><span aria-hidden="true">🔄</span> SINCRONIZAR COM O CELULAR</button>
 <div id="clientes-list"></div>
-<div class="scroll-indicator">▽</div>
-<div style="height:16px;"></div>
-</div>
-<div class="bottom-bar" style="justify-content:flex-end;">
-<div class="bottom-action" onclick="novoContatoNoCelular()">
-<div class="fab">+</div>
-<div class="fab-label" id="cli-fab-label">Adicionar<br/>Cliente</div>
-</div>
 </div>
 </div>
 <!-- ===== LISTA MATERIAIS ===== -->
 <div class="screen" id="screen-materiais">
 <div class="topbar">
 <div class="topbar-row">
-<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
-<span class="topbar-title">Lista Materiais</span>
-<span style="width:40px;"></span>
+<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-voltar"/></svg></button>
+<span class="topbar-title">Materiais</span>
 </div>
 </div>
 <div class="scroll-body">
-<div class="sub-label">MATERIAIS</div>
 <div class="search-box">
-<span class="search-icon">🔍</span>
-<input id="mat-busca" placeholder="Buscar material..." type="text" oninput="renderMateriais()"/>
+<span class="search-icon" aria-hidden="true"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-busca"/></svg></span>
+<input id="mat-busca" placeholder="Buscar material..." type="text" oninput="renderMateriais()" aria-label="Buscar material"/>
 </div>
+<button class="btn-acao btn-larga lista-novo" onclick="novoMaterial()"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-mais"/></svg> NOVO MATERIAL</button>
 <!-- chips renderizados por renderChipsCategorias() — as categorias são
      editáveis pelo usuário e vivem no store `preferencias` -->
 <div class="filter-row" id="mat-filter-row"></div>
 <div id="mat-list"></div>
-<div class="scroll-indicator">▽</div>
-<div style="height:16px;"></div>
-</div>
-<div class="bottom-bar" style="justify-content:flex-end;">
-<div class="bottom-action" onclick="novoMaterial()">
-<div class="fab">+</div>
-<div class="fab-label">Adicionar<br/>Material</div>
-</div>
 </div>
 </div>
 <!-- ===== NOVO MATERIAL ===== -->
 <div class="screen" id="screen-novo-material">
 <div class="topbar">
 <div class="topbar-row">
-<button class="back-btn" onclick="navBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
-<span class="topbar-title" id="mat-form-title">Novo Material</span>
-<span style="width:40px;"></span>
+<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-voltar"/></svg></button>
+<span class="topbar-title" id="mat-form-title">Novo material</span>
 </div>
 </div>
 <div class="scroll-body">
-<div class="form-section-label" style="margin-bottom:6px;">DADOS DO MATERIAL</div>
-<div style="border-top:1.5px solid #d0d0d0;margin-bottom:14px;"></div>
-<div class="field-label">NOME DO MATERIAL</div>
-<input id="mat-nome-input" class="field-input" placeholder="Ex: Fio 2,5mm² Flexível" type="text" maxlength="120" oninput="autoCategoriaMaterial()"/>
-<div class="field-label">CATEGORIA</div>
-<div class="filter-row" id="mat-cat-row" style="flex-wrap:wrap;gap:6px;"></div>
-<div class="field-row2" style="margin-top:14px;">
-<div>
-<div class="field-label" style="margin-top:0;">UNIDADE</div>
-<div class="select-wrap">
-<select id="mat-unid-input" class="field-select">
+<label class="fld"><small>NOME DO MATERIAL</small><input id="mat-nome-input" class="fld-in" placeholder="Ex: Fio 2,5mm² Flexível" type="text" maxlength="120" oninput="autoCategoriaMaterial()"/></label>
+<div class="fld" role="group" aria-labelledby="mat-cat-rot"><small id="mat-cat-rot">CATEGORIA</small>
+<div class="chips" id="mat-cat-row"></div>
+</div>
+<div class="fld-par">
+<label class="fld fld-select"><small>UNIDADE</small>
+<select id="mat-unid-input" class="fld-in">
 <option value="metro">Metro</option>
 <option value="unidade" selected>Unidade</option>
 <option value="pacote">Pacote</option>
 <option value="kg">KG</option>
 <option value="rolo">Rolo</option>
 </select>
+</label>
+<label class="fld"><small>PREÇO (R$)</small><input id="mat-preco-input" class="fld-in num" placeholder="0,00" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this)"/></label>
 </div>
+<div id="mat-erro" class="erro-msg" role="alert" style="display:none;"></div>
+<button id="mat-excluir-btn" class="btn-perigo btn-larga btn-excluir" style="display:none;" onclick="excluirMaterial()"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-apagar"/></svg> EXCLUIR MATERIAL</button>
 </div>
-<div>
-<div class="field-label" style="margin-top:0;">PREÇO (R$)</div>
-<input id="mat-preco-input" class="field-input" placeholder="0,00" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this)"/>
-</div>
-</div>
-<div id="mat-erro" style="display:none;color:#ef4444;font-size:12px;margin-top:10px;font-weight:600;"></div>
-<button id="mat-excluir-btn" class="excluir-btn" style="display:none;" onclick="excluirMaterial()">EXCLUIR MATERIAL</button>
-<div style="height:16px;"></div>
-</div>
-<div style="padding:12px 16px 20px;border-top:1px solid #e0e0e0;background:#fff;flex-shrink:0;">
-<button class="full-btn" onclick="salvarMaterial()">SALVAR MATERIAL</button>
+<div class="acoes-fixas">
+<button class="btn-acao" onclick="salvarMaterial()">SALVAR MATERIAL</button>
 </div>
 </div>
 <!-- ===== NOVO ORÇAMENTO ===== -->
 <div class="screen" id="screen-orcamento">
 <div class="topbar">
 <div class="topbar-row">
-<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
-<span class="topbar-title" id="orc-form-title">Novo Orçamento</span>
-<span style="width:40px;"></span>
+<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-voltar"/></svg></button>
+<span class="topbar-title" id="orc-form-title">Novo orçamento</span>
 </div>
 </div>
 <div class="scroll-body">
-<div class="field-label">NOME DO CLIENTE</div>
 <button type="button" id="orc-cliente-btn" class="cliente-picker empty" onclick="abrirPickerCliente('orc')" aria-label="Selecionar cliente">
-<span class="cliente-picker-avatar" id="orc-cliente-avatar" aria-hidden="true">🔍</span>
-<span class="cliente-picker-text" id="orc-cliente-text">Selecionar cliente...</span>
+<span class="cliente-picker-avatar" id="orc-cliente-avatar" aria-hidden="true"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-busca"/></svg></span>
+<span class="cliente-picker-corpo"><small>CLIENTE</small><span class="cliente-picker-text" id="orc-cliente-text">Selecionar cliente...</span></span>
 <span class="cliente-picker-caret" aria-hidden="true">▾</span>
 </button>
-<button class="cadastro-rapido-btn" onclick="novoContatoNoCelular()">
-      NOVO CLIENTE <span>+</span>
-</button>
+<div class="fld-link-row"><button type="button" class="sec-add" onclick="novoContatoNoCelular()" aria-label="Cadastrar novo cliente">+ NOVO CLIENTE</button></div>
 <div class="form-section">
 <div class="form-section-head">
 <span class="form-section-label">MATERIAIS</span>
-<button type="button" class="btn-adicionar" onclick="abrirPickerMaterial()" aria-label="Adicionar material ao orçamento"><span class="btn-adicionar-mais" aria-hidden="true">+</span> ADICIONAR MATERIAL</button>
+<button type="button" class="sec-add" onclick="abrirPickerMaterial()" aria-label="Adicionar material ao orçamento">+ ADICIONAR</button>
 </div>
-<div class="orc-table-header">
-<span>ITEM</span><span style="text-align:center;">QTD</span><span style="text-align:right;">TOTAL</span><span></span>
-</div>
-<div class="orc-items-scroll">
-<div id="orc-mat-list"></div>
-</div>
+<div id="orc-mat-list" class="orc-itens"></div>
 </div>
 <div class="form-section">
 <div class="form-section-head">
 <span class="form-section-label">MÃO DE OBRA</span>
-<button type="button" class="btn-adicionar" onclick="toggleFormMob()" aria-label="Adicionar mão de obra ao orçamento"><span class="btn-adicionar-mais" aria-hidden="true">+</span> ADICIONAR SERVIÇO</button>
+<button type="button" class="sec-add" onclick="toggleFormMob()" aria-label="Adicionar mão de obra ao orçamento">+ ADICIONAR</button>
 </div>
-<div id="orc-mob-form" style="display:none;margin-bottom:10px;">
-<div id="orc-mob-form-title" style="display:none;font-size:11px;font-weight:800;color:var(--brand-dark);letter-spacing:.4px;margin-bottom:5px;"></div>
+<div id="orc-mob-form" class="card mob-form" style="display:none;">
+<div id="orc-mob-form-title" class="mob-form-titulo" style="display:none;"></div>
 <div class="serv-label">SERVIÇOS TABELADOS <span>· toque para usar</span></div>
 <div id="mob-tabela" class="serv-tabela"></div>
-<input id="mob-nome-input" class="field-input" placeholder="Ex: Instalação de quadro" type="text" maxlength="120" style="margin-bottom:6px;"/>
-<div style="display:flex;gap:8px;align-items:center;">
-<input id="mob-qty-input" class="field-input" placeholder="Qtd" type="number" inputmode="decimal" step="0.25" min="0.01" max="99999" value="1" aria-label="Quantidade" style="width:64px;flex:none;text-align:center;"/>
-<input id="mob-valor-input" class="field-input" placeholder="Valor unit. R$" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this)" style="flex:1;min-width:0;"/>
-<button id="mob-ok-btn" onclick="adicionarMobOrc()" style="background:#1e3a5f;color:#fff;border:none;border-radius:8px;padding:9px 14px;font-weight:700;font-size:13px;cursor:pointer;">OK</button>
-<button type="button" onclick="fecharFormMob()" aria-label="Cancelar" style="background:#fff;color:#6b5a46;border:1.5px solid #e5d4b8;border-radius:8px;padding:9px 12px;font-weight:700;font-size:13px;cursor:pointer;">✕</button>
+<label class="fld"><small>SERVIÇO</small><input id="mob-nome-input" class="fld-in" placeholder="Ex: Instalação de quadro" type="text" maxlength="120"/></label>
+<div class="fld-par">
+<label class="fld fld-qtd"><small>QTD</small><input id="mob-qty-input" class="fld-in num" placeholder="1" type="number" inputmode="decimal" step="0.25" min="0.01" max="99999" value="1"/></label>
+<label class="fld"><small>VALOR UNIT. (R$)</small><input id="mob-valor-input" class="fld-in num" placeholder="0,00" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this)"/></label>
 </div>
-<div style="display:flex;gap:8px;align-items:center;margin-top:6px;">
-<input id="mob-adic-input" class="field-input" placeholder="Adicional R$ (opcional)" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this)" aria-label="Valor adicional pela complexidade" style="flex:1;min-width:0;"/>
-<button type="button" class="serv-salvar" onclick="salvarServicoNaTabela()">SALVAR NA TABELA</button>
+<label class="fld"><small>ADICIONAL PELA COMPLEXIDADE (R$)</small><input id="mob-adic-input" class="fld-in num" placeholder="opcional" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this)"/></label>
+<div class="mob-form-btns">
+<button type="button" class="btn-sec btn-sm" onclick="fecharFormMob()" aria-label="Cancelar"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-fechar"/></svg></button>
+<button type="button" class="btn-sec btn-sm" onclick="salvarServicoNaTabela()">SALVAR NA TABELA</button>
+<button type="button" id="mob-ok-btn" class="btn-sec btn-sm cheio" onclick="adicionarMobOrc()">OK</button>
 </div>
 </div>
-<div class="orc-items-scroll">
-<div id="orc-mob-list"></div>
-</div>
+<div id="orc-mob-list" class="orc-itens"></div>
 </div>
 <div class="form-section">
 <div class="form-section-head">
-<span class="form-section-label">FOTOS / NOTAS <span id="orc-fotos-count" style="color:#999;"></span></span>
-<button type="button" class="btn-adicionar" onclick="document.getElementById('orc-fotos-input').click()" aria-label="Anexar foto ao orçamento"><span class="btn-adicionar-mais" aria-hidden="true">+</span> ANEXAR FOTO</button>
+<span class="form-section-label">FOTOS / NOTAS <span id="orc-fotos-count" class="form-section-cont"></span></span>
+<button type="button" class="sec-add" onclick="document.getElementById('orc-fotos-input').click()" aria-label="Anexar foto ao orçamento">+ ANEXAR</button>
 </div>
 <input id="orc-fotos-input" type="file" accept="image/*" multiple onchange="adicionarFotosOrc(this)" style="display:none;"/>
 <div id="orc-fotos-list" class="foto-grid"></div>
 </div>
 <div class="form-section">
-<div class="form-section-label" style="margin-bottom:8px;">DESCONTO / ARREDONDAMENTO</div>
-<div class="filter-row" id="orc-desc-row" style="margin-bottom:0;">
-<div class="filter-chip active" data-tipo="nenhum" onclick="setDescontoTipo(this)">NENHUM</div>
-<div class="filter-chip" data-tipo="valor" onclick="setDescontoTipo(this)">R$</div>
-<div class="filter-chip" data-tipo="percent" onclick="setDescontoTipo(this)">%</div>
-<div class="filter-chip" data-tipo="final" onclick="setDescontoTipo(this)">VALOR FINAL</div>
+<div class="form-section-head"><span class="form-section-label" id="orc-desc-rot">DESCONTO / ARREDONDAMENTO</span></div>
+<div class="chips" id="orc-desc-row" role="group" aria-labelledby="orc-desc-rot">
+<div class="filter-chip active" role="button" data-tipo="nenhum" onclick="setDescontoTipo(this)">NENHUM</div>
+<div class="filter-chip" role="button" data-tipo="valor" onclick="setDescontoTipo(this)">R$</div>
+<div class="filter-chip" role="button" data-tipo="percent" onclick="setDescontoTipo(this)">%</div>
+<div class="filter-chip" role="button" data-tipo="final" onclick="setDescontoTipo(this)">VALOR FINAL</div>
 </div>
 <div id="orc-desc-campo" style="display:none;margin-top:8px;">
-<input id="orc-desc-input" class="field-input" type="text" inputmode="numeric" maxlength="14" placeholder="Desconto em R$" oninput="onDescontoInput(this)"/>
+<label class="fld"><small>DESCONTO</small><input id="orc-desc-input" class="fld-in num" type="text" inputmode="numeric" maxlength="14" placeholder="Desconto em R$" oninput="onDescontoInput(this)"/></label>
 </div>
 </div>
-<div class="orc-totals-box">
+<div class="orc-totals-box tot-box">
 <div class="orc-total-row"><span>MATERIAIS</span><span id="orc-total-mat">R$ 0,00</span></div>
 <div class="orc-total-row"><span>MÃO DE OBRA</span><span id="orc-total-mob">R$ 0,00</span></div>
 <div class="orc-total-row"><span>SUBTOTAL</span><span id="orc-subtotal">R$ 0,00</span></div>
 <div class="orc-total-row desconto" id="orc-desc-linha" style="display:none;"><span id="orc-desc-label">DESCONTO</span><span id="orc-desc-valor">- R$ 0,00</span></div>
 <div class="orc-total-row total-main"><span>TOTAL</span><span id="orc-total-geral">R$ 0,00</span></div>
 </div>
-<div id="orc-erro" style="display:none;color:#ef4444;font-size:12px;margin-top:10px;font-weight:600;"></div>
-<div style="height:16px;"></div>
+<div id="orc-erro" class="erro-msg" role="alert" style="display:none;"></div>
 </div>
-<div class="dual-btns">
-<button id="orc-btn-rascunho" class="dual-btn" onclick="salvarRascunho()" aria-label="Salvar como rascunho">RASCUNHO</button>
-<button id="orc-btn-pdf" class="dual-btn primary" onclick="salvarOrcamentoPDF()" aria-label="Salvar orçamento">SALVAR PDF</button>
+<div class="acoes-fixas">
+<button id="orc-btn-rascunho" class="btn-sec" onclick="salvarRascunho()" aria-label="Salvar como rascunho">RASCUNHO</button>
+<button id="orc-btn-pdf" class="btn-acao" onclick="salvarOrcamentoPDF()" aria-label="Salvar orçamento">SALVAR PDF</button>
 </div>
 </div>
 <!-- ===== PDFs GERADOS ===== -->
 <div class="screen" id="screen-arquivos">
 <div class="topbar">
 <div class="topbar-row">
-<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-voltar"/></svg></button>
 <span class="topbar-title">PDFs</span>
-<span style="width:40px;"></span>
 </div>
 </div>
 <div class="scroll-body">
 <div class="filter-row">
-<div class="filter-chip active" onclick="filterArquivos(this)">TODOS</div>
-<div class="filter-chip" onclick="filterArquivos(this)">ORÇAMENTOS</div>
-<div class="filter-chip" onclick="filterArquivos(this)">RECIBOS</div>
+<div class="filter-chip active" role="button" onclick="filterArquivos(this)">TODOS</div>
+<div class="filter-chip" role="button" onclick="filterArquivos(this)">ORÇAMENTOS</div>
+<div class="filter-chip" role="button" onclick="filterArquivos(this)">RECIBOS</div>
 </div>
 <div class="clientes-count" id="arq-count">0 ARQUIVOS</div>
 <div id="arq-list"></div>
-<div style="height:16px;"></div>
 </div>
 </div>
 <!-- ===== PICKER MATERIAL ===== -->
 <div class="screen" id="screen-picker-material">
 <div class="topbar">
 <div class="topbar-row">
-<button class="back-btn" onclick="navBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
-<span class="topbar-title">Selecionar Material</span>
-<span style="width:40px;"></span>
+<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-voltar"/></svg></button>
+<span class="topbar-title">Selecionar material</span>
 </div>
 </div>
 <div class="scroll-body">
 <div class="search-box">
-<span class="search-icon">🔍</span>
+<span class="search-icon" aria-hidden="true"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-busca"/></svg></span>
 <input id="picker-mat-busca" placeholder="Buscar material..." type="text" autocomplete="off" oninput="renderPickerMaterial()" aria-label="Buscar material"/>
 </div>
 <div class="clientes-count" id="picker-mat-count">0 MATERIAIS</div>
 <div id="picker-mat-list"></div>
-<div style="height:16px;"></div>
 </div>
-<div class="bottom-bar" style="justify-content:flex-end;">
-<div class="bottom-action" onclick="novoMaterialDoPicker()">
-<div class="fab">+</div>
-<div class="fab-label">Novo<br/>Material</div>
-</div>
+<div class="acoes-fixas">
+<button class="btn-sec" onclick="novoMaterialDoPicker()"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-mais"/></svg> NOVO MATERIAL</button>
 </div>
 </div>
 <!-- ===== PICKER CLIENTE ===== -->
 <div class="screen" id="screen-picker-cliente">
 <div class="topbar">
 <div class="topbar-row">
-<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
-<span class="topbar-title">Selecionar Cliente</span>
-<span style="width:40px;"></span>
+<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-voltar"/></svg></button>
+<span class="topbar-title">Selecionar cliente</span>
 </div>
 </div>
 <div class="scroll-body">
 <div class="search-box">
-<span class="search-icon">🔍</span>
+<span class="search-icon" aria-hidden="true"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-busca"/></svg></span>
 <input id="picker-cli-busca" placeholder="Buscar cliente..." type="text" autocomplete="off" oninput="renderPickerCliente()" aria-label="Buscar cliente"/>
 </div>
 <div class="clientes-count" id="picker-cli-count">0 CLIENTES</div>
 <div id="picker-cli-list"></div>
-<div style="height:16px;"></div>
 </div>
-<div class="bottom-bar" style="justify-content:flex-end;">
-<div class="bottom-action" onclick="novoContatoNoCelular()">
-<div class="fab">+</div>
-<div class="fab-label">Adicionar<br/>Cliente</div>
-</div>
+<div class="acoes-fixas">
+<button class="btn-sec" onclick="novoContatoNoCelular()"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-mais"/></svg> NOVO CLIENTE</button>
 </div>
 </div>
 <!-- ===== AGENDA ===== -->
 <div class="screen" id="screen-agenda">
 <div class="topbar">
-<div class="topbar-row">
-<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+<div class="topbar-row tab-head">
 <span class="topbar-title">Agenda</span>
-<span style="width:40px;"></span>
+<button class="topbar-act" id="agenda-modo-btn" onclick="agendaAlternarModo()" aria-label="Ver o mês inteiro" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-agenda"/></svg></button>
 </div>
 </div>
 <div class="scroll-body">
-<div class="section-label" style="margin-bottom:12px;">MINHA AGENDA</div>
 <div class="agenda-cal-container" id="agenda-cal"></div>
 <div id="agenda-events"></div>
 <div style="height:16px;"></div>
-</div>
-<div class="bottom-bar" style="justify-content:flex-end;">
-<div class="bottom-action" onclick="novoAgendamento()">
-<div class="fab">+</div>
-<div class="fab-label">Agendar</div>
-</div>
 </div>
 </div>
 <!-- ===== DETALHE AGENDAMENTO ===== -->
 <div class="screen" id="screen-detalhe-agendamento">
 <div class="topbar">
 <div class="topbar-row">
-<button class="back-btn" onclick="navBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-voltar"/></svg></button>
 <span class="topbar-title">Compromisso</span>
-<span style="width:40px;"></span>
+<button class="topbar-act" onclick="editarAgendamento()" aria-label="Editar compromisso"><svg class="ico" aria-hidden="true"><use href="#i-editar"/></svg></button>
 </div>
 </div>
 <div class="scroll-body">
-<div class="perfil-header-box" style="margin-bottom:16px;">
+<div class="perfil-header-box">
 <div class="perfil-avatar-row">
-<div class="perfil-avatar" id="det-avatar" style="background:#1e3a5f;color:#fff;">--</div>
-<div>
-<div class="perfil-nome" id="det-cliente" onclick="abrirPerfilPorNome(this.textContent)" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px;"></div>
+<div class="perfil-avatar" id="det-avatar">--</div>
+<div class="perfil-txt">
+<button type="button" class="perfil-nome link-nome" id="det-cliente" onclick="abrirPerfilPorNome(this.textContent)" aria-label="Abrir perfil do cliente"></button>
 <div class="perfil-cidade" id="det-data-hora"></div>
 </div>
 </div>
 </div>
-<div class="form-section-label" style="margin-bottom:6px;">SERVIÇO</div>
-<div style="border-top:1.5px solid #222;margin-bottom:14px;"></div>
+<div id="det-status-box" class="det-status-box" style="display:none;"></div>
+<button id="det-concluido-btn" class="btn-acao btn-larga" onclick="toggleConcluidoAgendamento()"></button>
+<div class="form-section-head"><span class="form-section-label">SERVIÇO</span></div>
 <div class="perfil-info-box">
 <div class="perfil-info-label">DESCRIÇÃO</div>
 <div class="perfil-info-val" id="det-desc"></div>
 <div class="perfil-info-label" id="det-obs-label">OBSERVAÇÕES</div>
 <div class="perfil-info-val" id="det-obs"></div>
 </div>
-<button class="full-btn" style="margin-top:16px;background:var(--ink);box-shadow:none;" onclick="criarOrcamentoDoCompromisso()" id="det-orc-btn">CRIAR ORÇAMENTO</button>
-<div id="det-status-box" class="det-status-box" style="display:none;"></div>
-<button id="det-concluido-btn" class="full-btn" style="margin-top:10px;" onclick="toggleConcluidoAgendamento()"></button>
-<button id="det-notif-btn" class="full-btn" style="margin-top:10px;background:var(--ink-light);box-shadow:none;display:none;" onclick="toggleNotifAgendamento()"></button>
-<button id="det-alarme-btn" class="full-btn" style="margin-top:10px;background:var(--ink-light);box-shadow:none;display:none;" onclick="criarAlarmeRelogio()"></button>
-<div style="height:16px;"></div>
+<div class="det-acoes-col">
+<button id="det-orc-btn" class="btn-sec btn-larga" onclick="criarOrcamentoDoCompromisso()">CRIAR ORÇAMENTO</button>
+<button id="det-notif-btn" class="btn-sec btn-larga" style="display:none;" onclick="toggleNotifAgendamento()"></button>
+<button id="det-alarme-btn" class="btn-sec btn-larga" style="display:none;" onclick="criarAlarmeRelogio()"></button>
 </div>
-<div class="dual-btns">
-<button class="dual-btn" style="color:#ef4444;border-color:#ef4444;" onclick="cancelarAgendamento()">EXCLUIR</button>
-<button class="dual-btn primary" onclick="editarAgendamento()">EDITAR</button>
+<button class="btn-perigo btn-larga btn-excluir" onclick="cancelarAgendamento()"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-apagar"/></svg> EXCLUIR COMPROMISSO</button>
 </div>
 </div>
 <!-- ===== NOVO AGENDAMENTO ===== -->
 <div class="screen" id="screen-novo-agendamento">
 <div class="topbar">
 <div class="topbar-row">
-<button class="back-btn" onclick="navBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
-<span class="topbar-title" id="ag-form-title">Novo Agendamento</span>
-<span style="width:40px;"></span>
+<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-voltar"/></svg></button>
+<span class="topbar-title" id="ag-form-title">Novo agendamento</span>
 </div>
 </div>
 <div class="scroll-body">
-<div class="form-section-label" style="margin-bottom:6px;">DADOS DO AGENDAMENTO</div>
-<div style="border-top:1.5px solid #d0d0d0;margin-bottom:14px;"></div>
-<div class="field-label">CLIENTE</div>
 <button type="button" id="ag-cliente-btn" class="cliente-picker empty" onclick="abrirPickerCliente('ag')" aria-label="Selecionar cliente">
-<span class="cliente-picker-avatar" id="ag-cliente-avatar" aria-hidden="true">🔍</span>
-<span class="cliente-picker-text" id="ag-cliente-text">Selecionar cliente...</span>
+<span class="cliente-picker-avatar" id="ag-cliente-avatar" aria-hidden="true"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-busca"/></svg></span>
+<span class="cliente-picker-corpo"><small>CLIENTE</small><span class="cliente-picker-text" id="ag-cliente-text">Selecionar cliente...</span></span>
 <span class="cliente-picker-caret" aria-hidden="true">▾</span>
 </button>
-<div class="field-label">DESCRIÇÃO DO SERVIÇO <span style="font-weight:400;opacity:.6;">(opcional)</span></div>
-<input id="ag-desc-input" class="field-input" placeholder="Ex: Instalação de quadro elétrico" type="text" maxlength="120"/>
-<div class="field-row2" style="margin-top:14px;">
-<div>
-<div class="field-label" style="margin-top:0;">DATA</div>
-<input id="ag-data-input" class="field-input" type="date"/>
+<label class="fld"><small>DESCRIÇÃO DO SERVIÇO <span class="fld-opc">(opcional)</span></small><input id="ag-desc-input" class="fld-in" placeholder="Ex: Instalação de quadro elétrico" type="text" maxlength="120"/></label>
+<div class="fld-par">
+<label class="fld"><small>DATA</small><input id="ag-data-input" class="fld-in" type="date"/></label>
+<label class="fld"><small>HORA</small><input id="ag-hora-input" class="fld-in" type="time"/></label>
 </div>
-<div>
-<div class="field-label" style="margin-top:0;">HORA</div>
-<input id="ag-hora-input" class="field-input" type="time"/>
+<label class="fld"><small>OBSERVAÇÕES</small><textarea id="ag-obs-input" class="fld-in" placeholder="Detalhes adicionais..." maxlength="500"></textarea></label>
+<div id="ag-erro" class="erro-msg" role="alert" style="display:none;"></div>
 </div>
-</div>
-<div class="field-label">OBSERVAÇÕES</div>
-<textarea id="ag-obs-input" class="field-textarea" placeholder="Detalhes adicionais..." maxlength="500"></textarea>
-<div id="ag-erro" style="display:none;color:#ef4444;font-size:12px;margin-top:10px;font-weight:600;"></div>
-<div style="height:16px;"></div>
-</div>
-<div style="padding:12px 16px 20px;border-top:1px solid #e0e0e0;background:#fff;flex-shrink:0;">
-<button class="full-btn" onclick="salvarAgendamento()">SALVAR AGENDAMENTO</button>
+<div class="acoes-fixas">
+<button class="btn-acao" onclick="salvarAgendamento()">SALVAR AGENDAMENTO</button>
 </div>
 </div>
 <!-- ===== NOVO CLIENTE ===== -->
 <div class="screen" id="screen-novo-cliente">
 <div class="topbar">
 <div class="topbar-row">
-<button class="back-btn" onclick="navBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
-<span class="topbar-title" id="cli-form-title">Novo Cliente</span>
-<span style="width:40px;"></span>
+<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-voltar"/></svg></button>
+<span class="topbar-title" id="cli-form-title">Novo cliente</span>
 </div>
 </div>
 <div class="scroll-body">
-<div class="form-section-label" style="margin-bottom:6px;">IDENTIFICAÇÃO</div>
-<div style="border-top:1.5px solid #d0d0d0;margin-bottom:14px;"></div>
-<div class="field-label">NOME COMPLETO</div>
-<input id="cli-nome-input" class="field-input" placeholder="Ex: João da Silva" type="text" maxlength="120"/>
-<div class="field-label">TELEFONE / WHATSAPP</div>
-<input id="cli-tel-input" class="field-input" placeholder="(55) 9 9000-0000" type="text" maxlength="120"/>
+<label class="fld"><small>NOME COMPLETO</small><input id="cli-nome-input" class="fld-in" placeholder="Ex: João da Silva" type="text" maxlength="120"/></label>
+<label class="fld"><small>TELEFONE / WHATSAPP</small><input id="cli-tel-input" class="fld-in" placeholder="(55) 9 9000-0000" type="tel" maxlength="120"/></label>
 <div class="form-section">
-<div class="form-section-label" style="margin-bottom:10px;">ENDEREÇO</div>
-<div class="field-label">RUA E NÚMERO</div>
-<input id="cli-rua-input" class="field-input" placeholder="Ex: Rua das Acácias, 142" type="text" maxlength="120"/>
-<div class="field-row2" style="margin-top:14px;">
-<div>
-<div class="field-label" style="margin-top:0;">BAIRRO</div>
-<input id="cli-bairro-input" class="field-input" placeholder="Centro" type="text" maxlength="120"/>
-</div>
-<div>
-<div class="field-label" style="margin-top:0;">CIDADE</div>
-<input id="cli-cidade-input" class="field-input" placeholder="Ijuí" type="text" maxlength="120"/>
+<div class="form-section-head"><span class="form-section-label">ENDEREÇO</span></div>
+<label class="fld"><small>RUA E NÚMERO</small><input id="cli-rua-input" class="fld-in" placeholder="Ex: Rua das Acácias, 142" type="text" maxlength="120"/></label>
+<div class="fld-par">
+<label class="fld"><small>BAIRRO</small><input id="cli-bairro-input" class="fld-in" placeholder="Centro" type="text" maxlength="120"/></label>
+<label class="fld"><small>CIDADE</small><input id="cli-cidade-input" class="fld-in" placeholder="Ijuí" type="text" maxlength="120"/></label>
 </div>
 </div>
+<label class="fld"><small>OBSERVAÇÕES</small><textarea id="cli-obs-input" class="fld-in" placeholder="Anotações sobre o cliente..." maxlength="500"></textarea></label>
+<div id="cli-erro" class="erro-msg" role="alert" style="display:none;"></div>
 </div>
-<div class="form-section">
-<div class="form-section-label" style="margin-bottom:10px;">OBSERVAÇÕES</div>
-<textarea id="cli-obs-input" class="field-textarea" placeholder="Anotações sobre o cliente..." maxlength="500"></textarea>
-</div>
-<div id="cli-erro" style="display:none;color:#ef4444;font-size:12px;margin-top:10px;font-weight:600;"></div>
-<div style="height:16px;"></div>
-</div>
-<div style="padding:12px 16px 20px;border-top:1px solid #e0e0e0;background:#fff;flex-shrink:0;">
-<button class="full-btn" onclick="salvarCliente()">SALVAR CLIENTE</button>
+<div class="acoes-fixas">
+<button class="btn-acao" onclick="salvarCliente()">SALVAR CLIENTE</button>
 </div>
 </div>
 <!-- ===== PERFIL DO CLIENTE ===== -->
 <div class="screen" id="screen-perfil-cliente">
 <div class="topbar">
 <div class="topbar-row">
-<button class="back-btn" onclick="navBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
-<span class="topbar-title">Perfil do Cliente</span>
-<span style="width:40px;"></span>
+<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-voltar"/></svg></button>
+<span class="topbar-title">Perfil do cliente</span>
+<button class="topbar-act" onclick="editarCliente()" aria-label="Editar cliente"><svg class="ico" aria-hidden="true"><use href="#i-editar"/></svg></button>
 </div>
 </div>
 <div class="scroll-body">
 <div class="perfil-header-box">
-<div class="perfil-edit-row">
-<span class="perfil-edit-link" onclick="editarCliente()">EDITAR</span>
-</div>
 <div class="perfil-avatar-row">
 <div class="perfil-avatar" id="pc-avatar">--</div>
-<div>
+<div class="perfil-txt">
 <div class="perfil-nome" id="pc-nome"></div>
 <div class="perfil-cidade" id="pc-cidade"></div>
 </div>
@@ -606,16 +513,14 @@
 <div class="perfil-info-label">CELULAR/WHATSAPP</div>
 <div class="perfil-info-val" id="pc-tel">—</div>
 <div class="pc-contato-row" id="pc-contato-row">
-<button class="pc-contato-btn" onclick="ligarCliente()" aria-label="Ligar para o cliente">📞 LIGAR</button>
-<button class="pc-contato-btn whats" onclick="whatsappCliente()" aria-label="Abrir conversa no WhatsApp">💬 WHATSAPP</button>
+<button class="btn-sec btn-sm" onclick="ligarCliente()" aria-label="Ligar para o cliente"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-telefone"/></svg> LIGAR</button>
+<button class="btn-sec btn-sm" onclick="whatsappCliente()" aria-label="Abrir conversa no WhatsApp"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-whatsapp"/></svg> WHATSAPP</button>
 </div>
 <div class="perfil-info-label">ENDEREÇO</div>
 <div class="perfil-info-val" id="pc-end">—</div>
 <div class="perfil-info-label">OBSERVAÇÕES</div>
 <div class="perfil-info-val" id="pc-obs">—</div>
 </div>
-<div class="form-section-label" style="margin-bottom:6px;">FINANCEIRO</div>
-<div style="border-top:1.5px solid #222;margin-bottom:14px;"></div>
 <div class="fin-row">
 <div class="fin-card faturado">
 <div class="fin-label">TOTAL FATURADO</div>
@@ -627,51 +532,45 @@
 </div>
 </div>
 <div class="pc-acoes-row">
-<button class="pc-acao-btn" onclick="perfilNovoOrcamento()">+ ORÇAMENTO</button>
-<button class="pc-acao-btn" onclick="perfilAgendar()">+ AGENDAR</button>
-<button class="pc-acao-btn" onclick="perfilNovaCobranca()">+ COBRANÇA</button>
+<button class="quick-btn" onclick="perfilNovoOrcamento()" aria-label="Novo orçamento para este cliente"><svg class="ico" aria-hidden="true"><use href="#i-novo-orc"/></svg>Orçamento</button>
+<button class="quick-btn" onclick="perfilAgendar()" aria-label="Agendar serviço com este cliente"><svg class="ico" aria-hidden="true"><use href="#i-agendar"/></svg>Agendar</button>
+<button class="quick-btn" onclick="perfilNovaCobranca()" aria-label="Nova cobrança para este cliente"><svg class="ico" aria-hidden="true"><use href="#i-receber"/></svg>Cobrança</button>
 </div>
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-<span class="form-section-label">ORÇAMENTOS</span>
-</div>
+<div class="form-section-head"><span class="form-section-label">ORÇAMENTOS</span></div>
 <div id="pc-orc-list"></div>
-<div class="form-section-label" style="margin:16px 0 8px;">COBRANÇAS</div>
+<div class="form-section-head"><span class="form-section-label">COBRANÇAS</span></div>
 <div id="pc-pay-list"></div>
-<div class="form-section-label" style="margin:16px 0 8px;">COMPROMISSOS</div>
+<div class="form-section-head"><span class="form-section-label">COMPROMISSOS</span></div>
 <div id="pc-ag-list"></div>
-<button class="excluir-btn" onclick="excluirCliente()">EXCLUIR CLIENTE</button>
-<div style="height:16px;"></div>
+<button class="btn-perigo btn-larga btn-excluir" onclick="excluirCliente()"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-apagar"/></svg> EXCLUIR CLIENTE</button>
 </div>
 </div>
 <!-- ===== NOTIFICAÇÕES ===== -->
 <div class="screen" id="screen-notificacoes">
 <div class="topbar">
 <div class="topbar-row">
-<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-voltar"/></svg></button>
 <span class="topbar-title">Notificações</span>
-<span style="width:40px;"></span>
 </div>
 </div>
 <div class="scroll-body">
 <div id="notif-list">
 <div class="empty-state">Tudo em dia!<br/>Nenhuma notificação no momento.</div>
 </div>
-<div style="height:16px;"></div>
 </div>
 </div>
 <!-- ===== DETALHE ORÇAMENTO ===== -->
 <div class="screen" id="screen-orcamento-detalhe">
 <div class="topbar">
 <div class="topbar-row">
-<button class="back-btn" onclick="navBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-voltar"/></svg></button>
 <span class="topbar-title">Orçamento</span>
-<span style="width:40px;"></span>
 </div>
 </div>
 <div class="scroll-body">
 <div class="orc-det-header">
 <div class="orc-det-row">
-<div>
+<div class="orc-det-txt">
 <div class="orc-det-cliente" id="od-cliente"></div>
 <div class="orc-det-data" id="od-data"></div>
 <div class="orc-det-rev" id="od-rev" style="display:none;"></div>
@@ -679,52 +578,45 @@
 <span class="status-badge" id="od-badge"></span>
 </div>
 </div>
+<div id="od-agenda"></div>
 <div class="form-section">
-<div class="form-section-label" style="margin-bottom:8px;">MATERIAIS</div>
-<div class="orc-table-header">
-<span>ITEM</span><span style="text-align:center;">QTD</span><span style="text-align:right;">TOTAL</span><span></span>
-</div>
-<div id="od-mat-list"></div>
+<div class="form-section-head"><span class="form-section-label">MATERIAIS</span></div>
+<div id="od-mat-list" class="card orc-lista"></div>
 </div>
 <div class="form-section">
-<div class="form-section-label" style="margin-bottom:8px;">MÃO DE OBRA</div>
-<div id="od-mob-list"></div>
+<div class="form-section-head"><span class="form-section-label">MÃO DE OBRA</span></div>
+<div id="od-mob-list" class="card orc-lista"></div>
 </div>
 <div class="form-section" id="od-fotos-sec" style="display:none;">
-<div class="form-section-label" style="margin-bottom:8px;">FOTOS / NOTAS</div>
+<div class="form-section-head"><span class="form-section-label">FOTOS / NOTAS</span></div>
 <div id="od-fotos-list" class="foto-grid"></div>
 </div>
-<div class="orc-totals-box">
+<div class="orc-totals-box tot-box">
 <div class="orc-total-row"><span>MATERIAIS</span><span id="od-total-mat">R$ 0,00</span></div>
 <div class="orc-total-row"><span>MÃO DE OBRA</span><span id="od-total-mob">R$ 0,00</span></div>
 <div class="orc-total-row"><span>SUBTOTAL</span><span id="od-subtotal">R$ 0,00</span></div>
 <div class="orc-total-row desconto" id="od-desc-linha" style="display:none;"><span id="od-desc-label">DESCONTO</span><span id="od-desc-valor">- R$ 0,00</span></div>
 <div class="orc-total-row total-main"><span>TOTAL</span><span id="od-total-geral">R$ 0,00</span></div>
 </div>
+<div class="det-acoes" id="od-btns"></div>
 <div class="form-section" id="od-pagamento" style="display:none;"></div>
-<button class="excluir-btn" onclick="excluirOrcamento()">EXCLUIR ORÇAMENTO</button>
-<div style="height:16px;"></div>
+<button class="btn-perigo btn-larga btn-excluir" onclick="excluirOrcamento()"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-apagar"/></svg> EXCLUIR ORÇAMENTO</button>
 </div>
-<div id="od-agenda"></div>
-<div class="dual-btns" id="od-btns"></div>
 </div>
 <!-- ===== PERFIL ELETRICISTA ===== -->
 <div class="screen" id="screen-perfil-eletricista">
 <div class="topbar">
 <div class="topbar-row">
-<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
-<span class="topbar-title">Meu Perfil</span>
-<span style="width:40px;"></span>
+<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-voltar"/></svg></button>
+<span class="topbar-title">Meu perfil</span>
+<button class="topbar-act" onclick="abrirEditarPerfil()" aria-label="Editar meus dados"><svg class="ico" aria-hidden="true"><use href="#i-editar"/></svg></button>
 </div>
 </div>
 <div class="scroll-body">
 <div class="perfil-header-box">
-<div class="perfil-edit-row">
-<span class="perfil-edit-link" onclick="abrirEditarPerfil()">EDITAR</span>
-</div>
 <div class="perfil-avatar-row">
-<div class="perfil-avatar" id="pe-avatar" style="background:#1e293b;color:#fff;">EG</div>
-<div>
+<div class="perfil-avatar" id="pe-avatar">EG</div>
+<div class="perfil-txt">
 <div class="perfil-nome" id="pe-nome">Erik Gastão</div>
 <div class="perfil-cidade" id="pe-sub">Eletricista Autônomo · Ijuí – RS</div>
 <div class="perfil-versao" id="pe-versao">versão —</div>
@@ -739,8 +631,8 @@
 <div class="perfil-info-label">CNPJ / CPF</div>
 <div class="perfil-info-val" id="pe-doc">000.000.000-00</div>
 </div>
-<div class="form-section-label" style="margin-bottom:6px;">CONFIGURAÇÕES</div>
-<div style="border-top:1.5px solid #222;margin-bottom:14px;"></div>
+<div class="form-section-head"><span class="form-section-label">CONFIGURAÇÕES</span></div>
+<div class="card config-card">
 <div class="config-row">
 <span class="config-label">Notificações de pagamento</span>
 <div class="toggle on" data-key="notif-pagamento" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div>
@@ -749,7 +641,7 @@
 <span class="config-label">Lembretes de agenda</span>
 <div class="toggle on" data-key="notif-agenda" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div>
 </div>
-<div class="config-sub">Avisar antes do compromisso (⏰ = alarme):</div>
+<div class="config-sub">Avisar antes do compromisso (<svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-alarme"/></svg> = alarme):</div>
 <div class="filter-row pref-offsets" id="pref-offsets"></div>
 <div class="config-row">
 <span class="config-label">Avisos de pagamento atrasado<br/><small>no 1º, 3º e 7º dia, depois semanal</small></span>
@@ -768,52 +660,56 @@
 <input id="pref-sil-fim" class="pref-hora" type="time" aria-label="Fim do silêncio" onchange="mudarHorarioPref('fim', this.value)"/>
 </span>
 </div>
-<div class="form-section-label" style="margin-bottom:6px;margin-top:20px;">ALARME DA AGENDA</div>
-<div style="border-top:1.5px solid #222;margin-bottom:10px;"></div>
-<div style="font-size:12px;color:#94785A;margin-bottom:10px;line-height:1.5;">
-Com "30 min ⏰" marcado acima, o compromisso dispara um alarme 30 minutos antes,
+</div>
+<div class="form-section-head"><span class="form-section-label">ALARME DA AGENDA</span></div>
+<div class="card">
+<p class="card-nota">
+Com "30 min <svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-alarme"/></svg>" marcado acima, o compromisso dispara um alarme 30 minutos antes,
 mesmo no horário de silêncio. No Android 12 ou mais novo o sistema exige a
 permissão de "alarmes e lembretes" para o horário ser exato.
+</p>
+<button class="btn-sec btn-larga" onclick="abrirAjustesAlarmeExato()"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-alarme"/></svg> PERMISSÃO DE ALARME EXATO</button>
 </div>
-<button class="sync-btn" onclick="abrirAjustesAlarmeExato()"><span aria-hidden="true">⏰</span> PERMISSÃO DE ALARME EXATO</button>
-<div class="form-section-label" style="margin-bottom:6px;margin-top:20px;">ATUALIZAÇÃO</div>
-<div style="border-top:1.5px solid #222;margin-bottom:10px;"></div>
-<div style="font-size:12px;color:#94785A;margin-bottom:10px;line-height:1.5;">
+<div class="form-section-head"><span class="form-section-label">ATUALIZAÇÃO</span></div>
+<div class="card">
+<p class="card-nota">
 O app confere sozinho a cada abertura. Aqui você força a conferência na hora.
+</p>
+<button class="btn-sec btn-larga" onclick="checarAtualizacao(true)"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-baixar"/></svg> PROCURAR ATUALIZAÇÃO</button>
 </div>
-<button class="sync-btn" onclick="checarAtualizacao(true)"><span aria-hidden="true">⬇</span> PROCURAR ATUALIZAÇÃO</button>
-
-<div class="form-section-label" style="margin-bottom:6px;margin-top:20px;">DADOS DE EXEMPLO</div>
-<div style="border-top:1.5px solid #222;margin-bottom:10px;"></div>
-<div style="font-size:12px;color:#94785A;margin-bottom:10px;line-height:1.5;">
+<div class="form-section-head"><span class="form-section-label">DADOS DE EXEMPLO</span></div>
+<div class="card">
+<p class="card-nota">
 As versões antigas vinham com clientes, compromissos e pagamentos fictícios.
 Use se algum deles ainda aparecer na sua lista.
+</p>
+<button class="btn-perigo btn-larga" onclick="limparDadosExemplo()"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-apagar"/></svg> REMOVER DADOS DE EXEMPLO</button>
 </div>
-<button class="sync-btn" onclick="limparDadosExemplo()"><span aria-hidden="true">🧹</span> REMOVER DADOS DE EXEMPLO</button>
-
-<div class="form-section-label" style="margin-bottom:6px;margin-top:20px;">BACKUP</div>
-<div style="border-top:1.5px solid #222;margin-bottom:10px;"></div>
-<div style="font-size:12px;color:#94785A;margin-bottom:10px;line-height:1.5;">
+<div class="form-section-head"><span class="form-section-label">BACKUP</span></div>
+<div class="card">
+<p class="card-nota">
 Salva clientes, orçamentos, pagamentos, agenda e materiais num arquivo.
 Use antes de trocar de celular ou se precisar desinstalar o app.
+</p>
+<div class="card-btns">
+<button class="btn-sec" onclick="exportarBackup()"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-baixar"/></svg> EXPORTAR</button>
+<button class="btn-sec" onclick="document.getElementById('backup-file').click()"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-subir"/></svg> RESTAURAR</button>
 </div>
-<button class="sync-btn" onclick="exportarBackup()"><span aria-hidden="true">⬇</span> EXPORTAR BACKUP</button>
-<button class="sync-btn" onclick="document.getElementById('backup-file').click()"><span aria-hidden="true">⬆</span> RESTAURAR BACKUP</button>
 <input id="backup-file" type="file" accept="application/json,.json" style="display:none;" onchange="importarBackup(this)"/>
-
-<div class="form-section-label" style="margin-bottom:6px;margin-top:20px;">DIAGNÓSTICO</div>
-<div style="border-top:1.5px solid #222;margin-bottom:10px;"></div>
-<div style="font-size:12px;color:#94785A;margin-bottom:10px;line-height:1.5;">
+</div>
+<div class="form-section-head"><span class="form-section-label">DIAGNÓSTICO</span></div>
+<div class="card">
+<p class="card-nota">
 Registro do que acontece na sincronização com os contatos do celular.
 Abra aqui se algo não estiver funcionando.
+</p>
+<button class="btn-sec btn-larga" onclick="goTo('screen-diagnostico')"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-diagnostico"/></svg> VER DIAGNÓSTICO</button>
 </div>
-<button class="sync-btn" onclick="goTo('screen-diagnostico')"><span aria-hidden="true">🩺</span> VER DIAGNÓSTICO</button>
-
-<div class="form-section-label" style="margin-bottom:6px;margin-top:20px;">SOBRE</div>
-<div style="border-top:1.5px solid #222;margin-bottom:14px;"></div>
+<div class="form-section-head"><span class="form-section-label">SOBRE</span></div>
+<div class="card config-card">
 <div class="about-row"><span>Versão</span><span class="about-val" id="about-versao">—</span></div>
 <div class="about-row"><span>Suporte</span><span class="about-val about-link">suporte@electricbudget.app</span></div>
-<div style="height:16px;"></div>
+</div>
 </div>
 </div>
 <!-- ===== DIAGNÓSTICO =====
@@ -822,128 +718,117 @@ Abra aqui se algo não estiver funcionando.
 <div class="screen" id="screen-diagnostico">
 <div class="topbar">
 <div class="topbar-row">
-<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-voltar"/></svg></button>
 <span class="topbar-title">Diagnóstico</span>
-<span style="width:40px;"></span>
 </div>
 </div>
 <div class="scroll-body">
 <div class="sub-label" id="diag-count">0 EVENTO(S) REGISTRADO(S)</div>
-<button class="sync-btn" onclick="diagRodarSync()"><span aria-hidden="true">🔄</span> RODAR SINCRONIZAÇÃO AGORA</button>
+<button class="btn-sec btn-larga diag-btn" onclick="diagRodarSync()"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-atualizar"/></svg> RODAR SINCRONIZAÇÃO AGORA</button>
 <pre class="diag-log" id="diag-conteudo" aria-live="polite"></pre>
-<button class="sync-btn" onclick="copiarDiagnostico()"><span aria-hidden="true">📋</span> COPIAR</button>
-<button class="sync-btn" onclick="exportarDiagnostico()"><span aria-hidden="true">⬇</span> EXPORTAR .TXT</button>
-<button class="sync-btn" onclick="limparDiagnostico()"><span aria-hidden="true">🗑</span> LIMPAR LOG</button>
-<div style="height:16px;"></div>
+<div class="card-btns">
+<button class="btn-sec" onclick="copiarDiagnostico()"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-copiar"/></svg> COPIAR</button>
+<button class="btn-sec" onclick="exportarDiagnostico()"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-baixar"/></svg> EXPORTAR .TXT</button>
+</div>
+<button class="btn-perigo btn-larga btn-excluir" onclick="limparDiagnostico()"><svg class="ico sem-fundo sm" aria-hidden="true"><use href="#i-apagar"/></svg> LIMPAR LOG</button>
 </div>
 </div>
 <!-- ===== RELATÓRIO ===== -->
 <div class="screen" id="screen-relatorio">
 <div class="topbar">
 <div class="topbar-row">
-<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-voltar"/></svg></button>
 <span class="topbar-title">Relatório</span>
-<span style="width:40px;"></span>
 </div>
 </div>
 <div class="scroll-body">
-<div class="sub-label" id="rel-mes-label">RESUMO GERAL</div>
-<div class="rel-summary-row">
-<div class="rel-card"><div class="rel-label">FATURADO</div><div class="rel-val green" id="rel-faturado">R$ 0,00</div></div>
-<div class="rel-card"><div class="rel-label">EM ABERTO</div><div class="rel-val red" id="rel-aberto">R$ 0,00</div></div>
+<div class="rel-abas" role="tablist" aria-label="Partes do relatório">
+<button type="button" class="rel-aba on" role="tab" id="rel-aba-mes" aria-selected="true" aria-controls="rel-painel-mes" onclick="relTrocarAba('mes')">Mês</button>
+<button type="button" class="rel-aba" role="tab" id="rel-aba-deve" aria-selected="false" aria-controls="rel-painel-deve" onclick="relTrocarAba('deve')">Quem deve</button>
+<button type="button" class="rel-aba" role="tab" id="rel-aba-ano" aria-selected="false" aria-controls="rel-painel-ano" onclick="relTrocarAba('ano')">Ano</button>
 </div>
-<div class="rel-summary-row" style="margin-top:8px;">
-<div class="rel-card"><div class="rel-label">PAGAMENTOS</div><div class="rel-val" id="rel-orc-count">0</div></div>
-<div class="rel-card"><div class="rel-label">PAGOS</div><div class="rel-val green" id="rel-orc-aprovados">0</div></div>
-</div>
-<div class="rel-summary-row" style="margin-top:8px;">
-<div class="rel-card"><div class="rel-label">ORÇAMENTOS</div><div class="rel-val" id="rel-orcs">0</div></div>
-<div class="rel-card"><div class="rel-label">RECUSADOS</div><div class="rel-val red" id="rel-perdidos">0</div></div>
-</div>
-<div class="section-header" style="margin-top:20px;">
-<span class="section-label">RECEITA MENSAL</span>
-</div>
-<div class="bar-chart" id="rel-bar-chart"></div>
-<div class="section-header" style="margin-top:20px;">
-<span class="section-label">TOP CLIENTES</span>
-</div>
-<div id="rel-top-clientes"></div>
+<div class="rel-painel" id="rel-painel-mes" role="tabpanel" aria-labelledby="rel-aba-mes"></div>
+<div class="rel-painel" id="rel-painel-deve" role="tabpanel" aria-labelledby="rel-aba-deve" hidden></div>
+<div class="rel-painel" id="rel-painel-ano" role="tabpanel" aria-labelledby="rel-aba-ano" hidden></div>
 <div style="height:16px;"></div>
 </div>
 </div>
 <!-- ===== LISTA ORÇAMENTOS ===== -->
 <div class="screen" id="screen-lista-orcamentos">
 <div class="topbar">
-<div class="topbar-row">
-<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+<div class="topbar-row tab-head">
 <span class="topbar-title">Orçamentos</span>
-<span style="width:40px;"></span>
 </div>
 </div>
 <div class="scroll-body">
-<div class="sub-label">MEUS ORÇAMENTOS</div>
 <div class="filter-row" id="orc-list-filter">
-<div class="filter-chip active" onclick="filterListaOrc(this)">TODOS</div>
-<div class="filter-chip" onclick="filterListaOrc(this)">RASCUNHO</div>
-<div class="filter-chip" onclick="filterListaOrc(this)">ENVIADO</div>
-<div class="filter-chip" onclick="filterListaOrc(this)">APROVADO</div>
-<div class="filter-chip" onclick="filterListaOrc(this)">RECUSADO</div>
+<div role="button" class="filter-chip active" onclick="filterListaOrc(this)">TODOS</div>
+<div role="button" class="filter-chip" onclick="filterListaOrc(this)">RASCUNHO</div>
+<div role="button" class="filter-chip" onclick="filterListaOrc(this)">ENVIADO</div>
+<div role="button" class="filter-chip" onclick="filterListaOrc(this)">APROVADO</div>
+<div role="button" class="filter-chip" onclick="filterListaOrc(this)">RECUSADO</div>
 </div>
 <div id="lista-orc"></div>
-<div class="scroll-indicator">▽</div>
 <div style="height:16px;"></div>
-</div>
-<div class="bottom-bar" style="justify-content:flex-end;">
-<div class="bottom-action" onclick="novoOrcamento()">
-<div class="fab">+</div>
-<div class="fab-label">Novo<br/>Orçamento</div>
-</div>
 </div>
 </div>
 <!-- ===== EDITAR PERFIL ELETRICISTA ===== -->
 <div class="screen" id="screen-editar-perfil">
 <div class="topbar">
 <div class="topbar-row">
-<button class="back-btn" onclick="navBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
-<span class="topbar-title">Editar Perfil</span>
-<span style="width:40px;"></span>
+<button class="back-btn" onclick="navBack()" aria-label="Voltar"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-voltar"/></svg></button>
+<span class="topbar-title">Editar perfil</span>
 </div>
 </div>
 <div class="scroll-body">
-<div class="form-section-label" style="margin-bottom:6px;">MEUS DADOS</div>
-<div style="border-top:1.5px solid #d0d0d0;margin-bottom:14px;"></div>
-<div class="field-label">NOME</div>
-<input id="pe-nome-input" class="field-input" placeholder="Seu nome" type="text" maxlength="120"/>
-<div class="field-label">ATIVIDADE / CIDADE</div>
-<input id="pe-sub-input" class="field-input" placeholder="Ex: Eletricista Autônomo · Ijuí – RS" type="text" maxlength="120"/>
-<div class="field-label">TELEFONE / WHATSAPP</div>
-<input id="pe-tel-input" class="field-input" placeholder="(55) 9 9000-0000" type="text" maxlength="120"/>
-<div class="field-label">E-MAIL</div>
-<input id="pe-email-input" class="field-input" placeholder="voce@email.com" type="email" maxlength="120"/>
-<div class="field-label">CNPJ / CPF</div>
-<input id="pe-doc-input" class="field-input" placeholder="000.000.000-00" type="text" maxlength="120"/>
-<div style="font-size:11px;color:#94785A;margin-top:12px;line-height:1.5;">Estes dados aparecem no cabeçalho dos PDFs de orçamento e recibo.</div>
-<div id="pe-erro" style="display:none;color:#ef4444;font-size:12px;margin-top:10px;font-weight:600;"></div>
-<div style="height:16px;"></div>
+<label class="fld"><small>NOME</small><input id="pe-nome-input" class="fld-in" placeholder="Seu nome" type="text" maxlength="120"/></label>
+<label class="fld"><small>ATIVIDADE / CIDADE</small><input id="pe-sub-input" class="fld-in" placeholder="Ex: Eletricista Autônomo · Ijuí – RS" type="text" maxlength="120"/></label>
+<label class="fld"><small>TELEFONE / WHATSAPP</small><input id="pe-tel-input" class="fld-in" placeholder="(55) 9 9000-0000" type="tel" maxlength="120"/></label>
+<label class="fld"><small>E-MAIL</small><input id="pe-email-input" class="fld-in" placeholder="voce@email.com" type="email" maxlength="120"/></label>
+<label class="fld"><small>CNPJ / CPF</small><input id="pe-doc-input" class="fld-in" placeholder="000.000.000-00" type="text" maxlength="120"/></label>
+<p class="fld-nota">Estes dados aparecem no cabeçalho dos PDFs de orçamento e recibo.</p>
+<div id="pe-erro" class="erro-msg" role="alert" style="display:none;"></div>
 </div>
-<div style="padding:12px 16px 20px;border-top:1px solid #e0e0e0;background:#fff;flex-shrink:0;">
-<button class="full-btn" onclick="salvarPerfilEletricista()">SALVAR PERFIL</button>
+<div class="acoes-fixas">
+<button class="btn-acao" onclick="salvarPerfilEletricista()">SALVAR PERFIL</button>
+</div>
+</div>
+
+<!-- ===== BARRA DE ABAS (uma só, fora das telas) =====
+     Some nas telas de preencher (classe .sem-abas no .phone, ver goTo). -->
+<nav class="tab-bar" aria-label="Navegação principal">
+<button type="button" class="tab-item on" data-aba="inicio" aria-current="page" onclick="irParaAba('screen-home')"><svg class="ico" aria-hidden="true"><use href="#i-inicio"/></svg><span class="tab-label">Início</span></button>
+<button type="button" class="tab-item" data-aba="agenda" onclick="irParaAba('screen-agenda')"><svg class="ico" aria-hidden="true"><use href="#i-agenda"/></svg><span class="tab-label">Agenda</span></button>
+<button type="button" class="tab-plus" aria-label="Criar: agendar, orçamento ou pagamento" aria-haspopup="dialog" aria-expanded="false" aria-controls="sheet-mais" onclick="abrirMenuMais()"><svg class="ico sem-fundo" aria-hidden="true"><use href="#i-mais"/></svg></button>
+<button type="button" class="tab-item" data-aba="orcamentos" onclick="irParaAba('screen-lista-orcamentos')"><svg class="ico" aria-hidden="true"><use href="#i-orcamento"/></svg><span class="tab-label">Orçamentos</span></button>
+<button type="button" class="tab-item" data-aba="pagamentos" onclick="irParaAba('screen-pagamentos')"><svg class="ico" aria-hidden="true"><use href="#i-pagamento"/></svg><span class="tab-label">Pagamentos</span></button>
+</nav>
+
+<!-- ===== MENU DO + =====
+     Fecha tocando fora, no voltar do Android (fecharModalAberto) ou ao escolher. -->
+<div id="sheet-mais" class="sheet-overlay" onclick="if (event.target === this) fecharMenuMais()">
+<div class="sheet-box" role="dialog" aria-modal="true" aria-label="Criar">
+<button type="button" class="sheet-item" onclick="menuMaisAgendar()"><span class="sheet-ico azul" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-agendar"/></svg></span><span class="sheet-txt">Agendar serviço<small>marcar dia e hora com um cliente</small></span></button>
+<button type="button" class="sheet-item" onclick="menuMaisOrcamento()"><span class="sheet-ico amarelo" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-novo-orc"/></svg></span><span class="sheet-txt">Novo orçamento<small>montar com materiais e mão de obra</small></span></button>
+<button type="button" class="sheet-item" onclick="menuMaisPagamento()"><span class="sheet-ico verde" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-receber"/></svg></span><span class="sheet-txt">Registrar pagamento<small>lançar o que o cliente pagou</small></span></button>
 </div>
 </div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="check-ok" aria-hidden="true"><div class="check-circ"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div id="check-ok-txt" class="check-txt"></div></div>
 <!-- Atualização do app. Quando obrigatória, o botão DEPOIS some e o
      voltar do Android não fecha (ver fecharModalAberto). -->
 <div id="update-modal" class="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="update-titulo">
 <div class="confirm-box">
+<div class="modal-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-atualizar"/></svg></div>
 <div class="update-titulo" id="update-titulo">Nova versão disponível</div>
 <div class="confirm-msg" id="update-msg"></div>
 <div class="update-notas" id="update-notas" style="display:none;"></div>
 <div class="update-progresso" id="update-progresso" style="display:none;" aria-live="polite"></div>
 <div class="confirm-btns">
-<button class="confirm-btn" id="update-depois" onclick="updateDepois()">DEPOIS</button>
-<button class="confirm-btn danger" id="update-agora" style="background:var(--brand-dark);border-color:var(--brand-dark);" onclick="baixarAtualizacao()">ATUALIZAR AGORA</button>
+<button class="btn-sec" id="update-depois" onclick="updateDepois()">DEPOIS</button>
+<button class="btn-acao" id="update-agora" onclick="baixarAtualizacao()">ATUALIZAR AGORA</button>
 </div>
 </div>
 </div>
@@ -951,8 +836,8 @@ Abra aqui se algo não estiver funcionando.
 <div class="confirm-box">
 <div class="confirm-msg" id="confirm-msg">Tem certeza?</div>
 <div class="confirm-btns">
-<button id="confirm-cancel-btn" class="confirm-btn" onclick="confirmCancel()" aria-label="Cancelar ação">CANCELAR</button>
-<button id="confirm-ok-btn" class="confirm-btn danger" onclick="confirmOk()" aria-label="Confirmar ação">CONFIRMAR</button>
+<button id="confirm-cancel-btn" class="btn-sec" onclick="confirmCancel()" aria-label="Cancelar ação">CANCELAR</button>
+<button id="confirm-ok-btn" class="btn-perigo cheio" onclick="confirmOk()" aria-label="Confirmar ação">CONFIRMAR</button>
 </div>
 </div>
 </div>
@@ -961,11 +846,11 @@ Abra aqui se algo não estiver funcionando.
 <div id="texto-modal" class="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="texto-msg">
 <div class="confirm-box">
 <div class="confirm-msg" id="texto-msg">Nome</div>
-<input id="texto-input" class="venc-input" type="text" maxlength="24" aria-label="Valor"/>
-<div id="texto-erro" style="display:none;color:#ef4444;font-size:12px;margin-bottom:10px;font-weight:600;"></div>
+<input id="texto-input" class="venc-input" type="text" maxlength="24" aria-labelledby="texto-msg"/>
+<div id="texto-erro" class="erro-msg" role="alert" style="display:none;"></div>
 <div class="confirm-btns">
-<button class="confirm-btn" onclick="textoCancel()">CANCELAR</button>
-<button class="confirm-btn danger" style="background:var(--brand-dark);border-color:var(--brand-dark);" onclick="textoOk()">SALVAR</button>
+<button class="btn-sec" onclick="textoCancel()">CANCELAR</button>
+<button class="btn-acao" onclick="textoOk()">SALVAR</button>
 </div>
 </div>
 </div>
@@ -974,10 +859,10 @@ Abra aqui se algo não estiver funcionando.
 <div class="confirm-box">
 <div class="confirm-msg" id="venc-msg">Data de vencimento do pagamento:</div>
 <input id="venc-input" class="venc-input" type="date" aria-label="Data de vencimento"/>
-<div id="venc-erro" style="display:none;color:#ef4444;font-size:12px;margin-bottom:10px;font-weight:600;">Informe a data de vencimento.</div>
+<div id="venc-erro" class="erro-msg" role="alert" style="display:none;">Informe a data de vencimento.</div>
 <div class="confirm-btns">
-<button class="confirm-btn" onclick="vencCancel()" aria-label="Cancelar aprovação">CANCELAR</button>
-<button id="venc-ok-btn" class="confirm-btn danger" style="background:#3b82f6;border-color:#3b82f6;" onclick="vencOk()" aria-label="Confirmar aprovação">APROVAR</button>
+<button class="btn-sec" onclick="vencCancel()" aria-label="Cancelar aprovação">CANCELAR</button>
+<button id="venc-ok-btn" class="btn-acao" onclick="vencOk()" aria-label="Confirmar aprovação">APROVAR</button>
 </div>
 </div>
 </div>
@@ -990,10 +875,10 @@ Abra aqui se algo não estiver funcionando.
 <input id="arq-nome-input" class="venc-input" type="text" maxlength="60" autocomplete="off" aria-label="Nome do arquivo"/>
 <span class="arq-nome-ext" aria-hidden="true">.pdf</span>
 </div>
-<div id="arq-nome-erro" style="display:none;color:#ef4444;font-size:12px;margin-bottom:10px;font-weight:600;"></div>
+<div id="arq-nome-erro" class="erro-msg" role="alert" style="display:none;"></div>
 <div class="confirm-btns">
-<button class="confirm-btn" onclick="arqNomeCancel()">CANCELAR</button>
-<button class="confirm-btn danger" style="background:var(--brand-dark);border-color:var(--brand-dark);" onclick="arqNomeOk()">SALVAR PDF</button>
+<button class="btn-sec" onclick="arqNomeCancel()">CANCELAR</button>
+<button class="btn-acao" onclick="arqNomeOk()">SALVAR PDF</button>
 </div>
 </div>
 </div>
@@ -1003,21 +888,20 @@ Abra aqui se algo não estiver funcionando.
 <div class="confirm-box">
 <div class="confirm-msg" id="receber-msg">Registrar recebimento</div>
 <div class="receber-resumo" id="receber-resumo"></div>
-<div class="field-label">VALOR RECEBIDO (R$)</div>
-<input id="receber-valor" class="venc-input" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this)" aria-label="Valor recebido"/>
-<div class="field-label">DATA DO RECEBIMENTO</div>
-<input id="receber-data" class="venc-input" type="date" aria-label="Data do recebimento"/>
-<div class="field-label">FORMA</div>
-<div class="filter-row" id="receber-forma-row" style="flex-wrap:wrap;gap:6px;margin-bottom:14px;">
-<div class="filter-chip active" onclick="selectFormaReceber(this)">PIX</div>
-<div class="filter-chip" onclick="selectFormaReceber(this)">DINHEIRO</div>
-<div class="filter-chip" onclick="selectFormaReceber(this)">CARTÃO</div>
-<div class="filter-chip" onclick="selectFormaReceber(this)">BOLETO</div>
+<label class="fld"><small>VALOR RECEBIDO (R$)</small><input id="receber-valor" class="fld-in num" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this)"/></label>
+<label class="fld"><small>DATA DO RECEBIMENTO</small><input id="receber-data" class="fld-in" type="date"/></label>
+<div class="fld" role="group" aria-labelledby="receber-forma-rot"><small id="receber-forma-rot">FORMA</small>
+<div class="chips" id="receber-forma-row">
+<div class="filter-chip active" role="button" onclick="selectFormaReceber(this)">PIX</div>
+<div class="filter-chip" role="button" onclick="selectFormaReceber(this)">DINHEIRO</div>
+<div class="filter-chip" role="button" onclick="selectFormaReceber(this)">CARTÃO</div>
+<div class="filter-chip" role="button" onclick="selectFormaReceber(this)">BOLETO</div>
 </div>
-<div id="receber-erro" style="display:none;color:#ef4444;font-size:12px;margin-bottom:10px;font-weight:600;"></div>
+</div>
+<div id="receber-erro" class="erro-msg" role="alert" style="display:none;"></div>
 <div class="confirm-btns">
-<button class="confirm-btn" onclick="receberCancel()">CANCELAR</button>
-<button class="confirm-btn danger" style="background:#16a34a;border-color:#16a34a;" onclick="receberOk()">REGISTRAR</button>
+<button class="btn-sec" onclick="receberCancel()">CANCELAR</button>
+<button class="btn-acao" onclick="receberOk()">REGISTRAR</button>
 </div>
 </div>
 </div>

@@ -332,16 +332,30 @@ O aviso é informativo (não impede uso) e some ao dispensar ou quando o relógi
 
 ## 9. Design system (extrair de `style.css`)
 
-**Cores de status (semânticas, consistentes em todo o app):**
-- Pagamento: 🟡 Pendente `#f59e0b` · 🔴 Atrasado `#ef4444` (derivado) · 🟢 Pago `#22c55e`
-- Orçamento: ⚪ Rascunho `#9ca3af` · 🟡 Enviado `#f59e0b` · 🔵 Aprovado `#3b82f6` · 🔴 Recusado `#ef4444`
-- Azul-marinho primário: `#1e3a5f` (botões de ação, topbar).
+**Cores de status (semânticas, consistentes em todo o app)** — pares fundo/texto, cada par ≥ 4,5:1:
+- Pagamento: Pendente `#FFEDD5/#9A3412` · Atrasado `#FEE2E2/#991B1B` (derivado) · Pago `#DCFCE7/#166534` · Parcial `#E0E7FF/#3730A3`
+- Orçamento: Rascunho `#F3F4F6/#4B5563` · Enviado `#FFEDD5/#9A3412` · Aprovado `#EDE9FE/#5B21B6` · Recusado `#FEE2E2/#991B1B`
+- Agenda: A confirmar `#FFEDD5/#9A3412` · Concluído `#DCFCE7/#166534` · Não aconteceu `#F3F4F6/#4B5563` · Hoje `#FEF9C3/#713F12`
+- Primária (marca): azul elétrico `#1D4ED8` (claro `#2563EB`, destaque em degradê `135deg, #2563EB → #1D4ED8`),
+  fundo `#F4F7FF`, borda `#DCE5FB`, texto `#0B1530` / `#53608A` / `#7A86A8`.
+- Ação principal: amarelo `#FACC15` com texto `#1D1300`. **O amarelo nunca é texto sobre fundo claro** (só
+  preenchimento, com texto escuro por cima).
+- Contraste: todo par de texto ≥ 4,5:1; ícones e bordas de controle ≥ 3:1 (se falhar, escurecer o tom, mesmo matiz).
+- Tipografia: Inter 400/500/700/800 embutida em `app/vendor/fonts/` (licença OFL, offline pelo service worker);
+  valores em dinheiro com `font-variant-numeric: tabular-nums`. O PDF continua em Helvetica.
+- Ícones: SVG próprios, sem emojis na interface.
 
 **Layout:** largura de referência 375px, proporção ~9:19,5 (iPhone 14/15). Topbar + scroll-body
-+ bottom-bar. FAB `+` sempre visível nas listagens.
++ barra de abas inferior (Início, Agenda, Orçamentos, Pagamentos, + com menu de criar), cada aba com
+pilha de navegação própria; o voltar do Android fecha o menu do +, depois volta pro Início.
+Início é o painel do dia (compromissos de hoje, a receber, "Precisa de você"). Tema claro travado.
+
+**Animações:** curva `cubic-bezier(0.2, 0, 0, 1)`; nada acima de 350 ms exceto o check (~600 ms); nada bloqueia
+o toque. Seis: toque (escala/sombra), troca de tela, entrada de lista, menu do +, aviso (toast) e check de
+confirmação. `prefers-reduced-motion: reduce` desliga todas (o check segue visível, sem animar).
 
 **Convenções CSS:** kebab-case com prefixo por contexto — `pay-`, `orc-`, `cal-`, `notif-`,
-`rel-`, `mat-`, `ag-`. Manter ao estender.
+`rel-`, `mat-`, `ag-`; a casca de navegação usa `tab-` (barra de abas) e `sheet-` (menu/folhas). Manter ao estender.
 
 **Princípios IHC aplicados** (preservar): visibilidade de estado (cores + toast), controle e
 liberdade (voltar em toda tela secundária, confirmação antes de destruir), consistência
