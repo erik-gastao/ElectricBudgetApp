@@ -1717,6 +1717,19 @@ function verRecibo(id, nomeForcado, forcarNovo) {
     y += 13;
   }
 
+  /* frase de declaração — é ela que dá ao recibo valor de recibo */
+  var texto = 'Recebi de ' + (c ? c.nome : 'Cliente') + ' a quantia de ' + moedaPdf(recebido)
+    + ' referente a "' + p.servico + '", cujo valor total combinado é ' + moedaPdf(p.valor) + '.';
+  if (parcial) {
+    texto += ' Este recibo é PARCIAL: permanece em aberto o saldo de ' + moedaPdf(saldo) + '.';
+  }
+  texto += ' Último recebimento em ' + dataPg + (forma ? ' via ' + forma : '') + '.';
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+  doc.setTextColor.apply(doc, C.ink2);
+  var linhas = doc.splitTextToSize(texto, larg);
+  linhas.forEach(function(l, i) { doc.text(l, M, y + 3.5 + i * 4.5); });
+  y += linhas.length * 4.5 + 3;
+
   /* histórico só quando houve mais de uma entrada — num recibo cheio de
      parcela única a tabela não acrescenta nada */
   if (recs.length > 1) {
