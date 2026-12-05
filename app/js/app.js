@@ -1672,81 +1672,86 @@ function verRecibo(id, nomeForcado, forcarNovo) {
   var c = clienteById(p.clienteId);
   var doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
   var W = 210, M = 14;
-  var navy = [30, 58, 95], amber = [217, 137, 10];
-
-  cabecalhoPdf(doc, W, M, navy, amber);
+  var C = PDF_COR, larg = W - 2 * M;
 
   var recebido = totalRecebido(p);
   var saldo = saldoPagamento(p);
   var parcial = saldo > EPS;
   var recs = recebimentosDe(p);
   var ultimo = recs[recs.length - 1] || {};
-
-  doc.setTextColor(navy[0], navy[1], navy[2]);
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
-  doc.text(parcial ? 'RECIBO PARCIAL' : 'RECIBO DE PAGAMENTO', M, 48);
-
   var dataPg = String(ultimo.data || p.dataPagamento || hojeLocal()).split('-').reverse().join('/');
   var forma = ultimo.forma || p.forma;
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(11);
-  doc.setTextColor(40, 40, 40);
-  var texto = 'Recebi de ' + (c ? c.nome : 'Cliente') + ' a quantia de ' + moedaPdf(recebido)
-    + ' referente a "' + p.servico + '", cujo valor total combinado é ' + moedaPdf(p.valor) + '.';
+
+  cabecalhoPdf(doc, W, M, 'RECIBO', dataPg, null, C.verdeFilete);
+
+  var y = 45;
+  y += cartaoPdf(doc, W, M, y, 'RECEBIDO DE', c ? c.nome : 'Cliente',
+    'Referente a "' + p.servico + '" · valor combinado ' + moedaPdf(p.valor)) + 5;
+
+  /* valor recebido em destaque, com o check */
+  var altVal = 30, cx = W / 2;
+  doc.setFillColor.apply(doc, C.verdeBg);
+  doc.roundedRect(M, y, larg, altVal, 2.5, 2.5, 'F');
+  doc.setFillColor.apply(doc, C.verde);
+  doc.circle(cx, y + 7, 3.6, 'F');
+  doc.setDrawColor(255, 255, 255);
+  doc.setLineWidth(0.7);
+  doc.line(cx - 1.7, y + 7.1, cx - 0.5, y + 8.4);
+  doc.line(cx - 0.5, y + 8.4, cx + 1.8, y + 5.8);
+  doc.setLineWidth(0.2);
+  doc.setTextColor.apply(doc, C.verde);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(20);
+  doc.text(moedaPdf(recebido), cx, y + 19.5, { align: 'center' });
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+  /* com mais de uma entrada o valor é a soma; a data é da última */
+  doc.text((recs.length > 1 ? 'último recebimento em ' : 'recebido em ') + dataPg
+    + (forma ? ' via ' + forma : ''), cx, y + 25.5, { align: 'center' });
+  y += altVal + 5;
+
   if (parcial) {
-    texto += ' Este recibo é PARCIAL: permanece em aberto o saldo de ' + moedaPdf(saldo) + '.';
+    doc.setFillColor.apply(doc, C.vermelhoBg);
+    doc.roundedRect(M, y, larg, 8, 2, 2, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
+    doc.setTextColor.apply(doc, C.vermelho);
+    doc.text('RECIBO PARCIAL · saldo em aberto ' + moedaPdf(saldo), cx, y + 5.4, { align: 'center' });
+    y += 13;
   }
-  texto += ' Último recebimento em ' + dataPg + (forma ? ' via ' + forma : '') + '.';
-  var linhas = doc.splitTextToSize(texto, W - 2 * M);
-  doc.text(linhas, M, 62);
-
-  var yCaixa = 62 + linhas.length * 5.5 + 6;
-
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(226, 232, 240);
-  doc.rect(M, yCaixa, W - 2 * M, parcial ? 26 : 18, 'FD');
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(16);
-  doc.setTextColor(21, 128, 61);
-  doc.text(moedaPdf(recebido), W / 2, yCaixa + 12, { align: 'center' });
-  if (parcial) {
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
-    doc.setTextColor(180, 60, 30);
-    doc.text('Saldo em aberto: ' + moedaPdf(saldo), W / 2, yCaixa + 21, { align: 'center' });
-  }
-
-  var y = yCaixa + (parcial ? 26 : 18) + 10;
 
   /* histórico só quando houve mais de uma entrada — num recibo cheio de
      parcela única a tabela não acrescenta nada */
   if (recs.length > 1) {
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
-    doc.setTextColor(navy[0], navy[1], navy[2]);
-    doc.text('RECEBIMENTOS', M, y);
-    y += 5;
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-    doc.setTextColor(70, 70, 70);
-    recs.forEach(function(r) {
-      doc.text(String(r.data || '').split('-').reverse().join('/') + (r.forma ? '  ·  ' + r.forma : ''), M + 2, y);
+    y = secaoPdf(doc, M, y + 4, 'RECEBIMENTOS');
+    recs.forEach(function(r, i) {
+      if (i % 2 === 1) {
+        doc.setFillColor.apply(doc, C.zebra);
+        doc.rect(M, y - 4.2, larg, 6, 'F');
+      }
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+      doc.setTextColor.apply(doc, C.ink);
+      doc.text(String(r.data || '').split('-').reverse().join('/') + (r.forma ? ' · ' + r.forma : ''), M + 2, y);
+      doc.setFont('helvetica', 'bold');
       doc.text(moedaPdf(r.valor), W - M - 2, y, { align: 'right' });
-      y += 5;
+      y += 6;
     });
-    y += 6;
+    y += 4;
   }
 
   /* teto de 265mm: sem ele um recibo com histórico longo empurrava a
      assinatura (e o documento embaixo dela) para fora da folha A4 */
   var yAssin = Math.min(Math.max(y + 14, 130), 265);
-  doc.setDrawColor(120, 120, 120);
+  doc.setDrawColor.apply(doc, C.ink2);
+  doc.setLineWidth(0.3);
   doc.line(M + 30, yAssin, W - M - 30, yAssin);
+  doc.setLineWidth(0.2);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
-  doc.setTextColor(60, 60, 60);
-  doc.text(perfilEletricista.nome, W / 2, yAssin + 6, { align: 'center' });
+  doc.setTextColor.apply(doc, C.ink2);
+  doc.text(doc.splitTextToSize(nomeEletricistaPdf(), larg - 60)[0], cx, yAssin + 5.5, { align: 'center' });
   if (perfilEletricista.documento) {
-    doc.setFontSize(8); doc.setTextColor(90, 90, 90);
-    doc.text('CPF/CNPJ: ' + perfilEletricista.documento, W / 2, yAssin + 11, { align: 'center' });
+    doc.setFontSize(8);
+    doc.text('CPF/CNPJ: ' + perfilEletricista.documento, cx, yAssin + 10.5, { align: 'center' });
   }
 
-  doc.setFontSize(8); doc.setTextColor(150, 150, 150);
-  doc.text('Gerado pelo Electric Budget em ' + hojeLocal().split('-').reverse().join('/'), M, 290);
+  rodapePdf(doc, W, M, '');
 
   var nomeArq = nomePdfPadrao(c ? c.nome : '', p.servico,
     ultimo.data || p.dataPagamento || hojeLocal())
@@ -5623,24 +5628,113 @@ function moedaPdf(v) {
   return 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-/* cabeçalho comum aos PDFs (orçamento e recibo) — dados do perfil */
-function cabecalhoPdf(doc, W, M, navy, amber) {
-  var pe = perfilEletricista;
-  doc.setFillColor(navy[0], navy[1], navy[2]);
-  doc.rect(0, 0, W, 32, 'F');
-  doc.setFillColor(amber[0], amber[1], amber[2]);
-  doc.rect(0, 32, W, 1.5, 'F');
+/* Paleta do PDF (RGB) — as mesmas cores do app (spec do redesign §6). */
+var PDF_COR = { brand: [29, 78, 216], brandBg: [244, 247, 255], line: [220, 229, 251], zebra: [247, 249, 255], ink: [11, 21, 48], ink2: [83, 96, 138], ink3: [122, 134, 168], action: [250, 204, 21], onAction: [29, 19, 0], verde: [22, 101, 52], verdeBg: [220, 252, 231], verdeFilete: [34, 197, 94], vermelho: [153, 27, 27], vermelhoBg: [254, 226, 226], onBrand2: [199, 215, 254], stHoje: [254, 249, 195], stHojeFg: [113, 63, 18] };
+
+/* Linhas de contato do eletricista embaixo do nome, sem buraco quando
+   algum campo do perfil está vazio. */
+function linhasCabecalhoPdf(pe) {
+  pe = pe || {};
+  var limpo = function(v) { return String(v || '').trim(); };
+  return [
+    limpo(pe.sub),
+    [limpo(pe.telefone), limpo(pe.email)].filter(Boolean).join(' · '),
+    limpo(pe.documento) ? 'CPF/CNPJ: ' + limpo(pe.documento) : ''
+  ].filter(Boolean);
+}
+
+function nomeEletricistaPdf() {
+  return String((perfilEletricista && perfilEletricista.nome) || '').trim() || 'Eletricista';
+}
+
+/* Cabeçalho comum aos PDFs (orçamento e recibo): faixa azul com o nome do
+   eletricista em destaque e o contato embaixo; tipo, data e status à
+   direita; filete colorido (amarelo no orçamento, verde no recibo).
+   O CPF/CNPJ fica aqui, e não só embaixo da assinatura, porque é dado de
+   identificação fiscal que precisa estar em todo PDF que o app emite. */
+function cabecalhoPdf(doc, W, M, tipo, dataFmt, statusTxt, filete) {
+  var C = PDF_COR;
+  doc.setFillColor.apply(doc, C.brand);
+  doc.rect(0, 0, W, 34, 'F');
+  doc.setFillColor.apply(doc, filete);
+  doc.rect(0, 34, W, 1.5, 'F');
+
+  /* nome longo quebra em até 2 linhas de 120mm, numa letra um pouco menor,
+     para não invadir a coluna da direita nem o filete */
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold'); doc.setFontSize(17);
-  doc.text('ELECTRIC BUDGET', M, 13);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-  doc.text([pe.nome, pe.sub].filter(Boolean).join(' · '), M, 20);
-  doc.text([pe.telefone, pe.email].filter(Boolean).join(' · '), M, 25);
-  /* O CPF/CNPJ do eletricista só existia na linha miúda embaixo da
-     assinatura do recibo, que o cliente não lê e que some quando a folha
-     enche. É dado de identificação fiscal: sobe para o cabeçalho, junto do
-     resto do contato, e aparece em todo PDF que o app emite. */
-  if (pe.documento) doc.text('CPF/CNPJ: ' + pe.documento, M, 30);
+  var nome = doc.splitTextToSize(nomeEletricistaPdf(), 120);
+  var passo = 6;
+  if (nome.length > 1) {
+    doc.setFontSize(14);
+    nome = doc.splitTextToSize(nomeEletricistaPdf(), 120).slice(0, 2);
+    passo = 5.6;
+  }
+  var y = 12;
+  nome.forEach(function(l, i) { y = 12 + i * passo; doc.text(l, M, y); });
+
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
+  doc.setTextColor.apply(doc, C.onBrand2);
+  y += 6;
+  linhasCabecalhoPdf(perfilEletricista).forEach(function(l) {
+    doc.text(doc.splitTextToSize(l, 120)[0], M, y);
+    y += 4;
+  });
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
+  doc.text(tipo, W - M, 12, { align: 'right' });
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
+  doc.setTextColor.apply(doc, C.onBrand2);
+  doc.text(dataFmt, W - M, 17.5, { align: 'right' });
+  if (statusTxt) doc.text(statusTxt, W - M, 21.5, { align: 'right' });
+}
+
+/* Rodapé em todas as páginas — chamar depois da última página existir. */
+function rodapePdf(doc, W, M, extra) {
+  var n = doc.getNumberOfPages();
+  var txt = 'Gerado pelo Electric Budget em ' + hojeLocal().split('-').reverse().join('/') + (extra || '');
+  for (var i = 1; i <= n; i++) {
+    doc.setPage(i);
+    doc.setDrawColor.apply(doc, PDF_COR.line);
+    doc.setLineWidth(0.3);
+    doc.line(M, 284.5, W - M, 284.5);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7);
+    doc.setTextColor.apply(doc, PDF_COR.ink3);
+    doc.text(txt, M, 289);
+    doc.text(i + '/' + n, W - M, 289, { align: 'right' });
+  }
+}
+
+/* Título de seção: quadradinho claro + texto azul. Devolve o y seguinte. */
+function secaoPdf(doc, M, y, titulo) {
+  doc.setFillColor.apply(doc, PDF_COR.line);
+  doc.roundedRect(M, y - 3.6, 4.6, 4.6, 1.2, 1.2, 'F');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(8);
+  doc.setTextColor.apply(doc, PDF_COR.brand);
+  doc.text(titulo, M + 6.5, y);
+  return y + 6;
+}
+
+/* Cartão azul-claro com rótulo (CLIENTE / RECEBIDO DE), nome e linhas de
+   apoio. Devolve a altura usada. */
+function cartaoPdf(doc, W, M, y, rotulo, nome, apoio) {
+  var C = PDF_COR, larg = W - 2 * M;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
+  var linhas = apoio ? doc.splitTextToSize(apoio, larg - 8) : [];
+  var alt = 13 + linhas.length * 4;
+  doc.setFillColor.apply(doc, C.brandBg);
+  doc.roundedRect(M, y, larg, alt, 2, 2, 'F');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(7);
+  doc.setTextColor.apply(doc, C.brand);
+  doc.text(rotulo, M + 4, y + 5);
+  doc.setFontSize(10.5);
+  doc.setTextColor.apply(doc, C.ink);
+  doc.text(doc.splitTextToSize(nome, larg - 8)[0], M + 4, y + 10);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
+  doc.setTextColor.apply(doc, C.ink2);
+  linhas.forEach(function(l, i) { doc.text(l, M + 4, y + 14.5 + i * 4); });
+  return alt;
 }
 
 function gerarPdfOrcamento(o, nomeForcado) {
@@ -5650,137 +5744,118 @@ function gerarPdfOrcamento(o, nomeForcado) {
   }
   var doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
   var W = 210, M = 14, y;
-  var navy = [30, 58, 95], amber = [217, 137, 10], cinza = [107, 90, 70];
+  var C = PDF_COR, larg = W - 2 * M;
 
-  cabecalhoPdf(doc, W, M, navy, amber);
-
-  /* título + data + status */
   var parts = o.data.split('-');
   var dataFmt = parts[2] + '/' + parts[1] + '/' + parts[0];
-  doc.setTextColor(navy[0], navy[1], navy[2]);
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
-  doc.text('ORÇAMENTO', M, 45);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
-  doc.setTextColor(cinza[0], cinza[1], cinza[2]);
-  doc.text('Data: ' + dataFmt + '    Status: ' + (_orcStatusBadge[orcStatusVisual(o)] || o.status.toUpperCase()), M, 51);
+  cabecalhoPdf(doc, W, M, 'ORÇAMENTO', dataFmt,
+    _orcStatusBadge[orcStatusVisual(o)] || o.status.toUpperCase(), C.action);
+  y = 45;
 
-  /* Carimbo de revisão: o cliente já recebeu uma versão anterior deste
+  /* Etiqueta de revisão: o cliente já recebeu uma versão anterior deste
      orçamento, então o PDF precisa dizer que os números mudaram — senão
-     duas folhas com a mesma data e totais diferentes viram discussão. */
-  var yTitulo = 60;
-  var rev = revisaoOrcamento(o);
-  if (rev) {
-    doc.setFillColor(253, 243, 222);
-    doc.setDrawColor(amber[0], amber[1], amber[2]);
-    doc.rect(M, 54, W - 2 * M, 8, 'FD');
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
-    doc.setTextColor(amber[0], amber[1], amber[2]);
-    doc.text('ORÇAMENTO REVISADO — ' + rev.toUpperCase()
-      + ' · SUBSTITUI AS VERSÕES ANTERIORES', M + 3, 59.5);
-    yTitulo = 70;
+     duas folhas com a mesma data e totais diferentes viram discussão.
+     O número da revisão vai no rodapé. */
+  if (revisaoOrcamento(o)) {
+    var etiqueta = (o.editadoEm ? 'REVISADO EM ' + o.editadoEm.split('-').reverse().join('/') : 'REVISADO')
+      + ' · SUBSTITUI AS VERSÕES ANTERIORES';
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5);
+    doc.setFillColor.apply(doc, C.stHoje);
+    doc.roundedRect(M, y - 4.2, doc.getTextWidth(etiqueta) + 7, 6, 3, 3, 'F');
+    doc.setTextColor.apply(doc, C.stHojeFg);
+    doc.text(etiqueta, M + 3.5, y);
+    y += 6;
   }
 
   /* cliente */
   var c = clienteById(o.clienteId);
-  y = yTitulo;
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
-  doc.setTextColor(cinza[0], cinza[1], cinza[2]);
-  doc.text('CLIENTE', M, y);
-  doc.setDrawColor(220, 210, 190);
-  doc.line(M, y + 1.5, W - M, y + 1.5);
-  y += 7;
-  doc.setTextColor(30, 30, 30);
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
-  doc.text(c ? c.nome : 'Cliente', M, y);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-  if (c && c.telefone) { y += 5; doc.text(c.telefone, M, y); }
-  if (c) {
-    var end = [c.endereco, c.bairro, c.cidade].filter(Boolean).join(' – ');
-    if (end) { y += 5; doc.text(end, M, y); }
-  }
-  y += 10;
+  var end = c ? [c.endereco, c.bairro, c.cidade].filter(Boolean).join(' – ') : '';
+  y += cartaoPdf(doc, W, M, y, 'CLIENTE', c ? c.nome : 'Cliente',
+    [c && c.telefone, end].filter(Boolean).join(' · ')) + 9;
 
   function quebraPagina(alt) {
-    if (y + alt > 280) { doc.addPage(); y = 20; }
+    if (y + alt > 278) { doc.addPage(); y = 20; }
   }
 
-  function secao(titulo) {
-    quebraPagina(12);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
-    doc.setTextColor(cinza[0], cinza[1], cinza[2]);
-    doc.text(titulo, M, y);
-    doc.setDrawColor(220, 210, 190);
-    doc.line(M, y + 1.5, W - M, y + 1.5);
-    y += 7;
+  /* linha zebrada: fundo nas linhas ímpares, atrás do texto */
+  function fundoLinha(i, alt) {
+    if (i % 2 === 0) return;
+    doc.setFillColor.apply(doc, C.zebra);
+    doc.rect(M, y - 4.2, larg, alt, 'F');
+  }
+
+  function textoLinha() {
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+    doc.setTextColor.apply(doc, C.ink);
   }
 
   /* materiais */
   if (o.materiais.length > 0) {
-    secao('MATERIAIS');
-    doc.setFontSize(8); doc.setTextColor(150, 140, 120);
-    doc.text('ITEM', M, y);
+    quebraPagina(18);
+    y = secaoPdf(doc, M, y, 'MATERIAIS');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(6.5);
+    doc.setTextColor.apply(doc, C.ink3);
+    doc.text('ITEM', M + 2, y);
     doc.text('QTD', 130, y, { align: 'right' });
     doc.text('UNITÁRIO', 160, y, { align: 'right' });
-    doc.text('TOTAL', W - M, y, { align: 'right' });
-    y += 5;
-    doc.setTextColor(30, 30, 30); doc.setFontSize(9);
-    o.materiais.forEach(function(m) {
+    doc.text('TOTAL', W - M - 2, y, { align: 'right' });
+    y += 5.5;
+    o.materiais.forEach(function(m, i) {
       quebraPagina(6);
-      doc.setFont('helvetica', 'normal');
-      doc.text(String(m.nome).slice(0, 55), M, y);
+      fundoLinha(i, 6);
+      textoLinha();
+      doc.text(String(m.nome).slice(0, 55), M + 2, y);
       doc.text(fmtQty(m.qty) + (m.unit === 'metro' ? ' m' : ''), 130, y, { align: 'right' });
       doc.text(moedaPdf(m.preco), 160, y, { align: 'right' });
       doc.setFont('helvetica', 'bold');
-      doc.text(moedaPdf(totalItemMat(m)), W - M, y, { align: 'right' });
-      y += 5.5;
+      doc.text(moedaPdf(totalItemMat(m)), W - M - 2, y, { align: 'right' });
+      y += 6;
     });
-    y += 4;
+    y += 5;
   }
 
   /* mão de obra */
   if (o.maoDeObra.length > 0) {
-    secao('MÃO DE OBRA');
-    doc.setFontSize(9);
-    o.maoDeObra.forEach(function(m) {
-      quebraPagina(6);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(30, 30, 30);
+    quebraPagina(14);
+    y = secaoPdf(doc, M, y, 'MÃO DE OBRA');
+    o.maoDeObra.forEach(function(m, i) {
+      var temAdic = adicionalMob(m) > 0;
+      var alt = temAdic ? 10 : 6;
+      quebraPagina(alt);
+      fundoLinha(i, alt);
+      textoLinha();
       /* só item com quantidade mostra QTD/unitário; serviço comum (qtd 1)
          continua numa linha só, como sempre foi */
       var temQtd = qtyMob(m) !== 1;
-      doc.text(String(m.nome).slice(0, temQtd ? 55 : 70), M, y);
+      doc.text(String(m.nome).slice(0, temQtd ? 55 : 70), M + 2, y);
       if (temQtd) {
         doc.text(fmtQty(qtyMob(m)), 130, y, { align: 'right' });
         doc.text(moedaPdf(m.valor), 160, y, { align: 'right' });
       }
       doc.setFont('helvetica', 'bold');
-      doc.text(moedaPdf(totalItemMob(m)), W - M, y, { align: 'right' });
-      y += 5.5;
+      doc.text(moedaPdf(totalItemMob(m)), W - M - 2, y, { align: 'right' });
       /* o cliente vê que o total da linha passa do preço de tabela e por quê */
-      if (adicionalMob(m) > 0) {
-        quebraPagina(5);
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
-        doc.setTextColor(120, 110, 95);
-        doc.text('inclui adicional de ' + moedaPdf(adicionalMob(m)) + ' (complexidade do serviço)', M + 3, y - 1);
-        doc.setFontSize(9);
-        y += 4;
+      if (temAdic) {
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7);
+        doc.setTextColor.apply(doc, C.ink3);
+        doc.text('inclui adicional de ' + moedaPdf(adicionalMob(m)) + ' (complexidade do serviço)', M + 5, y + 4);
       }
+      y += alt;
     });
-    y += 4;
+    y += 5;
   }
 
   /* totais — sempre revalidados dos itens (§8) */
   var t = totaisOrcamento(o);
   var abatimento = t.desconto;
   /* o desconto ocupa duas linhas a mais na caixa (a dele e a do subtotal) */
-  var altura = abatimento > 0 ? 37 : 24;
-  quebraPagina(altura + 6);
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(226, 232, 240);
-  doc.rect(M, y, W - 2 * M, altura, 'FD');
-  var yt = y + 7;
+  var nLinhas = abatimento > 0 ? 4 : 2;
+  var altTotal = 13;
+  var altura = 4 + nLinhas * 6 + 2 + altTotal;
+  quebraPagina(altura + 2);
+  var yt = y + 7.5;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-  doc.setTextColor(85, 85, 85);
+  doc.setTextColor.apply(doc, C.ink2);
   doc.text('MATERIAIS', M + 5, yt);
   doc.text(moedaPdf(t.materiais), W - M - 5, yt, { align: 'right' });
   yt += 6;
@@ -5794,50 +5869,57 @@ function gerarPdfOrcamento(o, nomeForcado) {
     /* o abatimento aparece explícito: o cliente precisa ver o quanto
        ganhou, senão o total menor vira dúvida sobre a conta */
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(21, 128, 61);
+    doc.setTextColor.apply(doc, C.verde);
     doc.text(descontoLabel(o, t), M + 5, yt);
     doc.text('- ' + moedaPdf(abatimento), W - M - 5, yt, { align: 'right' });
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(85, 85, 85);
   }
-  yt += 7;
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
-  doc.setTextColor(navy[0], navy[1], navy[2]);
-  doc.text('TOTAL', M + 5, yt);
-  doc.text(moedaPdf(t.total), W - M - 5, yt, { align: 'right' });
-
-  /* rodapé */
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
-  doc.setTextColor(150, 150, 150);
-  doc.text('Gerado pelo Electric Budget em ' + hojeLocal().split('-').reverse().join('/')
-    + (o.rev ? '  ·  Revisão ' + o.rev : ''), M, 290);
+  /* TOTAL num bloco azul cheio no pé da caixa (cantos de baixo redondos) */
+  var yBloco = y + altura - altTotal;
+  doc.setFillColor.apply(doc, C.brand);
+  doc.roundedRect(M, yBloco, larg, altTotal, 2.5, 2.5, 'F');
+  doc.rect(M, yBloco, larg, 3, 'F');
+  doc.setDrawColor.apply(doc, C.line);
+  doc.setLineWidth(0.5);
+  doc.roundedRect(M, y, larg, altura, 2.5, 2.5, 'S');
+  doc.setLineWidth(0.2);
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
+  doc.text('TOTAL', M + 5, yBloco + 8.3);
+  doc.setFontSize(17);
+  doc.text(moedaPdf(t.total), W - M - 5, yBloco + 9, { align: 'right' });
 
   /* ── ANEXOS ──
      Uma foto por página, no maior tamanho que couber na área útil: são
-     notas fiscais, e miniatura ilegível não comprova compra nenhuma. */
+     notas fiscais, e miniatura ilegível não comprova compra nenhuma. Por
+     isso o cabeçalho aqui é só uma faixa fina. */
   var fotos = Array.isArray(o.fotos) ? o.fotos : [];
   fotos.forEach(function(f, i) {
     doc.addPage();
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
-    doc.setTextColor(navy[0], navy[1], navy[2]);
-    doc.text('ANEXO ' + (i + 1) + ' DE ' + fotos.length + ' — COMPROVANTE DE COMPRA', M, 20);
-    doc.setDrawColor(220, 210, 190);
-    doc.line(M, 23, W - M, 23);
-    var maxW = W - 2 * M, maxH = 248;
+    doc.setFillColor.apply(doc, C.brand);
+    doc.rect(0, 0, W, 12, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
+    doc.text(doc.splitTextToSize(nomeEletricistaPdf(), 120)[0], M, 7.8);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
+    doc.setTextColor.apply(doc, C.onBrand2);
+    doc.text('Anexo ' + (i + 1) + ' de ' + fotos.length, W - M, 7.8, { align: 'right' });
+    var maxW = larg, maxH = 258;
     var fator = Math.min(maxW / (f.w || 1), maxH / (f.h || 1));
     var iw = (f.w || 1) * fator, ih = (f.h || 1) * fator;
     try {
-      doc.addImage(f.dataUrl, 'JPEG', M + (maxW - iw) / 2, 30, iw, ih);
+      doc.addImage(f.dataUrl, 'JPEG', M + (maxW - iw) / 2, 18, iw, ih);
     } catch (e) {
       console.error('anexo pdf', e);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-      doc.setTextColor(150, 150, 150);
-      doc.text('(imagem não pôde ser incorporada)', M, 40);
+      doc.setTextColor.apply(doc, C.ink3);
+      doc.text('(imagem não pôde ser incorporada)', M, 28);
     }
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
-    doc.setTextColor(150, 150, 150);
-    doc.text(String(f.nome || '').slice(0, 80), M, 290);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7);
+    doc.setTextColor.apply(doc, C.ink3);
+    doc.text(String(f.nome || '').slice(0, 80), M, 280.5);
   });
+
+  rodapePdf(doc, W, M, o.rev ? ' · Revisão ' + o.rev : '');
 
   var servicoArq = (o.maoDeObra && o.maoDeObra.length) ? o.maoDeObra[0].nome : 'Materiais';
   var nomeArq = nomePdfPadrao(c ? c.nome : '', servicoArq, o.data)

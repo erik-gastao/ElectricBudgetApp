@@ -1,6 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
 const { carregar } = require('./helpers');
+
+/* PDF_COR é uma var (não função): copia a linha dela do app.js */
+const LINHA_PDF_COR = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'app.js'), 'utf8')
+  .match(/^var PDF_COR = {.*};$/m)[0];
 
 const BASE = ['round2', 'fmtQty', 'subtotalOrcamento', 'descontoOrcamento', 'descontoLabel', 'totalOrcamento',
   'qtyMob', 'adicionalMob', 'totalItemMob', 'totalMaoDeObra', 'totaisOrcamento', 'abatimentoDesconto', 'totalItemMat', 'descontoAtivo'];
@@ -84,7 +91,7 @@ function ctxPdf(entregas, textos) {
       : k === 'text' ? (t) => { textos.push(Array.isArray(t) ? t.join(' ') : String(t)); }
       : () => {}
   });
-  const ctx = carregar(BASE.concat(['gerarPdfOrcamento', 'moedaPdf', 'revisaoOrcamento', 'cabecalhoPdf', 'fmtBR', 'nomePdfPadrao', 'camelArquivo']), {
+  const ctx = carregar(BASE.concat(['gerarPdfOrcamento', 'moedaPdf', 'revisaoOrcamento', 'cabecalhoPdf', 'linhasCabecalhoPdf', 'nomeEletricistaPdf', 'rodapePdf', 'secaoPdf', 'cartaoPdf', 'fmtBR', 'nomePdfPadrao', 'camelArquivo']), {
     window: { jspdf: { jsPDF: function() { return doc; } } },
     clienteById: () => ({ nome: 'Joao', telefone: '' }),
     perfilEletricista: { nome: 'Eletricista' },
@@ -93,6 +100,7 @@ function ctxPdf(entregas, textos) {
     showToast: () => {},
     entregarPdf: (d, nome, rotulo, meta) => entregas.push(meta)
   });
+  vm.runInContext(LINHA_PDF_COR, ctx);
   return ctx;
 }
 
@@ -220,4 +228,17 @@ test('salvar orçamento aprovado com falha no banco: memória e edição intacta
   assert.strictEqual(ctx.orcamentos[0].total, 100, 'orçamento em memória não pode mudar sem commit');
   assert.strictEqual(ctx.orcamentos.length, 1);
   assert.strictEqual(ctx._orcEditId, 'o1', 'edição continua ligada ao mesmo orçamento (retry não duplica)');
+});
+
+/* ── cabeçalho do PDF: linhas de contato do eletricista ── */
+test('linhasCabecalhoPdf: só as linhas preenchidas, na ordem, sem buraco', () => {
+  const ctx = carregar(['linhasCabecalhoPdf']);
+  const linhas = (pe) => Array.from(ctx.linhasCabecalhoPdf(pe));
+  assert.deepStrictEqual(linhas({ nome: 'Erik', sub: 'Eletricista', telefone: '(11) 98888-7777',
+    email: 'a@b.com', documento: '00.000.000/0001-00' }),
+    ['Eletricista', '(11) 98888-7777 · a@b.com', 'CPF/CNPJ: 00.000.000/0001-00']);
+  assert.deepStrictEqual(linhas({ nome: 'Erik', telefone: '(11) 98888-7777' }), ['(11) 98888-7777']);
+  assert.deepStrictEqual(linhas({ nome: 'Erik', email: 'a@b.com', documento: '' }), ['a@b.com']);
+  assert.deepStrictEqual(linhas({}), []);
+  assert.deepStrictEqual(linhas(null), []);
 });
