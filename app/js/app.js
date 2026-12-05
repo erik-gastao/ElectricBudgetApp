@@ -899,7 +899,7 @@ function renderPagamentos() {
       : '';
     var sub = esc(p.servico) + (situacao ? ' · ' + esc(situacao) : '');
 
-    return '<div class="pay-item-card' + (aberto ? ' aberto' : '') + '" role="button" aria-expanded="' + aberto + '" '
+    return '<div class="pay-item-card' + (aberto ? ' aberto' : '') + '" data-id="' + esc(p.id) + '" role="button" aria-expanded="' + aberto + '" '
       + 'onclick="payAlternarCartao(' + idq + ')">'
       + '<div class="pay-item-top">'
       + '<div class="pay-item-esq"><div class="pay-item-name">' + esc(clienteNome(p.clienteId)) + '</div>'
@@ -973,6 +973,12 @@ function salvarPagamento() {
   if (!clienteId) { erro.textContent = 'Selecione um cliente.'; erro.style.display = 'block'; return; }
   if (!servico) { erro.textContent = 'Informe o serviço.'; erro.style.display = 'block'; return; }
   if (!valorRaw || isNaN(valor) || valor <= 0) { erro.textContent = 'Informe um valor válido.'; erro.style.display = 'block'; return; }
+  /* parte de material (opcional): vazio = tudo mão de obra no relatório */
+  var matRaw = document.getElementById('pay-material-input').value;
+  var materialValor = matRaw ? moedaParaNumero(matRaw) : null;
+  if (materialValor !== null && (isNaN(materialValor) || materialValor < 0 || materialValor > valor + EPS)) {
+    erro.textContent = 'O material não pode passar do valor do pagamento.'; erro.style.display = 'block'; return;
+  }
   if (!data) { erro.textContent = 'Informe o vencimento.'; erro.style.display = 'block'; return; }
   erro.style.display = 'none';
 
@@ -983,6 +989,7 @@ function salvarPagamento() {
     orcamentoId: null,
     servico: servico,
     valor: valor,
+    materialValor: materialValor === null ? null : round2(materialValor),
     status: status,
     forma: formaEl ? formaEl.textContent : 'PIX',
     dataVencimento: data,
@@ -998,6 +1005,7 @@ function salvarPagamento() {
     setPickerCliente('pay', '');
     document.getElementById('pay-servico-input').value = '';
     document.getElementById('pay-valor-input').value = '';
+    document.getElementById('pay-material-input').value = '';
     document.getElementById('pay-data-input').value = '';
     document.querySelectorAll('#pay-forma-row .filter-chip').forEach(function(c) { c.classList.remove('active'); });
     document.querySelector('#pay-forma-row .filter-chip').classList.add('active');
@@ -6549,84 +6557,368 @@ function aprovarOrcamento() {
    HOME / RELATÓRIO / BUSCA
    ================================================================ */
 
-function renderRelatorio() {
-  var faturado = 0, pagos = 0;
-  var aberto = totalEmAberto(pagamentos);
-  pagamentos.forEach(function(p) {
-    faturado += totalRecebido(p);
-    if (saldoPagamento(p) <= EPS) pagos++;
-  });
-  var el1 = document.getElementById('rel-faturado');      if (el1) el1.textContent = fmtBR(faturado);
-  var el2 = document.getElementById('rel-aberto');        if (el2) el2.textContent = fmtBR(aberto);
-  var el3 = document.getElementById('rel-orc-count');     if (el3) el3.textContent = pagamentos.length;
-  var el4 = document.getElementById('rel-orc-aprovados'); if (el4) el4.textContent = pagos;
-
-  /* orçamentos: total + "serviços perdidos" = recusados (SPEC §8.1) */
-  var el5 = document.getElementById('rel-orcs');
-  if (el5) el5.textContent = orcamentos.length;
-  var el6 = document.getElementById('rel-perdidos');
-  if (el6) el6.textContent = orcamentos.filter(function(o) { return o.status === 'recusado'; }).length;
-
-  /* RECEITA MENSAL — últimos 6 meses, soma de pagos por mês de recebimento */
-  var chart = document.getElementById('rel-bar-chart');
-  if (chart) {
-    var agora = new Date();
-    var p2 = function(n) { return String(n).padStart(2, '0'); };
-    var mesesChart = [];
-    for (var i = 5; i >= 0; i--) {
-      var m = new Date(agora.getFullYear(), agora.getMonth() - i, 1);
-      mesesChart.push({
-        prefixo: m.getFullYear() + '-' + p2(m.getMonth() + 1),
-        label: _meses[m.getMonth()].slice(0, 3),
-        atual: i === 0,
-        total: 0
-      });
+/* ── RELATÓRIO: contas (projeto 3) ──
+   Lucro = mão de obra recebida; material é repasse. O mês de um valor é a
+   data do recebimento. Cada recebimento é dividido entre mão de obra e
+   material: com orçamento, na proporção dele (o desconto sai da mão de
+   obra); avulso, pelo campo opcional materialValor (vazio = tudo mão de obra). */
+function divisaoRecebimento(p, valor, orcs) {
+  valor = round2(Number(valor) || 0);
+  var mat = 0;
+  if (p && p.orcamentoId) {
+    var o = null;
+    for (var i = 0; i < (orcs || []).length; i++) if (orcs[i].id === p.orcamentoId) o = orcs[i];
+    if (o) {
+      var t = totaisOrcamento(o);
+      if (t.total > EPS) mat = valor * t.materiais / t.total;
     }
-    pagamentos.forEach(function(p) {
-      recebimentosDe(p).forEach(function(r) {
-        if (!r.data) return;
-        mesesChart.forEach(function(mc) {
-          if (r.data.indexOf(mc.prefixo) === 0) mc.total += Number(r.valor) || 0;
-        });
-      });
+  } else if (p && Number(p.valor) > EPS) {
+    mat = valor * (Number(p.materialValor) || 0) / Number(p.valor);
+  }
+  /* desconto maior que a mão de obra: o material não passa do recebido */
+  mat = round2(Math.min(Math.max(mat, 0), valor));
+  return { mob: round2(valor - mat), mat: mat };
+}
+
+/* soma os recebimentos cuja data passa em dentro(dataISO) */
+function somaRecebimentos(dados, dentro) {
+  var r = { lucro: 0, material: 0, recebido: 0, porCliente: {}, nCobrancas: 0, quitados: 0 };
+  (dados.pagamentos || []).forEach(function(p) {
+    var conta = false;
+    recebimentosDe(p).forEach(function(rec) {
+      if (!rec.data || !dentro(rec.data)) return;
+      var d = divisaoRecebimento(p, rec.valor, dados.orcamentos);
+      r.lucro += d.mob; r.material += d.mat; r.recebido += Number(rec.valor) || 0;
+      if (p.clienteId) r.porCliente[p.clienteId] = (r.porCliente[p.clienteId] || 0) + d.mob;
+      conta = true;
     });
-    var maxMes = Math.max.apply(null, mesesChart.map(function(m) { return m.total; }).concat([1]));
-    chart.innerHTML = mesesChart.map(function(mc) {
-      var pct = Math.round(mc.total / maxMes * 100);
-      return '<div class="bar-item" title="' + mc.label + ': ' + fmtBR(mc.total) + '">'
-        + '<div class="bar-fill' + (mc.atual ? ' current' : '') + '" style="height:' + pct + '%"></div>'
-        + '<div class="bar-label">' + mc.label + '</div>'
+    if (conta) {
+      r.nCobrancas++;
+      if (saldoPagamento(p) <= EPS) r.quitados++;
+    }
+  });
+  r.lucro = round2(r.lucro); r.material = round2(r.material); r.recebido = round2(r.recebido);
+  return r;
+}
+
+/* top n clientes por mão de obra (quem só pagou material fica de fora) */
+function rankingClientes(porCliente, n) {
+  return Object.keys(porCliente).map(function(cid) {
+    return { clienteId: cid, mob: round2(porCliente[cid]) };
+  }).filter(function(x) { return x.mob > EPS; })
+    .sort(function(a, b) { return b.mob - a.mob; }).slice(0, n);
+}
+
+function resumoMes(prefixo, dados) {
+  var noMes = function(iso) { return String(iso || '').indexOf(prefixo) === 0; };
+  var s = somaRecebimentos(dados, noMes);
+  var orcs = (dados.orcamentos || []).filter(function(o) {
+    return noMes(o.data) && (o.status === 'enviado' || o.status === 'aprovado' || o.status === 'recusado');
+  });
+  var aprovados = orcs.filter(function(o) { return o.status === 'aprovado'; }).length;
+  var ags = (dados.agendamentos || []).filter(function(a) { return noMes(a.data); });
+  return {
+    lucro: s.lucro,
+    material: s.material,
+    recebido: s.recebido,
+    aReceber: totalEmAberto(dados.pagamentos),
+    ticketMedio: s.nCobrancas ? round2(s.lucro / s.nCobrancas) : 0,
+    taxaAprovacao: orcs.length ? aprovados / orcs.length : null,
+    topClientes: rankingClientes(s.porCliente, 3),
+    concluidos: ags.filter(function(a) { return a.concluido; }).length,
+    naoAconteceram: ags.filter(function(a) { return !a.concluido && a.naoAconteceu; }).length,
+    nCobrancas: s.nCobrancas,
+    quitados: s.quitados,
+    nOrcamentos: orcs.length,
+    nAprovados: aprovados
+  };
+}
+
+/* variação % inteira; null quando não há base (mês anterior zerado) */
+function variacaoPct(atual, anterior) {
+  if (!(anterior > EPS)) return null;
+  return Math.round((atual - anterior) / anterior * 100);
+}
+
+/* 'AAAA-MM' + n meses (n pode ser negativo) */
+function somaMeses(prefixo, n) {
+  var a = parseInt(prefixo.slice(0, 4), 10), m = parseInt(prefixo.slice(5, 7), 10) - 1 + n;
+  a += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+  return a + '-' + String(m + 1).padStart(2, '0');
+}
+
+/* n meses terminando em ultimoPrefixo, do mais antigo pro mais novo */
+function lucroPorMes(dados, ultimoPrefixo, n) {
+  var porMes = {};
+  (dados.pagamentos || []).forEach(function(p) {
+    recebimentosDe(p).forEach(function(rec) {
+      if (!rec.data) return;
+      var k = rec.data.slice(0, 7);
+      porMes[k] = (porMes[k] || 0) + divisaoRecebimento(p, rec.valor, dados.orcamentos).mob;
+    });
+  });
+  var out = [];
+  for (var i = n - 1; i >= 0; i--) {
+    var pre = somaMeses(ultimoPrefixo, -i);
+    out.push({ prefixo: pre, lucro: round2(porMes[pre] || 0) });
+  }
+  return out;
+}
+
+/* cobranças com saldo: atrasadas primeiro (mais dias de atraso antes),
+   depois por vencimento; sem vencimento no fim. Atrasado = mesma regra de
+   statusPagamento (vencimento antes de hoje). */
+function quemDeve(pagamentos, hojeISO) {
+  var venc = function(p) { return p.dataVencimento || '9999-99-99'; };
+  return (pagamentos || []).filter(function(p) { return saldoPagamento(p) > EPS; })
+    .sort(function(a, b) {
+      var aa = !!a.dataVencimento && a.dataVencimento < hojeISO;
+      var ba = !!b.dataVencimento && b.dataVencimento < hojeISO;
+      if (aa !== ba) return aa ? -1 : 1;
+      return venc(a) < venc(b) ? -1 : venc(a) > venc(b) ? 1 : 0;
+    });
+}
+
+/* limite do ‹ do seletor de mês: o mês mais antigo com qualquer registro */
+function primeiroMesComDado(dados) {
+  var min = null;
+  var ver = function(iso) {
+    if (!iso || !/^\d{4}-\d{2}/.test(iso)) return;
+    var k = iso.slice(0, 7);
+    if (!min || k < min) min = k;
+  };
+  (dados.pagamentos || []).forEach(function(p) { recebimentosDe(p).forEach(function(r) { ver(r.data); }); });
+  (dados.orcamentos || []).forEach(function(o) { ver(o.data); });
+  (dados.agendamentos || []).forEach(function(a) { ver(a.data); });
+  return min;
+}
+
+/* ── RELATÓRIO: tela (três abas Mês · Quem deve · Ano) ── */
+var _relAba = 'mes';
+var _relMes = null;    /* 'AAAA-MM' mostrado na aba Mês (null = mês atual) */
+
+/* entrar pela frente começa do mês atual; voltar de Pagamentos mantém onde estava */
+function relResetar() { _relAba = 'mes'; _relMes = null; }
+
+function relDados() { return { pagamentos: pagamentos, orcamentos: orcamentos, agendamentos: agendamentos }; }
+
+/* fmtBR sem "R$ -0,00" */
+function relBR(v) { return fmtBR(round2(Number(v) || 0) + 0); }
+
+/* valor curto em cima da barra: 850 · 4,2k · 1,3M */
+function relCurto(v) {
+  if (!(v > EPS)) return '';
+  if (v < 1000) return String(Math.round(v));
+  var k = v < 1e6 ? v / 1000 : v / 1e6;
+  return k.toFixed(k < 10 ? 1 : 0).replace('.', ',').replace(/,0$/, '') + (v < 1e6 ? 'k' : 'M');
+}
+
+function relNomeMes(prefixo) { return _meses[parseInt(prefixo.slice(5, 7), 10) - 1]; }
+
+function relTrocarAba(aba) {
+  _relAba = aba;
+  renderRelatorio();
+}
+
+function relMudarMes(n) {
+  var atual = mesAtualPrefixo();
+  var primeiro = primeiroMesComDado(relDados()) || atual;
+  var alvo = somaMeses(_relMes || atual, n);
+  if (alvo < primeiro || alvo > atual) return;
+  _relMes = alvo;
+  renderRelMes();
+}
+
+/* barra do Ano → abre o mês na aba Mês */
+function relAbrirMes(prefixo) {
+  _relMes = prefixo;
+  relTrocarAba('mes');
+}
+
+/* Quem deve → abre o cartão da cobrança em Pagamentos (o voltar traz de volta) */
+function relAbrirPagamento(id) {
+  _payExpandido = id;
+  document.querySelectorAll('#screen-pagamentos .filter-chip').forEach(function(c, i) { c.classList.toggle('active', i === 0); });
+  goTo('screen-pagamentos');
+  var card = document.querySelector('#pay-list [data-id="' + id + '"]');
+  if (card && card.scrollIntoView) card.scrollIntoView({ block: 'center' });
+}
+
+function renderRelatorio() {
+  ['mes', 'deve', 'ano'].forEach(function(a) {
+    var tab = document.getElementById('rel-aba-' + a);
+    var painel = document.getElementById('rel-painel-' + a);
+    if (!tab || !painel) return;
+    var on = a === _relAba;
+    tab.classList.toggle('on', on);
+    tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    painel.hidden = !on;
+  });
+  if (_relAba === 'mes') renderRelMes();
+  else if (_relAba === 'deve') renderRelDeve();
+  else renderRelAno();
+}
+
+function relTopClientesHTML(lista, vazio) {
+  if (!lista.length) return '<div class="rel-vazio">' + vazio + '</div>';
+  return lista.map(function(r, i) {
+    return '<div class="rel-top-row" role="button" tabindex="0" onclick="abrirPerfilCliente(\'' + r.clienteId + '\')"'
+      + ' aria-label="' + esc(clienteNome(r.clienteId)) + ': ' + relBR(r.mob) + ' de mão de obra">'
+      + '<span class="rel-top-rank" aria-hidden="true">' + (i + 1) + '</span>'
+      + '<span class="rel-top-nome">' + esc(clienteNome(r.clienteId)) + '</span>'
+      + '<span class="rel-top-val">' + relBR(r.mob) + '</span></div>';
+  }).join('');
+}
+
+function renderRelMes() {
+  var box = document.getElementById('rel-painel-mes');
+  if (!box) return;
+  var dados = relDados();
+  var atual = mesAtualPrefixo();
+  var primeiro = primeiroMesComDado(dados) || atual;
+  if (primeiro > atual) primeiro = atual;
+  var mes = _relMes || atual;
+  if (mes < primeiro) mes = primeiro;
+  if (mes > atual) mes = atual;
+  var r = resumoMes(mes, dados);
+  var anterior = somaMeses(mes, -1);
+  var lucroAnt = resumoMes(anterior, dados).lucro;
+  var vp = variacaoPct(r.lucro, lucroAnt);
+
+  var ano = mes.slice(0, 4);
+  var nomeMes = relNomeMes(mes);
+  var nomeAnt = relNomeMes(anterior).toLowerCase();
+
+  var pill = '';
+  if (vp !== null) {
+    var cls = vp > 0 ? 'sobe' : vp < 0 ? 'cai' : 'igual';
+    var seta = vp > 0 ? '▲ ' : vp < 0 ? '▼ ' : '';
+    pill = '<span class="rel-var ' + cls + '" aria-label="' + (vp > 0 ? 'subiu ' : vp < 0 ? 'caiu ' : 'igual, ')
+      + Math.abs(vp) + '% em relação a ' + nomeAnt + '">' + seta + Math.abs(vp) + '%</span>';
+  }
+  var totalBarra = r.lucro + r.material;
+  var pctMob = totalBarra > EPS ? Math.round(r.lucro / totalBarra * 100) : 0;
+  var pctMat = totalBarra > EPS ? 100 - pctMob : 0;
+
+  var taxa = r.taxaAprovacao === null ? '—' : Math.round(r.taxaAprovacao * 100) + '%';
+  var subTaxa = r.taxaAprovacao === null ? 'nenhum orçamento enviado'
+    : r.nAprovados + ' de ' + r.nOrcamentos + (r.nOrcamentos === 1 ? ' orçamento' : ' orçamentos');
+  var plural = function(n, um, varios) { return n + ' ' + (n === 1 ? um : varios); };
+
+  box.innerHTML =
+    '<div class="rel-mes-nav">'
+    + '<button type="button" class="rel-mes-btn" onclick="relMudarMes(-1)" aria-label="Mês anterior"' + (mes <= primeiro ? ' disabled' : '') + '>‹</button>'
+    + '<span class="rel-mes-nome" aria-live="polite">' + nomeMes + ' ' + ano + '</span>'
+    + '<button type="button" class="rel-mes-btn" onclick="relMudarMes(1)" aria-label="Próximo mês"' + (mes >= atual ? ' disabled' : '') + '>›</button>'
+    + '</div>'
+    + '<div class="rel-hero">'
+    +   '<div class="rel-hero-l">LUCRO DO MÊS</div>'
+    +   '<div class="rel-hero-linha"><span class="rel-hero-v">' + relBR(r.lucro) + '</span>' + pill + '</div>'
+    +   (vp !== null ? '<div class="rel-hero-s">' + nomeAnt + ': ' + relBR(lucroAnt) + '</div>' : '')
+    +   '<div class="rel-hero-barra" aria-hidden="true"><span class="mob" style="width:' + pctMob + '%"></span><span class="mat" style="width:' + pctMat + '%"></span></div>'
+    +   '<div class="rel-hero-leg"><span><i class="mob" aria-hidden="true"></i>mão de obra ' + relBR(r.lucro) + '</span>'
+    +   '<span><i class="mat" aria-hidden="true"></i>material ' + relBR(r.material) + '</span></div>'
+    + '</div>'
+    + '<div class="rel-grid">'
+    +   '<div class="card rel-num"><div class="rel-num-l">RECEBIDO</div><div class="rel-num-v">' + relBR(r.recebido) + '</div>'
+    +     '<div class="rel-num-s">' + plural(r.nCobrancas, 'cobrança', 'cobranças') + ' · ' + plural(r.quitados, 'quitado', 'quitados') + '</div></div>'
+    +   '<div class="card rel-num aberto"><div class="rel-num-l">A RECEBER</div><div class="rel-num-v">' + relBR(r.aReceber) + '</div>'
+    +     '<div class="rel-num-s">em aberto hoje</div></div>'
+    +   '<div class="card rel-num"><div class="rel-num-l">TICKET MÉDIO</div><div class="rel-num-v">' + relBR(r.ticketMedio) + '</div>'
+    +     '<div class="rel-num-s">mão de obra por serviço</div></div>'
+    +   '<div class="card rel-num"><div class="rel-num-l">APROVAÇÃO</div><div class="rel-num-v">' + taxa + '</div>'
+    +     '<div class="rel-num-s">' + subTaxa + '</div></div>'
+    + '</div>'
+    + '<div class="card"><div class="rel-sec">TOP CLIENTES DO MÊS</div>'
+    +   relTopClientesHTML(r.topClientes, 'Nenhum recebimento neste mês.') + '</div>'
+    + '<div class="card"><div class="rel-sec">AGENDA</div><div class="rel-agenda">'
+    +   '<span class="status-badge pago">' + plural(r.concluidos, 'concluído', 'concluídos') + '</span>'
+    +   '<span class="status-badge nao-aconteceu">' + r.naoAconteceram + ' não ' + (r.naoAconteceram === 1 ? 'aconteceu' : 'aconteceram') + '</span>'
+    + '</div></div>';
+}
+
+function renderRelDeve() {
+  var box = document.getElementById('rel-painel-deve');
+  if (!box) return;
+  var hoje = hojeLocal();
+  var lista = quemDeve(pagamentos, hoje);
+  if (!lista.length) {
+    box.innerHTML = '<div class="empty-state">Ninguém está devendo. Tudo em dia.</div>';
+    return;
+  }
+  var dm = function(iso) { return String(iso || '').split('-').reverse().slice(0, 2).join('/'); };
+  var total = totalEmAberto(pagamentos);
+  box.innerHTML = '<div class="rel-deve-total"><span>' + lista.length + (lista.length === 1 ? ' cobrança' : ' cobranças')
+    + ' em aberto</span><b>' + relBR(total) + '</b></div>'
+    + lista.map(function(p) {
+      var atrasado = !!p.dataVencimento && p.dataVencimento < hoje;
+      var situacao, selo;
+      if (atrasado) {
+        var dias = Math.round((new Date(hoje) - new Date(p.dataVencimento)) / 86400000);
+        situacao = dias + (dias === 1 ? ' dia' : ' dias') + ' de atraso';
+        selo = '<span class="status-badge atrasado">ATRASADO</span>';
+      } else {
+        situacao = p.dataVencimento ? (p.dataVencimento === hoje ? 'vence hoje' : 'vence ' + dm(p.dataVencimento)) : 'sem vencimento';
+        selo = ehParcial(p) ? '<span class="status-badge parcial">PARCIAL</span>' : '<span class="status-badge pendente">PENDENTE</span>';
+      }
+      var nome = clienteNome(p.clienteId);
+      return '<div class="card rel-deve-row' + (atrasado ? ' atrasado' : '') + '" role="button" tabindex="0"'
+        + ' onclick="relAbrirPagamento(\'' + p.id + '\')" aria-label="' + esc(nome) + ', ' + relBR(saldoPagamento(p)) + ', ' + esc(situacao) + '. Abrir cobrança">'
+        + '<div class="rel-deve-esq"><div class="rel-deve-nome">' + esc(nome) + '</div>'
+        + '<div class="rel-deve-sub">' + esc(p.servico) + ' · ' + esc(situacao) + '</div></div>'
+        + '<div class="rel-deve-dir"><div class="rel-deve-val">' + relBR(saldoPagamento(p)) + '</div>' + selo + '</div>'
         + '</div>';
     }).join('');
+}
+
+function renderRelAno() {
+  var box = document.getElementById('rel-painel-ano');
+  if (!box) return;
+  var dados = relDados();
+  var atual = mesAtualPrefixo();
+  var primeiro = primeiroMesComDado(dados) || atual;
+  /* 12 barras no mínimo; com histórico maior, rola pra trás até o 1º mês */
+  var n = 12;
+  while (somaMeses(atual, -(n - 1)) > primeiro) n++;
+  var meses = lucroPorMes(dados, atual, n);
+  var max = Math.max.apply(null, meses.map(function(m) { return m.lucro; }));
+  var selecionado = _relMes || atual;
+
+  var grafico;
+  if (!(max > EPS)) {
+    grafico = '<div class="rel-vazio">Sem recebimentos ainda.</div>';
+  } else {
+    grafico = '<div class="rel-chart" id="rel-chart">' + meses.map(function(m, i) {
+      var mm = parseInt(m.prefixo.slice(5, 7), 10);
+      var nome = _meses[mm - 1];
+      var h = m.lucro > EPS ? Math.max(4, Math.round(m.lucro / max * 100)) : 0;
+      var ano = (mm === 1 || i === 0) ? '<small>' + m.prefixo.slice(2, 4) + '</small>' : '';
+      return '<button type="button" class="rel-barra' + (m.prefixo === selecionado ? ' on' : '') + '"'
+        + ' onclick="relAbrirMes(\'' + m.prefixo + '\')"'
+        + ' aria-label="' + nome.charAt(0) + nome.slice(1).toLowerCase() + ' ' + m.prefixo.slice(0, 4) + ': ' + relBR(m.lucro) + '. Abrir o mês">'
+        + '<span class="rel-barra-v">' + relCurto(m.lucro) + '</span>'
+        + '<span class="rel-barra-col"><span class="rel-barra-fill" style="height:' + h + '%"></span></span>'
+        + '<span class="rel-barra-m">' + nome.slice(0, 3) + ano + '</span>'
+        + '</button>';
+    }).join('') + '</div>';
   }
 
-  /* TOP CLIENTES por total pago */
-  var porCliente = {};
-  pagamentos.forEach(function(p) {
-    var recebido = totalRecebido(p);
-    if (recebido <= EPS || !p.clienteId) return;
-    porCliente[p.clienteId] = (porCliente[p.clienteId] || 0) + recebido;
-  });
-  var ranking = Object.keys(porCliente).map(function(cid) {
-    return { clienteId: cid, total: porCliente[cid] };
-  }).sort(function(a, b) { return b.total - a.total; }).slice(0, 3);
+  var de = somaMeses(atual, -11);
+  var top = rankingClientes(somaRecebimentos(dados, function(iso) {
+    var k = iso.slice(0, 7);
+    return k >= de && k <= atual;
+  }).porCliente, 3);
+  var lucroAno = meses.slice(-12).reduce(function(s, m) { return s + m.lucro; }, 0);
 
-  var top = document.getElementById('rel-top-clientes');
-  if (top) {
-    if (ranking.length === 0) {
-      top.innerHTML = '<div class="empty-state">Nenhum pagamento recebido ainda.</div>';
-    } else {
-      top.innerHTML = ranking.map(function(r, i) {
-        var nOrc = orcamentos.filter(function(o) { return o.clienteId === r.clienteId; }).length;
-        var sub = nOrc > 0 ? nOrc + (nOrc === 1 ? ' orçamento' : ' orçamentos') : 'sem orçamentos';
-        return '<div class="top-cliente-row" onclick="abrirPerfilCliente(\'' + r.clienteId + '\')">'
-          + '<div class="top-cli-rank">' + (i + 1) + '</div>'
-          + '<div class="top-cli-info"><div class="top-cli-nome">' + esc(clienteNome(r.clienteId)) + '</div><div class="top-cli-orc">' + sub + '</div></div>'
-          + '<div class="top-cli-val">' + fmtBR(r.total) + '</div>'
-          + '</div>';
-      }).join('');
-    }
-  }
+  box.innerHTML = '<div class="card"><div class="rel-sec">LUCRO · ÚLTIMOS 12 MESES <span class="rel-sec-v">' + relBR(lucroAno) + '</span></div>'
+    + grafico
+    + (max > EPS ? '<div class="rel-nota">Toque numa barra para abrir o mês.</div>' : '')
+    + '</div>'
+    + '<div class="card"><div class="rel-sec">TOP CLIENTES DO ANO</div>'
+    + relTopClientesHTML(top, 'Nenhum recebimento nos últimos 12 meses.') + '</div>';
+
+  var chart = document.getElementById('rel-chart');
+  if (chart) chart.scrollLeft = chart.scrollWidth;   /* começa no mês atual */
 }
 
 function buscaGlobal() {
@@ -6837,7 +7129,7 @@ function goTo(id, semEmpilhar, dirForcada) {
   if (id === 'screen-lista-orcamentos') renderListaOrcamentos();
   if (id === 'screen-perfil-eletricista') renderPerfilEletricista();
   if (id === 'screen-diagnostico') renderDiagnostico();
-  if (id === 'screen-relatorio') renderRelatorio();
+  if (id === 'screen-relatorio') { if (!semEmpilhar) relResetar(); renderRelatorio(); }
   if (id === 'screen-arquivos') renderArquivos();
   if (id === 'screen-orcamento') renderOrcamento();
   if (id === 'screen-picker-material') renderPickerMaterial();
