@@ -20,7 +20,9 @@ Lista original pedida pelo usuário, dividida em 6 projetos. Status:
   "Como foi?" 2 h depois, resumo da manhã, cobrança escalonada, migração "marcar todos como concluídos".
 
 ## Redesign pronto na branch `redesign` (não enviada pro GitHub): falta o usuário ver e aprovar
-Próximo passo: o usuário abre a branch, confere as telas e decide o merge na `main` e a release v1.10.0.
+Próximo passo (decidido em 2026-12-05: manter a branch até testar): o usuário testa o APK da branch no celular
+(voltar do Android, teclado nos formulários, abrir/compartilhar PDF, relatório) e depois decide o merge na `main`
+e a release v1.10.0. Botões ficaram em CAIXA ALTA de propósito (design só pedia letra normal nos títulos).
 Plano: `docs/superpowers/plans/2026-12-03-redesign.md`. Fluxo usado: um agente implementa cada task, outro revisa, e
 depois o resultado é conferido no navegador.
 
@@ -36,7 +38,9 @@ depois o resultado é conferido no navegador.
 | 9 PDF de orçamento e recibo com a cara do app | ✅ `05fb0a6`, `444ec37`, `1e6e77e` |
 | 10 Relatório (projeto 3: abas Mês / Quem deve / Ano; lucro = mão de obra) | ✅ `8d09999`, `81fb0cd` |
 | 11 Documentação e conferência final | ✅ SPEC §9, README e próximos passos; `app/sw.js` em `electricbudget-v30` |
+| Revisão final da branch + correções | ✅ `e7ade83` (voltar após salvar pelo +, EM ABERTO com centavos, contraste, byte NUL no app.js, barras do Ano), README `34af2a0` |
 
+- Pendência menor: vírgula faltando antes de "notificações" na seção Testes do README.
 - Pendências menores anotadas: toast do SINCRONIZAR conta contato desvinculado como "sincronizado";
   salvar cobrança criada pelo perfil vai pra lista de pagamentos em vez de voltar ao perfil.
 - Testar no APK: perfil do cliente novo, agendar do orçamento, contatos aparecendo ao voltar pro app.
