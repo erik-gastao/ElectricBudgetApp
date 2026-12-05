@@ -156,7 +156,8 @@
 </button>
 <label class="fld"><small>SERVIÇO</small><input id="pay-servico-input" class="fld-in" placeholder="Ex: Instalação de quadro elétrico" type="text" maxlength="120"/></label>
 <label class="fld"><small>VALOR (R$)</small><input id="pay-valor-input" class="fld-in num" placeholder="0,00" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this)"/></label>
-<label class="fld"><small>QUANTO DISSO FOI MATERIAL? <span class="fld-opc">(opcional)</span></small><input id="pay-material-input" class="fld-in num" placeholder="0,00" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this)" aria-describedby="pay-material-nota"/></label>
+<label class="fld"><small>QUANTO DISSO FOI MATERIAL? <span class="fld-opc">(opcional)</span></small><input id="pay-material-input" class="fld-in num" placeholder="0,00" type="text" inputmode="numeric" maxlength="14" oninput="mascaraMoeda(this); limparErroMaterial()" aria-describedby="pay-material-nota pay-material-erro"/></label>
+<div id="pay-material-erro" class="erro-msg" role="alert" style="display:none;"></div>
 <p class="fld-nota" id="pay-material-nota">Material é repasse: no relatório, o lucro conta só a mão de obra. Vazio conta tudo como mão de obra.</p>
 <div class="fld" role="group" aria-labelledby="pay-forma-rot"><small id="pay-forma-rot">FORMA DE PAGAMENTO</small>
 <div class="chips" id="pay-forma-row">

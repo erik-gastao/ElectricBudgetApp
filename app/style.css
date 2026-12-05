@@ -176,7 +176,7 @@
   .home-hero { background: var(--brand-grad); color: var(--on-brand); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; cursor: pointer; }
   .home-hero-l { color: var(--on-brand-2); font-size: 11px; font-weight: 700; letter-spacing: .4px; }
   .home-hero-v { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  .home-hero-s { font-size: 12px; color: var(--on-brand-3); }
+  .home-hero-s { font-size: 12px; color: var(--on-brand); }
   .home-card { background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 9px 10px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; }
   .home-card.concluido .home-card-s { text-decoration: line-through; }
   .home-card-txt { min-width: 0; flex: 1; }
@@ -1755,18 +1755,18 @@ button.quick-btn { font: inherit; font-size: 11px; font-weight: 700; }
 
 /* cartão destaque: lucro do mês */
 .rel-hero { background: var(--brand-grad); color: var(--on-brand); border-radius: var(--r-lg); padding: 12px 14px; margin-bottom: var(--sp-2); }
-.rel-hero-l { color: var(--on-brand-3); font-size: 11px; font-weight: 700; letter-spacing: .4px; }
+.rel-hero-l { color: var(--on-brand); font-size: 11px; font-weight: 700; letter-spacing: .4px; }
 .rel-hero-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .rel-hero-v { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .rel-var { border-radius: var(--r-pill); padding: 2px 8px; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rel-var.sobe { background: var(--st-pago-bg); color: var(--st-pago-fg); }
 .rel-var.cai { background: var(--st-atrasado-bg); color: var(--st-atrasado-fg); }
 .rel-var.igual { background: var(--st-rascunho-bg); color: var(--st-rascunho-fg); }
-.rel-hero-s { font-size: 12px; color: var(--on-brand-3); font-variant-numeric: tabular-nums; }
+.rel-hero-s { font-size: 12px; color: var(--on-brand); font-variant-numeric: tabular-nums; }
 .rel-hero-barra { display: flex; height: 8px; margin-top: 8px; border-radius: 4px; overflow: hidden; background: var(--ico-fill-on-brand); }
 .rel-hero-barra .mob { background: var(--action); }
 .rel-hero-barra .mat { background: rgba(255, 255, 255, .55); }
-.rel-hero-leg { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 5px; font-size: 11.5px; color: var(--on-brand-3); font-variant-numeric: tabular-nums; }
+.rel-hero-leg { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 5px; font-size: 11.5px; color: var(--on-brand); font-variant-numeric: tabular-nums; }
 .rel-hero-leg i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: 0; }
 .rel-hero-leg i.mob { background: var(--action); }
 .rel-hero-leg i.mat { background: rgba(255, 255, 255, .55); }

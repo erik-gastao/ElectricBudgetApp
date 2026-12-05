@@ -977,8 +977,14 @@ function salvarPagamento() {
   var matRaw = document.getElementById('pay-material-input').value;
   var materialValor = matRaw ? moedaParaNumero(matRaw) : null;
   if (materialValor !== null && (isNaN(materialValor) || materialValor < 0 || materialValor > valor + EPS)) {
-    erro.textContent = 'O material não pode passar do valor do pagamento.'; erro.style.display = 'block'; return;
+    erro.style.display = 'none';
+    var matErro = document.getElementById('pay-material-erro');
+    matErro.textContent = 'O material não pode passar do valor do pagamento.';
+    matErro.style.display = 'flex';
+    document.getElementById('pay-material-input').setAttribute('aria-invalid', 'true');
+    return;
   }
+  limparErroMaterial();
   if (!data) { erro.textContent = 'Informe o vencimento.'; erro.style.display = 'block'; return; }
   erro.style.display = 'none';
 
@@ -1006,6 +1012,7 @@ function salvarPagamento() {
     document.getElementById('pay-servico-input').value = '';
     document.getElementById('pay-valor-input').value = '';
     document.getElementById('pay-material-input').value = '';
+    limparErroMaterial();
     document.getElementById('pay-data-input').value = '';
     document.querySelectorAll('#pay-forma-row .filter-chip').forEach(function(c) { c.classList.remove('active'); });
     document.querySelector('#pay-forma-row .filter-chip').classList.add('active');
@@ -1013,6 +1020,14 @@ function salvarPagamento() {
     document.querySelector('#pay-status-row .filter-chip').classList.add('active');
     goTo('screen-pagamentos');
   });
+}
+
+/* erro do campo de material: some assim que o valor é corrigido */
+function limparErroMaterial() {
+  var e = document.getElementById('pay-material-erro');
+  if (e) { e.style.display = 'none'; e.textContent = ''; }
+  var i = document.getElementById('pay-material-input');
+  if (i) i.removeAttribute('aria-invalid');
 }
 
 function pagamentoById(id) {
