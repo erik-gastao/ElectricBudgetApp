@@ -1,6 +1,6 @@
 # Discussão de cores e redesign (projeto 6) — retomar daqui
 
-Salvo em 2026-12-02. Status: **em brainstorm, nada decidido no código.**
+Salvo em 2026-12-02. Status: **implementado** na branch `redesign` (aguardando aprovação do usuário); o histórico abaixo é a discussão original.
 Fluxo: brainstorming → mockups → design em `docs/superpowers/specs/` → plano → implementar.
 O relatório do projeto 3 (`docs/superpowers/specs/2026-12-02-relatorio-analises-design.md`, layout B em abas)
 vai ser implementado junto, já no estilo novo.

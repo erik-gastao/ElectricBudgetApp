@@ -5,7 +5,7 @@
    precisa ir à rede pra ler um header Date confiável.
    ================================================================ */
 
-var CACHE = 'electricbudget-v29';
+var CACHE = 'electricbudget-v30';
 
 var ASSETS = [
   './',
