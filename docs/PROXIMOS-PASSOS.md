@@ -1,46 +1,22 @@
-# Próximos passos — retomar daqui (atualizado em 2026-12-05, após a v1.10.0)
+# Próximos passos — retomar daqui (atualizado em 2026-12-10)
 
-Lista original pedida pelo usuário, dividida em 6 projetos. Status:
+Os 6 projetos da lista original (ajustes rápidos, compromissos e notificações, análises/relatório, contatos,
+auditoria cliente↔compromisso, redesign) estão prontos e foram lançados até a v1.10.0 (2026-12-05).
+Os documentos de decisão e planos deles saíram do repositório; continuam no histórico do git (commit `326ee5a` e anteriores).
 
-| # | Projeto | Status |
-|---|---|---|
-| 1 | Ajustes rápidos (preço editável no orçamento, nome do PDF `Cliente_Servico_DDMMAAAA`, prorrogar atrasado, categoria automática) | ✅ feito — commit `178b95c` |
-| 2 | Compromissos A CONFIRMAR + notificações profissionais | ✅ feito — commit `6347973` |
-| 3 | Análises completas (mês a mês, comparar, gráficos anteriores, bugs) | 🔍 ✅ lançado na v1.10.0 — spec `docs/superpowers/specs/2026-12-02-relatorio-analises-design.md`; commit `8d09999` |
-| 4 | Contatos: sincronizar ao voltar pro app; apagado desvincula | ✅ feito — `c91ed46`, `b8f2290` |
-| 5 | Auditoria: compromisso↔cliente por id, perfil do cliente, VER TODOS na home, agendar do orçamento | ✅ feito — `c3bff11`, `e8ab2a6`, `1083a2d` |
-| 6 | **Redesign: pesquisa + paleta com psicologia das cores, botões, animações, mockups antes de aplicar** | 🔍 ✅ lançado na v1.10.0 — plano `docs/superpowers/plans/2026-12-03-redesign.md`, Tasks 0–11 feitas |
+## Agora
+- **Usuário testa a v1.10.0 no celular** e traz o que achar para corrigir numa 1.10.1 (sempre atualizando
+  `app/versao.json` no mesmo commit da tag). Conferir: voltar do Android, teclado nos formulários,
+  abrir/compartilhar PDF, relatório, perfil do cliente, agendar do orçamento, contatos aparecendo ao voltar pro app.
+- **Parte nativa das notificações no APK:** lembretes com botões, alarme 30 min, pergunta "Como foi?" 2 h depois,
+  resumo da manhã, cobrança escalonada, migração "marcar todos como concluídos".
 
-"Preços dinâmicos" foi descartado pelo usuário: virou o preço editável no orçamento (projeto 1).
+## Pendências menores
+- Vírgula faltando antes de "notificações" na seção Testes do README.
+- Toast do SINCRONIZAR conta contato desvinculado como "sincronizado".
+- Salvar cobrança criada pelo perfil vai pra lista de pagamentos em vez de voltar ao perfil.
 
-## Pendências fora dos projetos
-- **v1.10.0 lançada em 2026-12-05** (merge do redesign na `main` + tag). Usuário vai testar no celular e corrigir
-  numa versão nova (1.10.1+), sempre atualizando `versao.json` no mesmo commit da tag.
-- **Testar no celular** (APK) a parte nativa do projeto 2: lembretes com botões, alarme 30 min, pergunta
-  "Como foi?" 2 h depois, resumo da manhã, cobrança escalonada, migração "marcar todos como concluídos".
-
-## Redesign lançado na v1.10.0
-Próximo passo: o usuário testa a v1.10.0 no celular (voltar do Android, teclado nos formulários, abrir/compartilhar
-PDF, relatório, notificações) e traz o que achar para corrigir numa 1.10.1. Botões ficaram em CAIXA ALTA de
-propósito (design só pedia letra normal nos títulos).
-Plano: `docs/superpowers/plans/2026-12-03-redesign.md`. Fluxo usado: um agente implementa cada task, outro revisa, e
-depois o resultado é conferido no navegador.
-
-| Task | Status |
-|---|---|
-| 0–2 Branch, funções do Início, tokens/paleta + Inter | ✅ `f1092ea`, `fa546ae`, `e0e1138` |
-| 3 Ícones SVG no lugar dos emojis | ✅ `4471138`, `a3769fe` |
-| 4 Barra de abas + menu do + + pilha por aba | ✅ `1ca0c82` |
-| 5 Início como painel do dia | ✅ `a8b0acb` |
-| 6 Agenda, Orçamentos, Pagamentos | ✅ `64d7342`, `56881af` |
-| 7 Formulários, detalhes, modais | ✅ `8027774` |
-| 8 Animações (+ correções do revisor) | ✅ `0333390`, `87e5d34` |
-| 9 PDF de orçamento e recibo com a cara do app | ✅ `05fb0a6`, `444ec37`, `1e6e77e` |
-| 10 Relatório (projeto 3: abas Mês / Quem deve / Ano; lucro = mão de obra) | ✅ `8d09999`, `81fb0cd` |
-| 11 Documentação e conferência final | ✅ SPEC §9, README e próximos passos; `app/sw.js` em `electricbudget-v30` |
-| Revisão final da branch + correções | ✅ `e7ade83` (voltar após salvar pelo +, EM ABERTO com centavos, contraste, byte NUL no app.js, barras do Ano), README `34af2a0` |
-
-- Pendência menor: vírgula faltando antes de "notificações" na seção Testes do README.
-- Pendências menores anotadas: toast do SINCRONIZAR conta contato desvinculado como "sincronizado";
-  salvar cobrança criada pelo perfil vai pra lista de pagamentos em vez de voltar ao perfil.
-- Testar no APK: perfil do cliente novo, agendar do orçamento, contatos aparecendo ao voltar pro app.
+## Decisões que continuam valendo
+- Botões em CAIXA ALTA de propósito (letra normal só nos títulos).
+- "Preços dinâmicos" descartado: virou o preço editável no orçamento.
+- Alarme de tela cheia dentro do app (Rota A de `docs/PLANO-ALARME-ANDROID.md`) só se o Relógio do sistema não bastar.
