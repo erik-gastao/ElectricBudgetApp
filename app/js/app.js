@@ -1010,9 +1010,20 @@ function salvarPagamento() {
     document.querySelector('#pay-forma-row .filter-chip').classList.add('active');
     document.querySelectorAll('#pay-status-row .filter-chip').forEach(function(c) { c.classList.remove('active'); });
     document.querySelector('#pay-status-row .filter-chip').classList.add('active');
-    /* zera a pilha como troca de aba: o formulário não fica pro voltar */
-    irParaAba('screen-pagamentos');
+    if (voltaAoPerfilAposSalvar(_navStack)) {
+      /* cobrança criada pelo perfil do cliente: volta pra ele (goTo re-renderiza) */
+      navBack();
+    } else {
+      /* zera a pilha como troca de aba: o formulário não fica pro voltar */
+      irParaAba('screen-pagamentos');
+    }
   });
+}
+
+/* O formulário foi aberto por cima do perfil do cliente (NOVA COBRANÇA)? */
+function voltaAoPerfilAposSalvar(pilha) {
+  var n = pilha.length;
+  return n >= 2 && pilha[n - 1] === 'screen-novo-pagamento' && pilha[n - 2] === 'screen-perfil-cliente';
 }
 
 /* erro do campo de material: some assim que o valor é corrigido */
@@ -4145,6 +4156,17 @@ function sincronizarContatos(interativo, leve) {
   });
 }
 
+/* Toast do SINCRONIZAR: quem ficou sem contatoId foi desvinculado (contato
+   apagado do celular), não sincronizado — conta separado. */
+function mensagemSync(aGravar) {
+  var sinc = 0, desv = 0;
+  aGravar.forEach(function(c) { if (c.contatoId) sinc++; else desv++; });
+  var partes = [];
+  if (sinc) partes.push(sinc + ' contato(s) sincronizado(s)');
+  if (desv) partes.push(desv + ' cliente(s) desvinculado(s): contato apagado do celular');
+  return partes.join(' · ') + '.';
+}
+
 function buscarFotosNovos(novos) {
   var C = pluginContacts();
   if (!novos.length || !C || typeof C.getContact !== 'function') return Promise.resolve();
@@ -4160,7 +4182,7 @@ function gravarSync(aGravar, interativo) {
     refreshPickerBotoes();
     sincronizarVinculoAgendamentos();
     if (activeScreenId() === 'screen-clientes') renderClientes();
-    if (interativo) showToast(aGravar.length + ' contato(s) sincronizado(s).');
+    if (interativo) showToast(mensagemSync(aGravar));
   };
 
   if (!_dbOk) {

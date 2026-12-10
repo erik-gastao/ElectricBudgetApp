@@ -116,3 +116,12 @@ test('sync não começa enquanto o app edita um contato na agenda', async () => 
   await ctx.sincronizarContatos(false, true);
   assert.strictEqual(leu, false);
 });
+
+test('mensagemSync: desvinculado não conta como sincronizado', () => {
+  const ctx = carregar(['mensagemSync']);
+  assert.strictEqual(ctx.mensagemSync([{ contatoId: '1' }, { contatoId: '2' }]), '2 contato(s) sincronizado(s).');
+  assert.strictEqual(ctx.mensagemSync([{ contatoId: null }]),
+    '1 cliente(s) desvinculado(s): contato apagado do celular.');
+  assert.strictEqual(ctx.mensagemSync([{ contatoId: '1' }, { contatoId: null }]),
+    '1 contato(s) sincronizado(s) · 1 cliente(s) desvinculado(s): contato apagado do celular.');
+});

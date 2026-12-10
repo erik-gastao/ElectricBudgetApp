@@ -74,3 +74,13 @@ test('pilhaParaAbrir: tela já na pilha sai de baixo e vai pro topo (avança)', 
   assert.deepStrictEqual(j(ctx.pilhaParaAbrir(['screen-home', 'screen-relatorio'], 'screen-pagamentos')),
     ['screen-home', 'screen-relatorio', 'screen-pagamentos']);
 });
+
+test('voltaAoPerfilAposSalvar: cobrança criada pelo perfil volta pro perfil', () => {
+  const ctx = carregar(['voltaAoPerfilAposSalvar']);
+  assert.strictEqual(ctx.voltaAoPerfilAposSalvar(
+    ['screen-home', 'screen-clientes', 'screen-perfil-cliente', 'screen-novo-pagamento']), true);
+  /* pelo + ou pela aba Pagamentos: segue indo pra lista */
+  assert.strictEqual(ctx.voltaAoPerfilAposSalvar(['screen-home', 'screen-novo-pagamento']), false);
+  assert.strictEqual(ctx.voltaAoPerfilAposSalvar(
+    ['screen-home', 'screen-pagamentos', 'screen-novo-pagamento']), false);
+});

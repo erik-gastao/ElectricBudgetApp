@@ -12,9 +12,7 @@ Os documentos de decisão e planos deles saíram do repositório; continuam no h
   resumo da manhã, cobrança escalonada, migração "marcar todos como concluídos".
 
 ## Pendências menores
-- Vírgula faltando antes de "notificações" na seção Testes do README.
-- Toast do SINCRONIZAR conta contato desvinculado como "sincronizado".
-- Salvar cobrança criada pelo perfil vai pra lista de pagamentos em vez de voltar ao perfil.
+- Nenhuma. As três anotadas (vírgula no README, toast do SINCRONIZAR, voltar ao perfil após salvar cobrança) foram corrigidas em 2026-12-10, ainda sem release.
 
 ## Decisões que continuam valendo
 - Botões em CAIXA ALTA de propósito (letra normal só nos títulos).
