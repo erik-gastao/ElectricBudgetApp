@@ -1845,3 +1845,47 @@ button.quick-btn { font: inherit; font-size: 11px; font-weight: 700; }
   .fld, .chip, .filter-chip, .btn-acao, .btn-sec, .btn-perigo, .pay-principal, .pay-sec { transition: none; }
   .btn-acao:active, .btn-sec:active, .btn-perigo:active { transform: none; }
 }
+
+/* ── SELETORES DE DATA E HORA (calendário e relógio do app) ──
+   O botão herda a classe do campo original (fld-in, venc-input, pref-hora),
+   então mantém o tamanho e a borda de cada lugar. */
+.sel-campo { text-align: left; cursor: pointer; font: inherit; font-variant-numeric: tabular-nums; }
+.sel-campo.fld-in, .sel-campo.venc-input { font-size: 15px; }
+.sel-campo.fld-in { color: var(--ink); }
+.sel-campo.pref-hora { font-size: 13px; text-align: center; min-width: 58px; }
+.sel-campo.vazio { color: var(--ink-3-txt); }
+.sel-campo.sel-data::first-letter { text-transform: uppercase; }
+
+#sel-overlay { z-index: 350; }
+.sel-box { padding-top: var(--sp-4); }
+.sel-topo { display: flex; align-items: center; justify-content: center; margin-bottom: var(--sp-2); min-height: 28px; }
+.sel-titulo { font-size: 15px; font-weight: 800; color: var(--ink); }
+.sel-titulo::first-letter { text-transform: uppercase; }
+.sel-grid .cal-day { font-size: 15px; }
+.sel-grid .cal-day.sel-fora { color: var(--ink-3); opacity: .45; }
+.sel-acoes { display: flex; gap: var(--sp-2); margin-top: var(--sp-4); }
+.sel-acoes > button { flex: 1; }
+
+/* relógio: mostrador azul-claro, ponteiro e número escolhido na marca */
+.rel-topo { gap: 2px; margin-bottom: var(--sp-4); }
+.rel-dig {
+  border: none; border-radius: var(--r-md); padding: 4px 12px;
+  font: inherit; font-size: 44px; font-weight: 800; line-height: 1.1;
+  font-variant-numeric: tabular-nums; background: var(--line); color: var(--ink-2); cursor: pointer;
+}
+.rel-dig.on { background: var(--brand); color: var(--on-brand); }
+.rel-sep { font-size: 40px; font-weight: 800; color: var(--ink-2); }
+.rel-face {
+  position: relative; margin: 0 auto; max-width: 100%;
+  border-radius: 50%; background: var(--line); touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.rel-ponteiro { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rel-ponteiro line { stroke: var(--brand); stroke-width: 2.5; }
+.rel-ponteiro circle { fill: var(--brand); }
+.rel-num {
+  position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px;
+  display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  font-size: 15px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.rel-num.dentro { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.rel-num.on { color: var(--on-brand); }

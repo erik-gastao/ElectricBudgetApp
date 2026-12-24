@@ -15,10 +15,10 @@
    3. Ícone das notificações na barra de status. Sem um drawable próprio o
       @capacitor/local-notifications cai no ícone padrão do sistema — o
       círculo com "i".
-   4. Plugin nativo `EbRelogio` (Java) + registro no MainActivity: cria um
-      alarme de verdade no app de Relógio do aparelho via
-      AlarmClock.ACTION_SET_ALARM. Fica aqui porque `android/` é recriado a
-      cada build — ver docs/PLANO-ALARME-ANDROID.md §8.
+   4. Plugin nativo `EbAgenda` (Java) + registro no MainActivity: grava os
+      compromissos na agenda do aparelho (CalendarContract), na conta Google
+      principal. Dali o Samsung Calendar lembra e o Google Agenda sincroniza
+      sozinho. Fica aqui porque `android/` é recriado a cada build.
    5. Assinatura de release a partir de um keystore fixo. Sem isso o CI
       assina com o keystore de debug efêmero do runner — assinatura
       diferente a cada release, Android recusa atualizar por cima e o
@@ -64,10 +64,10 @@ const PERMISSOES = [
   'android.permission.USE_EXACT_ALARM',
   'android.permission.VIBRATE',
 
-  /* Alarme criado no app de Relógio do aparelho (Rota B do plano de
-     alarme). Permissão install-time, sem prompt — o Relógio da Samsung
-     recusa a intent sem ela. */
-  'com.android.alarm.permission.SET_ALARM',
+  /* Compromissos gravados na agenda do aparelho (plugin EbAgenda). As duas
+     caem no mesmo grupo: o usuário vê um único pedido de acesso à agenda. */
+  'android.permission.READ_CALENDAR',
+  'android.permission.WRITE_CALENDAR',
 
   /* Atualização in-app. O app é distribuído por APK direto, fora da Play
      Store, então ele mesmo baixa a versão nova e entrega ao instalador do
@@ -120,9 +120,6 @@ const QUERIES = `    <queries>
         <intent>
             <action android:name="android.intent.action.SEND" />
             <data android:mimeType="application/pdf" />
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.SET_ALARM" />
         </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -257,11 +254,13 @@ function patchIconeNotificacao() {
   console.log('✓ drawable/ic_stat_electric.xml: ícone próprio das notificações');
 }
 
-/* ── 4. Plugin EbRelogio ──
-   Delega o alarme ao app de Relógio do aparelho (Samsung Clock no S23) por
-   AlarmClock.ACTION_SET_ALARM: alarme de verdade, toca no volume de alarme
-   mesmo no silencioso, com o snooze do próprio Relógio. O WebView do
-   Capacitor não dispara Intent com extras, então precisa deste shim.
+/* ── 4. Plugin EbAgenda ──
+   Grava cada compromisso como evento na agenda do aparelho, na agenda
+   principal da conta Google (a mesma que o Samsung Calendar e o Google
+   Agenda mostram). A sincronização com o Google é do próprio Android: sem
+   login no app, sem Google Cloud, e funciona offline (sobe quando a
+   internet volta). Os lembretes vão como Reminders do evento, então quem
+   avisa é o Samsung Calendar.
 
    Escrito em Java de propósito: o projeto que o `cap add android` gera não
    aplica o plugin Kotlin, e um .kt aqui não compilaria. */
@@ -271,59 +270,164 @@ const PKG_DIR = 'android/app/src/main/java/' + APP_ID.replace(/\./g, '/');
 
 const PLUGIN_JAVA = `package ${APP_ID};
 
-import android.content.Intent;
-import android.provider.AlarmClock;
+import android.Manifest;
+import android.content.ContentResolver;
+import android.content.ContentUris;
+import android.content.ContentValues;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.CalendarContract;
 
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 
-/** Cria um alarme no app de Relogio do aparelho. Gerado por scripts/patch-android.mjs. */
-@CapacitorPlugin(name = "EbRelogio")
-public class EbRelogioPlugin extends Plugin {
+/** Compromissos na agenda do aparelho. Gerado por scripts/patch-android.mjs. */
+@CapacitorPlugin(
+    name = "EbAgenda",
+    permissions = { @Permission(alias = "agenda",
+        strings = { Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR }) }
+)
+public class EbAgendaPlugin extends Plugin {
 
-    /** ACTION_SET_ALARM so aceita hora e minuto: quem decide se a data faz
-     *  sentido e' o JS (podeAlarmeRelogio), que so oferece o botao quando o
-     *  aviso cai dentro das proximas 24 h. */
-    @PluginMethod
-    public void criarAlarme(PluginCall call) {
-        Integer hora = call.getInt("hora");
-        Integer minuto = call.getInt("minuto", 0);
-        if (hora == null || hora < 0 || hora > 23) {
-            call.reject("hora invalida");
+    private static final String FUSO = "America/Sao_Paulo";
+
+    private boolean temPermissao(PluginCall call) {
+        if (getPermissionState("agenda") == PermissionState.GRANTED) return true;
+        requestPermissionForAlias("agenda", call, "aposPermissao");
+        return false;
+    }
+
+    @PermissionCallback
+    private void aposPermissao(PluginCall call) {
+        if (getPermissionState("agenda") != PermissionState.GRANTED) {
+            call.reject("sem permissao", "SEM_PERMISSAO");
             return;
         }
-        String titulo = call.getString("titulo", "Compromisso");
+        String m = call.getMethodName();
+        if ("salvar".equals(m)) salvar(call);
+        else if ("apagar".equals(m)) apagar(call);
+        else if ("conta".equals(m)) conta(call);
+        else call.resolve();
+    }
 
-        Intent i = new Intent(AlarmClock.ACTION_SET_ALARM);
-        i.putExtra(AlarmClock.EXTRA_HOUR, hora.intValue());
-        i.putExtra(AlarmClock.EXTRA_MINUTES, minuto == null ? 0 : minuto.intValue());
-        i.putExtra(AlarmClock.EXTRA_MESSAGE, titulo);
-        i.putExtra(AlarmClock.EXTRA_VIBRATE, true);
-        i.putExtra(AlarmClock.EXTRA_SKIP_UI, !Boolean.FALSE.equals(call.getBoolean("semUi", Boolean.TRUE)));
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-
-        if (i.resolveActivity(getContext().getPackageManager()) == null) {
-            call.reject("Nenhum app de relogio disponivel neste aparelho.");
-            return;
+    /** Agenda principal da conta Google; sem ela, a primeira agenda
+     *  gravável que o dono controla. Retorna {id, conta} ou null. */
+    private String[] agendaPrincipal() {
+        ContentResolver cr = getContext().getContentResolver();
+        String[] cols = { CalendarContract.Calendars._ID, CalendarContract.Calendars.ACCOUNT_NAME,
+            CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.Calendars.OWNER_ACCOUNT,
+            CalendarContract.Calendars.IS_PRIMARY };
+        String sel = CalendarContract.Calendars.VISIBLE + "=1 AND "
+            + CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL + ">=" + CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR;
+        String[] melhor = null;
+        int nota = -1;
+        try (Cursor c = cr.query(CalendarContract.Calendars.CONTENT_URI, cols, sel, null, null)) {
+            if (c == null) return null;
+            while (c.moveToNext()) {
+                String conta = c.getString(1), tipo = c.getString(2), dono = c.getString(3);
+                int n = 0;
+                if ("com.google".equals(tipo)) n += 4;
+                if (c.getInt(4) == 1) n += 2;
+                if (conta != null && conta.equals(dono)) n += 1;
+                if (n > nota) { nota = n; melhor = new String[] { String.valueOf(c.getLong(0)), conta }; }
+            }
         }
-        try {
-            getContext().startActivity(i);
-            call.resolve();
-        } catch (Exception e) {
-            call.reject("Falha ao criar o alarme: " + e.getMessage());
+        return melhor;
+    }
+
+    /** O evento ainda existe e não foi apagado no app de agenda? */
+    private boolean eventoVivo(ContentResolver cr, long id) {
+        Uri u = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id);
+        try (Cursor c = cr.query(u, new String[] { CalendarContract.Events.DELETED }, null, null, null)) {
+            return c != null && c.moveToFirst() && c.getInt(0) == 0;
         }
     }
 
-    /** ROM sem app de relogio existe: a UI usa isto pra esconder o botao
-     *  em vez de so falhar no toque. */
+    /** Cria ou atualiza. {eventId?, titulo, inicio, fim (ms), local, descricao, lembretes:[min]}
+     *  → {eventId, conta}. Atualiza o mesmo evento: editar não duplica. */
     @PluginMethod
-    public void disponivel(PluginCall call) {
-        Intent i = new Intent(AlarmClock.ACTION_SET_ALARM);
+    public void salvar(PluginCall call) {
+        if (!temPermissao(call)) return;
+        try {
+            ContentResolver cr = getContext().getContentResolver();
+            String[] cal = agendaPrincipal();
+            if (cal == null) { call.reject("nenhuma agenda gravavel no aparelho", "SEM_AGENDA"); return; }
+
+            ContentValues cv = new ContentValues();
+            cv.put(CalendarContract.Events.TITLE, call.getString("titulo", "Compromisso"));
+            cv.put(CalendarContract.Events.DESCRIPTION, call.getString("descricao", ""));
+            cv.put(CalendarContract.Events.EVENT_LOCATION, call.getString("local", ""));
+            cv.put(CalendarContract.Events.DTSTART, call.getLong("inicio"));
+            cv.put(CalendarContract.Events.DTEND, call.getLong("fim"));
+            cv.put(CalendarContract.Events.EVENT_TIMEZONE, FUSO);
+            cv.put(CalendarContract.Events.HAS_ALARM, 1);
+
+            long id = -1;
+            String eid = call.getString("eventId");
+            if (eid != null && !eid.isEmpty()) {
+                long antigo = Long.parseLong(eid);
+                if (eventoVivo(cr, antigo)
+                    && cr.update(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, antigo), cv, null, null) > 0) {
+                    id = antigo;
+                }
+            }
+            if (id < 0) {
+                cv.put(CalendarContract.Events.CALENDAR_ID, Long.parseLong(cal[0]));
+                Uri novo = cr.insert(CalendarContract.Events.CONTENT_URI, cv);
+                if (novo == null) { call.reject("insert falhou"); return; }
+                id = ContentUris.parseId(novo);
+            }
+
+            cr.delete(CalendarContract.Reminders.CONTENT_URI,
+                CalendarContract.Reminders.EVENT_ID + "=?", new String[] { String.valueOf(id) });
+            JSArray lembretes = call.getArray("lembretes", new JSArray());
+            for (int i = 0; i < lembretes.length(); i++) {
+                ContentValues r = new ContentValues();
+                r.put(CalendarContract.Reminders.EVENT_ID, id);
+                r.put(CalendarContract.Reminders.MINUTES, lembretes.getInt(i));
+                r.put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT);
+                cr.insert(CalendarContract.Reminders.CONTENT_URI, r);
+            }
+
+            JSObject ret = new JSObject();
+            ret.put("eventId", String.valueOf(id));
+            ret.put("conta", cal[1]);
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.reject("Falha ao gravar na agenda: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void apagar(PluginCall call) {
+        if (!temPermissao(call)) return;
+        try {
+            String eid = call.getString("eventId");
+            if (eid != null && !eid.isEmpty()) {
+                getContext().getContentResolver().delete(
+                    ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, Long.parseLong(eid)), null, null);
+            }
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Falha ao apagar da agenda: " + e.getMessage());
+        }
+    }
+
+    /** Conta Google da agenda usada — a tela de ajustes mostra, pra conferir
+     *  que é a mesma conectada ao Secretário. */
+    @PluginMethod
+    public void conta(PluginCall call) {
+        if (!temPermissao(call)) return;
+        String[] cal = agendaPrincipal();
         JSObject ret = new JSObject();
-        ret.put("value", i.resolveActivity(getContext().getPackageManager()) != null);
+        ret.put("conta", cal == null ? "" : cal[1]);
         call.resolve(ret);
     }
 }
@@ -463,20 +567,20 @@ public class EbPdfPlugin extends Plugin {
 }
 `;
 
-function patchPluginRelogio() {
+function patchPlugins() {
   mkdirSync(PKG_DIR, { recursive: true });
-  writeFileSync(`${PKG_DIR}/EbRelogioPlugin.java`, PLUGIN_JAVA);
+  writeFileSync(`${PKG_DIR}/EbAgendaPlugin.java`, PLUGIN_JAVA);
   writeFileSync(`${PKG_DIR}/EbPdfPlugin.java`, PLUGIN_PDF_JAVA);
   writeFileSync(`${PKG_DIR}/EbPdfProvider.java`, PROVIDER_PDF_JAVA);
 
   const main = `${PKG_DIR}/MainActivity.java`;
   if (!existsSync(main)) {
-    console.log('· MainActivity.java ausente — plugin EbRelogio não registrado');
+    console.log('· MainActivity.java ausente — plugin EbAgenda não registrado');
     return;
   }
   let java = readFileSync(main, 'utf8');
-  if (java.includes('EbRelogioPlugin.class')) {
-    console.log('· MainActivity já registra EbRelogio');
+  if (java.includes('EbAgendaPlugin.class')) {
+    console.log('· MainActivity já registra EbAgenda');
     return;
   }
 
@@ -487,7 +591,7 @@ function patchPluginRelogio() {
     `public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(android.os.Bundle savedInstanceState) {
-        registerPlugin(EbRelogioPlugin.class);
+        registerPlugin(EbAgendaPlugin.class);
         registerPlugin(EbPdfPlugin.class);
         super.onCreate(savedInstanceState);
 
@@ -503,12 +607,12 @@ function patchPluginRelogio() {
     }
 }`
   );
-  if (!java.includes('EbRelogioPlugin.class')) {
-    console.log('· MainActivity com formato inesperado — plugin EbRelogio NÃO registrado');
+  if (!java.includes('EbAgendaPlugin.class')) {
+    console.log('· MainActivity com formato inesperado — plugin EbAgenda NÃO registrado');
     return;
   }
   writeFileSync(main, java);
-  console.log('✓ EbRelogioPlugin.java e EbPdfPlugin.java escritos e registrados no MainActivity');
+  console.log('✓ EbAgendaPlugin.java e EbPdfPlugin.java escritos e registrados no MainActivity');
 }
 
 /* ── 5. Assinatura de release ── */
@@ -576,6 +680,6 @@ function patchVersao() {
 patchManifest();
 patchFilePaths();
 patchIconeNotificacao();
-patchPluginRelogio();
+patchPlugins();
 patchVersao();
 patchGradle();

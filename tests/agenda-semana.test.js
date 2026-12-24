@@ -46,3 +46,16 @@ test('sanitizarNomeArq: caracteres de controle viram espaço', () => {
   assert.strictEqual(ctx.sanitizarNomeArq('Orc\u0000a\u001fb\u007fc.pdf'), 'Orc a b c');
   assert.strictEqual(ctx.sanitizarNomeArq('Ana/Silva: obra'), 'Ana Silva obra');
 });
+
+test('valorRelogio: anel de fora 1–12, de dentro 13–00, minutos de 5 em 5 ou livres', () => {
+  const ctx = carregar(['valorRelogio'], { REL_FORA: 96, REL_DENTRO: 64 });
+  assert.strictEqual(ctx.valorRelogio(0, -96, 'h'), 12);      /* topo, fora */
+  assert.strictEqual(ctx.valorRelogio(0, -64, 'h'), 0);       /* topo, dentro = 00 */
+  assert.strictEqual(ctx.valorRelogio(96, 0, 'h'), 3);
+  assert.strictEqual(ctx.valorRelogio(64, 0, 'h'), 15);
+  assert.strictEqual(ctx.valorRelogio(0, 96, 'm'), 30);
+  const a = 37 * 6 * Math.PI / 180;                           /* 37 min */
+  const dx = 96 * Math.sin(a), dy = -96 * Math.cos(a);
+  assert.strictEqual(ctx.valorRelogio(dx, dy, 'm', false), 35);
+  assert.strictEqual(ctx.valorRelogio(dx, dy, 'm', true), 37);
+});

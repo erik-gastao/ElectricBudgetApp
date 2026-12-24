@@ -2033,22 +2033,24 @@ function dispararNotificacoesLocais() {
 /* ================================================================
    NOTIFICAÇÕES NATIVAS AGENDADAS (F7 · §6)
    Plugin @capacitor/local-notifications — disparam com o app fechado.
-   Antecedências escolhidas em Meu Perfil (prefsNotif); 30 min = ALARME.
+   Antecedências escolhidas em Meu Perfil (prefsNotif).
    Toggle por compromisso (campo ag.notifOn, default true).
    No navegador (PWA) tudo isto é no-op; vale o fallback local acima.
 
-   O de 30 min é o único marcado como alarme: vai por um canal de
-   importância MÁXIMA (heads-up + vibração) e depende do alarme EXATO do
-   Android. Do Android 12 em diante, sem a permissão de alarme exato o
-   plugin cai em setAndAllowWhileIdle e o disparo pode atrasar minutos
-   dentro do Doze — por isso a permissão é pedida no boot.
+   O alarme de 30 min saiu: quem lembra antes do compromisso é a
+   agenda do celular (Samsung Calendar), onde o app grava cada evento —
+   ver AGENDA DO CELULAR mais abaixo. Com prefsNotif.pularSinc ligado, o
+   app não repete o aviso de quem já está lá.
    ================================================================ */
 
 /* ── PREFERÊNCIAS DE AVISO ──
-   offsets: antecedências escolhidas (min). 30 é o alarme. Silêncio empurra
-   lembretes para o fim da janela; o alarme de 30 min ignora o silêncio. */
-var OFFSETS_POSSIVEIS = [1440, 720, 360, 120, 60, 30];
-var prefsNotif = { offsets: [1440, 60, 30], silencio: { ini: '22:00', fim: '07:00' }, resumoHora: '07:00' };
+   offsets: antecedências escolhidas (min). Silêncio empurra lembretes do
+   app para o fim da janela. agendaCelular: grava os compromissos na agenda
+   do aparelho; pularSinc: o app não lembra quem já está lá (evita aviso
+   duplicado com o Samsung Calendar). */
+var OFFSETS_POSSIVEIS = [1440, 720, 360, 120, 60];
+var prefsNotif = { offsets: [1440, 60], silencio: { ini: '22:00', fim: '07:00' }, resumoHora: '07:00',
+  agendaCelular: true, pularSinc: true, agendaConta: '' };
 
 function minutosHHMM(hhmm) {
   var p = String(hhmm || '').split(':');
@@ -2078,7 +2080,13 @@ function carregarPrefsNotif() {
   return dbGet('preferencias', 'prefsNotif').then(function(p) {
     var v = p && p.value;
     if (v) {
-      if (Array.isArray(v.offsets) && v.offsets.length) prefsNotif.offsets = v.offsets.slice();
+      /* 30 min era o alarme, que saiu: some das escolhas antigas */
+      var offs = Array.isArray(v.offsets) ? v.offsets.filter(function(m) { return OFFSETS_POSSIVEIS.indexOf(m) !== -1; }) : [];
+      if (offs.length) prefsNotif.offsets = offs;
+      else if (Array.isArray(v.offsets) && v.offsets.length) prefsNotif.offsets = [60];
+      if (typeof v.agendaCelular === 'boolean') prefsNotif.agendaCelular = v.agendaCelular;
+      if (typeof v.pularSinc === 'boolean') prefsNotif.pularSinc = v.pularSinc;
+      if (v.agendaConta) prefsNotif.agendaConta = v.agendaConta;
       if (v.silencio && v.silencio.ini && v.silencio.fim) prefsNotif.silencio = { ini: v.silencio.ini, fim: v.silencio.fim };
       if (v.resumoHora) prefsNotif.resumoHora = v.resumoHora;
     }
@@ -2102,12 +2110,22 @@ function pintarPrefsNotif() {
     row.innerHTML = OFFSETS_POSSIVEIS.map(function(min) {
       var on = prefsNotif.offsets.indexOf(min) !== -1;
       return '<div class="filter-chip' + (on ? ' active' : '') + '" role="button" aria-pressed="' + on + '"'
-        + ' onclick="alternarOffset(' + min + ')">' + rotuloOffset(min) + (min === 30 ? ' ' + icone('alarme', 'sem-fundo sm') : '') + '</div>';
+        + ' onclick="alternarOffset(' + min + ')">' + rotuloOffset(min) + '</div>';
     }).join('');
   }
   var a = document.getElementById('pref-sil-ini'); if (a) a.value = prefsNotif.silencio.ini;
   var b = document.getElementById('pref-sil-fim'); if (b) b.value = prefsNotif.silencio.fim;
   var c = document.getElementById('pref-resumo-hora'); if (c) c.value = prefsNotif.resumoHora;
+  var t1 = document.getElementById('pref-agenda-celular'); if (t1) t1.classList.toggle('on', prefsNotif.agendaCelular);
+  var t2 = document.getElementById('pref-pular-sinc'); if (t2) t2.classList.toggle('on', prefsNotif.pularSinc);
+  pintarContaAgenda();
+}
+
+function alternarPrefAgenda(campo) {
+  prefsNotif[campo] = !prefsNotif[campo];
+  pintarPrefsNotif();
+  salvarPrefsNotif();
+  if (campo === 'agendaCelular' && prefsNotif.agendaCelular) mostrarContaAgenda();
 }
 
 function alternarOffset(min) {
@@ -2130,7 +2148,6 @@ function mudarHorarioPref(campo, valor) {
   salvarPrefsNotif();
 }
 
-var CANAL_ALARME = 'eb-alarme';
 var CANAL_LEMBRETE = 'eb-lembrete';
 
 
@@ -2171,23 +2188,15 @@ function _dataHoraAg(ag) {
     parseInt(h[0]) || 0, parseInt(h[1]) || 0, 0, 0);
 }
 
-/* Canais são imutáveis depois de criados: mudar importância exige id novo
-   (por isso o sufixo de versão). Sem canal explícito o Android joga tudo
-   no canal padrão do Capacitor, de importância média, e o alarme de 30
-   min não aparece como heads-up. */
+/* Canais são imutáveis depois de criados: mudar importância exige id novo.
+   Sem canal explícito o Android joga tudo no canal padrão do Capacitor, de
+   importância média. O canal 'eb-alarme' (alarme de 30 min) saiu
+   e é apagado de quem já tinha. */
 function criarCanaisNotif() {
   var LN = pluginLN();
   if (!capNativo() || !LN || typeof LN.createChannel !== 'function') return Promise.resolve();
+  if (typeof LN.deleteChannel === 'function') LN.deleteChannel({ id: 'eb-alarme' }).catch(function() {});
   return Promise.all([
-    LN.createChannel({
-      id: CANAL_ALARME,
-      name: 'Alarme de compromisso',
-      description: 'Toca 30 minutos antes de cada compromisso da agenda.',
-      importance: 5,        /* IMPORTANCE_HIGH — heads-up + som */
-      visibility: 1,        /* VISIBILITY_PUBLIC — aparece na tela de bloqueio */
-      vibration: true,
-      lights: true
-    }),
     LN.createChannel({
       id: CANAL_LEMBRETE,
       name: 'Lembretes de agenda',
@@ -2207,66 +2216,31 @@ function garantirPermissaoNotif() {
   }).catch(function() { return false; });
 }
 
-/* Alarme exato (Android 12+). `pedir` abre a tela de Ajustes do sistema —
-   só quando o usuário pediu, nunca no boot. */
-function checarAlarmeExato() {
-  var LN = pluginLN();
-  if (!capNativo() || !LN || typeof LN.checkExactNotificationSetting !== 'function') {
-    return Promise.resolve('granted');
-  }
-  return LN.checkExactNotificationSetting()
-    .then(function(r) { return (r && r.exact_alarm) || 'granted'; })
-    .catch(function() { return 'granted'; });
-}
-
-function abrirAjustesAlarmeExato() {
-  var LN = pluginLN();
-  if (!capNativo() || !LN || typeof LN.changeExactNotificationSetting !== 'function') {
-    showToast('Disponível apenas no aplicativo instalado.');
-    return;
-  }
-  LN.changeExactNotificationSetting().then(function(r) {
-    diag('notif: alarme exato agora = ' + (r && r.exact_alarm));
-  }).catch(function(e) { diag('notif: não abriu ajustes de alarme exato', e); });
-}
-
-/* Avisa uma vez por sessão quando o alarme de 30 min vai sair impreciso */
-var _avisouAlarmeExato = false;
-function avisarSeAlarmeInexato() {
-  if (_avisouAlarmeExato) return;
-  checarAlarmeExato().then(function(estado) {
-    if (estado === 'granted') return;
-    _avisouAlarmeExato = true;
-    diag('notif: alarme exato NEGADO — o aviso de 30 min pode atrasar');
-    showConfirm('Para o alarme de 30 minutos tocar na hora certa, o Android precisa da permissão de "alarmes e lembretes". Abrir os ajustes agora?',
-      abrirAjustesAlarmeExato);
-  });
-}
-
 /* Plano puro das notificações de um compromisso.
-   ids: baseNotifAg + i — i 0..5 = posição em [1440,720,360,120,60,30],
-   6 = pergunta "como foi?", 7 = "lembrar em 15 min".
+   ids: baseNotifAg + i — i 0..4 = posição em [1440,720,360,120,60]
+   (5 era o alarme de 30 min, que saiu), 6 = pergunta "como foi?",
+   7 = "lembrar em 15 min".
    Lembretes respeitam o silêncio (e somem se o adiamento passar do
-   horário); o alarme de 30 min não. A pergunta de +2 h que cair no
-   silêncio não sai — o compromisso vai para o resumo da manhã. */
+   horário). Com prefs.pularSinc, compromisso já gravado na agenda do
+   celular (ag.agendaEventId) não ganha lembrete do app: quem avisa é a
+   agenda. A pergunta de +2 h que cair no silêncio não sai — o
+   compromisso vai para o resumo da manhã. */
 function planoNotificacoesAg(ag, prefs, agoraMs) {
   if (ag.notifOn === false || ag.concluido || ag.naoAconteceu) return [];
-  var todos = [1440, 720, 360, 120, 60, 30];
-  var txt = { 1440: 'amanhã', 720: 'em 12 horas', 360: 'em 6 horas', 120: 'em 2 horas', 60: 'em 1 hora', 30: 'em 30 minutos' };
+  var todos = [1440, 720, 360, 120, 60];
+  var txt = { 1440: 'amanhã', 720: 'em 12 horas', 360: 'em 6 horas', 120: 'em 2 horas', 60: 'em 1 hora' };
   var t = dataHoraMs(ag);
   var b = baseNotifAg(ag.id);
   var corpo = nomeClienteAg(ag) + ' · ' + (ag.desc || 'Não definido') + ' às ' + ag.hora;
   var plano = [];
+  var naAgenda = !!(prefs.pularSinc && ag.agendaEventId);
   todos.forEach(function(min, i) {
-    if ((prefs.offsets || []).indexOf(min) === -1) return;
-    var alarme = min === 30;
-    var at = t - min * 60000;
-    if (!alarme) at = ajustarSilencio(at, prefs.silencio);
+    if (naAgenda || (prefs.offsets || []).indexOf(min) === -1) return;
+    var at = ajustarSilencio(t - min * 60000, prefs.silencio);
     if (at <= agoraMs || at >= t) return;
     plano.push({
-      id: b + i, at: at, tipo: alarme ? 'alarme' : 'lembrete',
-      titulo: (alarme ? '⏰ ' : '') + 'Compromisso ' + txt[min], corpo: corpo,
-      canal: alarme ? 'eb-alarme' : 'eb-lembrete'
+      id: b + i, at: at, tipo: 'lembrete',
+      titulo: 'Compromisso ' + txt[min], corpo: corpo, canal: 'eb-lembrete'
     });
   });
   var acomp = t + 120 * 60000;
@@ -2283,6 +2257,7 @@ function planoNotificacoesAg(ag, prefs, agoraMs) {
 
 /* (re)agenda as notificações de um compromisso — cancela antes p/ evitar duplicidade */
 function agendarNotificacoesAg(ag) {
+  sincAgendaCelular(ag); /* toda mudança de compromisso passa por aqui */
   var LN = pluginLN();
   if (!capNativo() || !LN) return Promise.resolve();
 
@@ -2553,7 +2528,6 @@ function reagendarTodasNotificacoes() {
       agendamentos.forEach(function(a) { agendarNotificacoesAg(a); });
       pagamentos.forEach(function(p) { agendarCobrancas(p); });
       agendarResumos();
-      avisarSeAlarmeInexato();
     });
 }
 
@@ -2561,83 +2535,171 @@ function reagendarTodasNotificacoes() {
    AGENDAMENTOS
    ================================================================ */
 
-/* ── ALARME NO RELÓGIO DO APARELHO (Rota B — docs/PLANO-ALARME-ANDROID.md) ──
-   A notificação exata de 30 min já existe, mas notificação não é alarme:
-   não toca no silencioso e não insiste. Delegar ao app de Relógio do
-   celular dá o comportamento de despertador de graça — mesmo som, mesmo
-   snooze, e o alarme fica visível/editável fora do app.
+/* ── AGENDA DO CELULAR (plugin nativo EbAgenda — scripts/patch-android.mjs) ──
+   Cada compromisso vira um evento na agenda principal da conta Google do
+   aparelho. Dali:
+   · o Samsung Calendar mostra e lembra (os lembretes vão como Reminders
+     do evento, com as antecedências escolhidas em Meu Perfil);
+   · o próprio Android sincroniza com o Google Agenda, inclusive depois,
+     se salvou sem internet;
+   · o Secretário lê o Google Agenda e avisa no WhatsApp.
+   Formato do evento combinado com o Secretário: título "Cliente - Serviço",
+   1 h de duração (o app não tem hora de término), descrição com uma
+   informação por linha. Nada é inventado: linha sem dado não entra.
 
-   Limite duro da API: `AlarmClock.ACTION_SET_ALARM` guarda hora e minuto,
-   NÃO a data — o alarme dispara na próxima vez que o relógio marcar
-   aquele horário. Por isso só é oferecido quando o aviso cai dentro das
-   próximas 24 h; além disso ele tocaria no dia errado, e quem cobre é a
-   notificação exata que já está agendada.
+   ag.agendaEventId guarda o id do evento (editar atualiza o mesmo, excluir
+   apaga); ag.agendaSinc é o conteúdo da última gravação, para não regravar
+   à toa a cada abertura do app. Gravações passam por uma fila: duas
+   edições seguidas não criam dois eventos. */
 
-   Criação é manual (botão), nunca automática: alarme que aparece sozinho
-   na lista do Relógio é alarme que o dono não sabe de onde veio. */
-
-var ALARME_ANTECEDENCIA_MIN = 30;
-
-function pluginRelogio() {
-  return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.EbRelogio) || null;
+function pluginAgenda() {
+  return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.EbAgenda) || null;
 }
 
-function _hhmm(d) {
-  return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+function statusAgendaTexto(ag) {
+  if (ag.concluido) return 'Concluído';
+  if (ag.naoAconteceu) return 'Cancelado';
+  return 'Agendado';
 }
 
-function _alarmeEm(ag) {
-  return new Date(_dataHoraAg(ag).getTime() - ALARME_ANTECEDENCIA_MIN * 60000);
+/* puro: o evento que vai para a agenda */
+function eventoAgendaDoAg(ag, cli, orc, prefs) {
+  var nome = nomeClienteAg(ag) || 'Cliente';
+  var servico = ag.desc && ag.desc !== 'Não definido' ? ag.desc : '';
+  var inicio = dataHoraMs(ag);
+  var linhas = [];
+  if (cli && cli.telefone) linhas.push('Telefone: ' + cli.telefone);
+  if (orc) linhas.push('Valor do orçamento: ' + fmtBR(totalOrcamento(orc)));
+  linhas.push('Status: ' + statusAgendaTexto(ag));
+  if (ag.obs) linhas.push('Observações: ' + ag.obs);
+  linhas.push('ID no app: ' + ag.id);
+  var fechado = ag.notifOn === false || ag.concluido || ag.naoAconteceu;
+  return {
+    titulo: servico ? nome + ' - ' + servico : nome,
+    inicio: inicio,
+    fim: inicio + 3600000,
+    local: cli ? [cli.endereco, cli.bairro, cli.cidade].filter(Boolean).join(', ') : '',
+    descricao: linhas.join('\n'),
+    lembretes: fechado ? [] : (prefs.offsets || []).slice()
+  };
 }
 
-/* futuro (com folga de 1 min pra não criar um alarme que já passou
-   enquanto a tela era lida) e dentro da janela de 24 h da API */
-function podeAlarmeRelogio(ag) {
-  if (!ag || !pluginRelogio()) return false;
-  var falta = _alarmeEm(ag).getTime() - Date.now();
-  return falta > 60000 && falta < 24 * 3600000;
+var _filaAgenda = Promise.resolve();
+var _agendaNegada = false;
+var _avisouErroAgenda = false;
+
+function _avisarErroAgenda(msg) {
+  if (_avisouErroAgenda) return;
+  _avisouErroAgenda = true;
+  showToast(msg);
 }
 
-function criarAlarmeRelogio() {
-  var a = agendamentoById(_agendamentoId);
-  if (!a) return;
-  var P = pluginRelogio();
-  if (!P) { showToast('Disponível só no app Android.'); return; }
-  if (!podeAlarmeRelogio(a)) {
-    showToast('O Relógio do Android guarda só a hora, não a data — vale para compromisso nas próximas 24 h. O aviso de 30 min continua agendado.');
-    return;
-  }
-  var quando = _alarmeEm(a);
-  var titulo = (a.desc && a.desc !== 'Não definido' ? a.desc : 'Compromisso')
-    + (nomeClienteAg(a) ? ' — ' + nomeClienteAg(a) : '');
+function sincAgendaCelular(ag) {
+  var P = pluginAgenda();
+  if (!P || !prefsNotif.agendaCelular || _agendaNegada || !ag || !ag.data || !ag.hora) return;
+  var ev = eventoAgendaDoAg(ag, clienteDoAg(ag), ag.orcamentoId ? orcamentoById(ag.orcamentoId) : null, prefsNotif);
+  var chave = JSON.stringify(ev);
+  if (ag.agendaEventId && ag.agendaSinc === chave) return;
 
-  showConfirm('Criar um alarme no Relógio do celular para as ' + _hhmm(quando)
-    + ' (30 min antes)?', function() {
-    P.criarAlarme({ hora: quando.getHours(), minuto: quando.getMinutes(),
-                    titulo: titulo, semUi: true })
-      .then(function() {
-        diag('alarme no relógio criado ' + _hhmm(quando));
-        showToast('Alarme criado no Relógio às ' + _hhmm(quando) + '.');
-      })
-      .catch(function(e) {
-        diag('alarme no relógio falhou', e);
-        showToast('Não foi possível criar o alarme: ' + ((e && e.message) || 'erro'));
+  _filaAgenda = _filaAgenda.then(function() {
+    if (_agendaNegada) return;
+    /* o objeto pode ter sido trocado por uma edição enquanto esperava na fila */
+    var atual = agendamentoById(ag.id);
+    var eventId = (atual && atual.agendaEventId) || ag.agendaEventId || '';
+    return P.salvar(Object.assign({ eventId: eventId }, ev)).then(function(r) {
+      if (!atual || !agendamentoById(ag.id)) {   /* excluído no meio do caminho */
+        return P.apagar({ eventId: r.eventId }).catch(function() {});
+      }
+      atual = agendamentoById(ag.id);
+      var primeiro = !atual.agendaEventId;
+      atual.agendaEventId = r.eventId;
+      atual.agendaSinc = chave;
+      atual.agendaErro = false;
+      if (r.conta && prefsNotif.agendaConta !== r.conta) guardarContaAgenda(r.conta);
+      var gravar = _dbOk ? dbPut('agendamentos', atual) : Promise.resolve();
+      return gravar.then(function() {
+        if (primeiro && prefsNotif.pularSinc) agendarNotificacoesAg(atual); /* tira o lembrete duplicado do app */
+        if (_agendamentoId === atual.id) pintarStatusAgenda(atual);
       });
+    }).catch(function(e) {
+      diag('agenda do celular: falhou', e);
+      if (e && e.code === 'SEM_PERMISSAO') {
+        _agendaNegada = true;
+        _avisarErroAgenda('Sem acesso à agenda do celular: os lembretes continuam pelo app.');
+      } else {
+        if (atual) atual.agendaErro = true;
+        _avisarErroAgenda('Não deu para gravar na agenda do celular. Os lembretes continuam pelo app.');
+      }
+      if (atual && _agendamentoId === atual.id) pintarStatusAgenda(atual);
+    });
   });
 }
 
-/* Fora da janela de 24 h o botão fica apagado mas CLICÁVEL de propósito:
-   um botão morto não explica por que está morto — o toque mostra o motivo. */
-function atualizarBtnAlarme(a) {
-  var btn = document.getElementById('det-alarme-btn');
+/* excluir no app apaga da agenda — o Secretário não lembra de cancelado */
+function removerDaAgendaCelular(ag) {
+  var P = pluginAgenda();
+  if (!P || !ag || !ag.agendaEventId) return;
+  var eventId = ag.agendaEventId;
+  _filaAgenda = _filaAgenda.then(function() {
+    return P.apagar({ eventId: eventId }).catch(function(e) { diag('agenda do celular: apagar falhou', e); });
+  });
+}
+
+/* botão do detalhe: mostra se já está na agenda; tocar força a gravação */
+function pintarStatusAgenda(a) {
+  var btn = document.getElementById('det-agenda-btn');
   if (!btn) return;
-  if (!pluginRelogio()) { btn.style.display = 'none'; return; }
+  if (!pluginAgenda() || !a) { btn.style.display = 'none'; return; }
   btn.style.display = '';
-  var ok = podeAlarmeRelogio(a);
-  btn.style.opacity = ok ? '1' : '0.45';
-  btn.innerHTML = ok
-    ? icone('alarme', 'sem-fundo sm') + ' ALARME NO RELÓGIO ÀS ' + esc(_hhmm(_alarmeEm(a)))
-    : icone('alarme', 'sem-fundo sm') + ' ALARME NO RELÓGIO — SÓ ATÉ 24 H ANTES';
+  var ok = !!(a.agendaEventId && !a.agendaErro);
+  btn.style.opacity = ok ? '1' : '0.7';
+  btn.innerHTML = !prefsNotif.agendaCelular
+    ? icone('agenda', 'sem-fundo sm') + ' AGENDA DO CELULAR DESLIGADA'
+    : ok
+      ? icone('check', 'sem-fundo sm') + ' NA AGENDA DO CELULAR'
+      : icone('agenda', 'sem-fundo sm') + ' AGENDA DO CELULAR: PENDENTE';
+}
+
+function gravarNaAgendaAgora() {
+  var a = agendamentoById(_agendamentoId);
+  if (!a) return;
+  if (!prefsNotif.agendaCelular) { showToast('Ligue "Gravar na agenda do celular" em Meu Perfil.'); return; }
+  if (a.agendaEventId && !a.agendaErro) { showToast('Já está na agenda do celular.'); return; }
+  _agendaNegada = false;
+  _avisouErroAgenda = false;
+  a.agendaSinc = null;
+  sincAgendaCelular(a);
+}
+
+function pintarContaAgenda() {
+  var el = document.getElementById('pref-agenda-conta');
+  if (!el) return;
+  el.textContent = !pluginAgenda() ? 'Funciona no app instalado no celular.'
+    : prefsNotif.agendaConta
+    ? 'Conta: ' + prefsNotif.agendaConta + ' — conecte a MESMA ao Secretário.'
+    : 'A conta aparece aqui depois do primeiro compromisso gravado. Conecte a mesma ao Secretário.';
+}
+
+/* só a conta mudou: grava sem reagendar tudo */
+function guardarContaAgenda(conta) {
+  prefsNotif.agendaConta = conta;
+  if (_dbOk) dbPut('preferencias', { key: 'prefsNotif', value: prefsNotif }).catch(function() {});
+  pintarContaAgenda();
+}
+
+/* ligou a opção: pede o acesso agora e grava o que já existe */
+function mostrarContaAgenda() {
+  var P = pluginAgenda();
+  pintarContaAgenda();
+  if (!P) return;
+  _agendaNegada = false;
+  P.conta().then(function(r) {
+    if (r && r.conta) guardarContaAgenda(r.conta);
+    agendamentos.forEach(function(a) { agendarNotificacoesAg(a); });
+  }).catch(function(e) {
+    diag('agenda do celular: conta', e);
+    showToast('Sem acesso à agenda do celular.');
+  });
 }
 
 function agendamentoById(id) {
@@ -2820,6 +2882,7 @@ function excluirAgendamento(id) {
   if (!a) return;
   showConfirm('Excluir "' + a.desc + '" de ' + nomeClienteAg(a) + '? Esta ação não pode ser desfeita.', function() {
     cancelarNotificacoesAg(a);
+    removerDaAgendaCelular(a);
     agendamentos = agendamentos.filter(function(x) { return x.id !== id; });
     if (_agendamentoId === id) _agendamentoId = null;
     persistDelete('agendamentos', id, function() {
@@ -2923,7 +2986,7 @@ function abrirDetalheAgendamento(id) {
   }
   pintarStatusDetalheAg(a);
   atualizarBtnNotif(a);
-  atualizarBtnAlarme(a);
+  pintarStatusAgenda(a);
   goTo('screen-detalhe-agendamento');
 }
 
@@ -3029,7 +3092,7 @@ function cancelarAgendamento() {
   var id = _agendamentoId;
   var ag = agendamentoById(id);
   showConfirm('Excluir este agendamento? Esta ação não pode ser desfeita.', function() {
-    if (ag) cancelarNotificacoesAg(ag);
+    if (ag) { cancelarNotificacoesAg(ag); removerDaAgendaCelular(ag); }
     agendamentos = agendamentos.filter(function(a) { return a.id !== id; });
     _agendamentoId = null;
     persistDelete('agendamentos', id, function() {
@@ -3094,6 +3157,8 @@ function salvarAgendamento() {
     var antes = agendamentos[idx];
     if (antes.orcamentoId) ag.orcamentoId = antes.orcamentoId;
     ag.notifOn = antes.notifOn !== false;
+    /* mesmo evento na agenda do celular: editar atualiza, não duplica */
+    if (antes.agendaEventId) ag.agendaEventId = antes.agendaEventId;
     /* mudou data/hora = reagendou: volta a ser um compromisso em aberto */
     if (antes.data === data && antes.hora === hora) {
       ag.concluido = !!antes.concluido;
@@ -3106,7 +3171,7 @@ function salvarAgendamento() {
 
   persistPut('agendamentos', ag, function() {
     showToast('Agendamento salvo!');
-    agendarNotificacoesAg(ag); /* (re)agenda os 5 lembretes nativos */
+    agendarNotificacoesAg(ag); /* (re)agenda os lembretes e grava na agenda do celular */
     setPickerCliente('ag', '');
     document.getElementById('ag-desc-input').value = '';
     document.getElementById('ag-data-input').value = '';
@@ -7525,3 +7590,268 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js')
     .catch(function(e) { console.error('service worker:', e); });
 }
+
+/* ================================================================
+   SELETORES DE DATA E HORA
+   Os campos type="date"/"time" continuam no HTML (o resto do app lê e
+   grava .value neles, no formato de sempre: AAAA-MM-DD e HH:MM), mas
+   ficam escondidos atrás de um botão com a cara do app. Tocar abre o
+   calendário (mesmo desenho do mês da agenda) ou o relógio de ponteiro.
+   Escolher grava no campo e dispara change/input, então os onchange que
+   já existiam seguem funcionando.
+   ================================================================ */
+
+var _selCampo = null;      /* input original sendo editado */
+var _selMes = null;        /* { ano, mes } exibido no calendário */
+var _selRel = null;        /* { h, m, modo: 'h'|'m' } do relógio */
+
+function rotuloSeletor(inp) {
+  var v = inp.value;
+  if (inp.type === 'time') return /^\d{2}:\d{2}/.test(v) ? v.slice(0, 5) : '--:--';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return 'Escolher data';
+  var p = v.split('-');
+  var dia = new Date(+p[0], +p[1] - 1, +p[2]);
+  var sem = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][dia.getDay()];
+  return sem + ', ' + p[2] + '/' + p[1] + '/' + p[0];
+}
+
+function pintarSeletor(inp) {
+  var b = inp._selBtn;
+  if (!b) return;
+  b.textContent = rotuloSeletor(inp);
+  b.classList.toggle('vazio', !inp.value);
+}
+
+/* .value continua sendo o do input; o setter só repinta o botão */
+function instalarSeletores(raiz) {
+  var desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  (raiz || document).querySelectorAll('input[type="date"], input[type="time"]').forEach(function(inp) {
+    if (inp._selBtn) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = inp.className + ' sel-campo' + (inp.type === 'time' ? ' sel-hora' : ' sel-data');
+    b.setAttribute('aria-label', inp.getAttribute('aria-label') || (inp.type === 'time' ? 'Escolher horário' : 'Escolher data'));
+    b.onclick = function() { abrirSeletor(inp); };
+    inp._selBtn = b;
+    inp.style.display = 'none';
+    inp.parentNode.insertBefore(b, inp.nextSibling);
+    Object.defineProperty(inp, 'value', {
+      configurable: true,
+      get: function() { return desc.get.call(inp); },
+      set: function(v) { desc.set.call(inp, v); pintarSeletor(inp); }
+    });
+    pintarSeletor(inp);
+  });
+}
+
+function overlaySeletor() {
+  var ov = document.getElementById('sel-overlay');
+  if (ov) return ov;
+  ov = document.createElement('div');
+  ov.id = 'sel-overlay';
+  ov.className = 'sheet-overlay';
+  ov.onclick = function(e) { if (e.target === ov) fecharSeletor(); };
+  ov.innerHTML = '<div class="sheet-box sel-box" role="dialog" aria-modal="true"></div>';
+  var ancora = document.getElementById('sheet-mais');
+  (ancora ? ancora.parentNode : document.body).appendChild(ov);
+  return ov;
+}
+
+function abrirSeletor(inp) {
+  _selCampo = inp;
+  var ov = overlaySeletor();
+  if (inp.type === 'time') {
+    var t = /^\d{2}:\d{2}/.test(inp.value) ? inp.value.split(':') : ['08', '00'];
+    _selRel = { h: +t[0], m: +t[1], modo: 'h' };
+    renderRelogio();
+  } else {
+    var base = /^\d{4}-\d{2}-\d{2}$/.test(inp.value) ? inp.value : hojeLocal();
+    var p = base.split('-');
+    _selMes = { ano: +p[0], mes: +p[1] - 1 };
+    renderSelCalendario();
+  }
+  ov.classList.add('show');
+}
+
+function fecharSeletor() {
+  var ov = document.getElementById('sel-overlay');
+  if (ov) ov.classList.remove('show');
+  _selCampo = null;
+}
+
+function aplicarSeletor(valor) {
+  var inp = _selCampo;
+  fecharSeletor();
+  if (!inp) return;
+  inp.value = valor;
+  inp.dispatchEvent(new Event('input', { bubbles: true }));
+  inp.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+/* ── calendário ── */
+function renderSelCalendario() {
+  var box = document.querySelector('#sel-overlay .sel-box');
+  var ano = _selMes.ano, mes = _selMes.mes;
+  var z = function(x) { return String(x).padStart(2, '0'); };
+  var hoje = hojeLocal(), sel = _selCampo ? _selCampo.value : '', min = _selCampo ? _selCampo.min : '';
+  var vazios = (new Date(ano, mes, 1).getDay() + 6) % 7;
+  var dias = new Date(ano, mes + 1, 0).getDate();
+  var html = '<div class="sel-topo"><span class="sel-titulo">' + (sel ? esc(rotuloSeletor(_selCampo)) : 'Escolha o dia') + '</span></div>'
+    + '<div class="cal-nav-row">'
+    + '<button type="button" class="cal-nav-btn" onclick="selMesPasso(-1)" aria-label="Mês anterior">&#8249;</button>'
+    + '<span class="cal-month-label">' + _meses[mes] + ' ' + ano + '</span>'
+    + '<button type="button" class="cal-nav-btn" onclick="selMesPasso(1)" aria-label="Próximo mês">&#8250;</button>'
+    + '</div><div class="cal-header-row">';
+  ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].forEach(function(d) { html += '<div class="cal-day-header">' + d + '</div>'; });
+  html += '</div><div class="cal-grid sel-grid">';
+  for (var i = 0; i < vazios; i++) html += '<div class="cal-day empty"></div>';
+  for (var d = 1; d <= dias; d++) {
+    var iso = ano + '-' + z(mes + 1) + '-' + z(d);
+    if (min && iso < min) { html += '<div class="cal-day empty sel-fora" aria-hidden="true">' + d + '</div>'; continue; }
+    html += '<button type="button" class="cal-day' + (iso === hoje ? ' today' : '') + (iso === sel ? ' sel' : '') + '"'
+      + ' onclick="aplicarSeletor(\'' + iso + '\')" aria-label="' + d + ' de ' + _meses[mes].toLowerCase() + '">' + d + '</button>';
+  }
+  html += '</div><div class="sel-acoes">'
+    + '<button type="button" class="btn-sec" onclick="fecharSeletor()">CANCELAR</button>'
+    + '<button type="button" class="btn-sec" onclick="aplicarSeletor(\'' + hoje + '\')">HOJE</button>'
+    + '</div>';
+  box.innerHTML = html;
+  ligarSwipeSelCal(box);
+}
+
+function selMesPasso(n) {
+  var d = new Date(_selMes.ano, _selMes.mes + n, 1);
+  _selMes = { ano: d.getFullYear(), mes: d.getMonth() };
+  renderSelCalendario();
+}
+
+function ligarSwipeSelCal(box) {
+  if (box._swipe) return;
+  box._swipe = true;
+  var x0 = null, y0 = null;
+  box.addEventListener('touchstart', function(e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  box.addEventListener('touchend', function(e) {
+    if (x0 === null || !_selMes || (_selCampo && _selCampo.type === 'time')) return;
+    var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) selMesPasso(dx < 0 ? 1 : -1);
+  }, { passive: true });
+}
+
+/* ── relógio de ponteiro ──
+   Horas: 1–12 no anel de fora, 13–24 (00) no de dentro. Minutos: marcas de
+   5 em 5, mas arrastar para em qualquer minuto. Tocar na hora/minuto do
+   topo troca o mostrador. */
+var REL_R = 120, REL_FORA = 96, REL_DENTRO = 64;
+
+function _relPos(ang, raio) {
+  var a = (ang - 90) * Math.PI / 180;
+  return { x: REL_R + raio * Math.cos(a), y: REL_R + raio * Math.sin(a) };
+}
+
+function renderRelogio() {
+  var box = document.querySelector('#sel-overlay .sel-box');
+  var r = _selRel, z = function(x) { return String(x).padStart(2, '0'); };
+  var nums = '', ang, raio;
+  if (r.modo === 'h') {
+    for (var h = 1; h <= 24; h++) {
+      var dentro = h > 12, val = h === 24 ? 0 : h;
+      var p = _relPos((h % 12) * 30, dentro ? REL_DENTRO : REL_FORA);
+      nums += '<span class="rel-num' + (dentro ? ' dentro' : '') + (val === r.h ? ' on' : '') + '" style="left:' + p.x + 'px;top:' + p.y + 'px">' + (h === 24 ? '00' : h) + '</span>';
+    }
+    ang = (r.h % 12) * 30;
+    raio = (r.h === 0 || r.h > 12) ? REL_DENTRO : REL_FORA;
+  } else {
+    for (var m = 0; m < 60; m += 5) {
+      var q = _relPos(m * 6, REL_FORA);
+      nums += '<span class="rel-num' + (m === r.m ? ' on' : '') + '" style="left:' + q.x + 'px;top:' + q.y + 'px">' + z(m) + '</span>';
+    }
+    ang = r.m * 6;
+    raio = REL_FORA;
+  }
+  var ponta = _relPos(ang, raio);
+  box.innerHTML = '<div class="sel-topo rel-topo">'
+    + '<button type="button" class="rel-dig' + (r.modo === 'h' ? ' on' : '') + '" onclick="relModo(\'h\')" aria-label="Escolher a hora">' + z(r.h) + '</button>'
+    + '<span class="rel-sep">:</span>'
+    + '<button type="button" class="rel-dig' + (r.modo === 'm' ? ' on' : '') + '" onclick="relModo(\'m\')" aria-label="Escolher os minutos">' + z(r.m) + '</button>'
+    + '</div>'
+    + '<div class="rel-face" id="rel-face" style="width:' + (REL_R * 2) + 'px;height:' + (REL_R * 2) + 'px">'
+    + '<svg class="rel-ponteiro" viewBox="0 0 ' + (REL_R * 2) + ' ' + (REL_R * 2) + '" aria-hidden="true">'
+    + '<line x1="' + REL_R + '" y1="' + REL_R + '" x2="' + ponta.x + '" y2="' + ponta.y + '"/>'
+    + '<circle cx="' + REL_R + '" cy="' + REL_R + '" r="4"/><circle class="rel-ponta" cx="' + ponta.x + '" cy="' + ponta.y + '" r="18"/></svg>'
+    + nums + '</div>'
+    + '<div class="sel-acoes">'
+    + '<button type="button" class="btn-sec" onclick="fecharSeletor()">CANCELAR</button>'
+    + '<button type="button" class="btn-acao" onclick="aplicarRelogio()">OK</button>'
+    + '</div>';
+  ligarArrasteRelogio(document.getElementById('rel-face'));
+}
+
+function relModo(m) { _selRel.modo = m; renderRelogio(); }
+
+function aplicarRelogio() {
+  var z = function(x) { return String(x).padStart(2, '0'); };
+  aplicarSeletor(z(_selRel.h) + ':' + z(_selRel.m));
+}
+
+/* ponto tocado → hora/minuto. Puro (testável): dx, dy a partir do centro. */
+function valorRelogio(dx, dy, modo, passoLivre) {
+  var ang = (Math.atan2(dy, dx) * 180 / Math.PI + 90 + 360) % 360;
+  if (modo === 'm') {
+    var m = Math.round(ang / 6) % 60;
+    return passoLivre ? m : (Math.round(m / 5) * 5) % 60;
+  }
+  var h = Math.round(ang / 30) % 12;
+  var dentro = Math.sqrt(dx * dx + dy * dy) < (REL_FORA + REL_DENTRO) / 2;
+  if (dentro) return h === 0 ? 0 : h + 12;
+  return h === 0 ? 12 : h;
+}
+
+function ligarArrasteRelogio(face) {
+  if (!face) return;
+  var arrastando = false, moveu = false;
+  function ler(e) {
+    var rc = face.getBoundingClientRect();
+    var escala = rc.width / (REL_R * 2);
+    var dx = (e.clientX - rc.left) / escala - REL_R, dy = (e.clientY - rc.top) / escala - REL_R;
+    var v = valorRelogio(dx, dy, _selRel.modo, moveu);
+    if (_selRel.modo === 'h') { if (v !== _selRel.h) { _selRel.h = v; renderRelogioSoPonteiro(); } }
+    else if (v !== _selRel.m) { _selRel.m = v; renderRelogioSoPonteiro(); }
+  }
+  face.addEventListener('pointerdown', function(e) {
+    arrastando = true; moveu = false;
+    face.setPointerCapture && face.setPointerCapture(e.pointerId);
+    ler(e);
+  });
+  face.addEventListener('pointermove', function(e) { if (arrastando) { moveu = true; ler(e); } });
+  face.addEventListener('pointerup', function() {
+    if (!arrastando) return;
+    arrastando = false;
+    /* escolheu a hora → vai sozinho para os minutos */
+    if (_selRel.modo === 'h') relModo('m'); else renderRelogio();
+  });
+  face.addEventListener('pointercancel', function() { arrastando = false; });
+}
+
+/* durante o arrasto só o ponteiro e o topo mudam: refazer o mostrador
+   inteiro perderia o pointer capture */
+function renderRelogioSoPonteiro() {
+  var r = _selRel, z = function(x) { return String(x).padStart(2, '0'); };
+  var face = document.getElementById('rel-face');
+  if (!face) return;
+  var ang = r.modo === 'h' ? (r.h % 12) * 30 : r.m * 6;
+  var raio = r.modo === 'h' && (r.h === 0 || r.h > 12) ? REL_DENTRO : REL_FORA;
+  var p = _relPos(ang, raio);
+  var ln = face.querySelector('line'), pt = face.querySelector('.rel-ponta');
+  ln.setAttribute('x2', p.x); ln.setAttribute('y2', p.y);
+  pt.setAttribute('cx', p.x); pt.setAttribute('cy', p.y);
+  var digs = document.querySelectorAll('#sel-overlay .rel-dig');
+  digs[0].textContent = z(r.h); digs[1].textContent = z(r.m);
+  var alvo = r.modo === 'h' ? r.h : r.m;
+  face.querySelectorAll('.rel-num').forEach(function(n) {
+    var t = parseInt(n.textContent, 10);
+    n.classList.toggle('on', t === alvo);
+  });
+}
+
+instalarSeletores();
